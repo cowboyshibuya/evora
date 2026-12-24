@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -19,6 +20,7 @@ import { Dropdown, DropdownItem, DropdownSeparator } from "./ui/dropdown-menu";
 export function Logo({
   variant = "default",
 }: { variant?: "default" | "monochrome" } = {}) {
+  useI18n();
   return (
     <span
       className={cn("brand", variant === "monochrome" && "brand-monochrome")}
@@ -31,7 +33,8 @@ export function Logo({
         </svg>
       )}
       <span>
-        evora<span className="brand-dot">.</span>
+        {t("evora")}
+        <span className="brand-dot">.</span>
       </span>
     </span>
   );
@@ -45,6 +48,7 @@ export function Avatar({
   className?: string;
   tone?: "default" | "party";
 }) {
+  useI18n();
   return (
     <span
       className={cn(
@@ -59,11 +63,12 @@ export function Avatar({
   );
 }
 export function Status({ value }: { value: string }) {
+  useI18n();
   const label = value.replaceAll("_", " ");
   return (
     <Badge variant="outline" className={cn("status", `status-${value}`)}>
       <span className="status-dot" />
-      {label}
+      {t(label)}
     </Badge>
   );
 }
@@ -78,21 +83,23 @@ export function Empty({
   action?: ReactNode;
   icon?: ReactNode;
 }) {
+  useI18n();
   return (
     <div className="empty-state">
       <span className="empty-icon">{icon}</span>
-      <h3>{title}</h3>
-      <p>{description}</p>
+      <h3>{t(title)}</h3>
+      <p>{t(description)}</p>
       {action}
     </div>
   );
 }
 export function Loading() {
+  useI18n();
   return (
     <div className="app-loading">
       <Logo />
       <Loader2 className="spin" size={22} />
-      <p>Getting your workspace ready…</p>
+      <p>{t("Getting your workspace ready…")}</p>
     </div>
   );
 }
@@ -103,10 +110,11 @@ export function PageHeader({
   title: string;
   actions?: ReactNode;
 }) {
+  useI18n();
   return (
     <div className="page-heading">
       <div>
-        <h1>{title}</h1>
+        <h1>{t(title)}</h1>
       </div>
       <div className="page-actions">{actions}</div>
     </div>
@@ -119,10 +127,11 @@ export function PanelHeading({
   title: string;
   action?: ReactNode;
 }) {
+  useI18n();
   return (
     <div className="panel-heading">
       <div>
-        <h2>{title}</h2>
+        <h2>{t(title)}</h2>
       </div>
       {action}
     </div>
@@ -137,10 +146,11 @@ export function RecordMenu({
   onDelete: () => void;
   extra?: ReactNode;
 }) {
+  useI18n();
   return (
     <Dropdown
       trigger={
-        <Button variant="ghost" size="icon" aria-label="Item actions">
+        <Button variant="ghost" size="icon" aria-label={t("Item actions")}>
           <MoreHorizontal size={17} />
         </Button>
       }
@@ -149,18 +159,19 @@ export function RecordMenu({
       <>
         <DropdownItem onSelect={onEdit}>
           <Pencil size={15} />
-          Edit item
+          {t("Edit item")}
         </DropdownItem>
         <DropdownSeparator />
         <DropdownItem className="danger" onSelect={onDelete}>
           <Trash2 size={15} />
-          Delete item
+          {t("Delete item")}
         </DropdownItem>
       </>
     </Dropdown>
   );
 }
 export function TransactionIcon({ entry }: { entry: Entry }) {
+  useI18n();
   return (
     <span
       className={cn(
@@ -187,10 +198,11 @@ export function CheckButton({
   onClick: () => void;
   disabled?: boolean;
 }) {
+  useI18n();
   return (
     <Checkbox
       className={cn("check-button", checked && "checked")}
-      aria-label={label}
+      aria-label={t(label)}
       checked={checked}
       onCheckedChange={onClick}
       disabled={disabled}
@@ -198,6 +210,7 @@ export function CheckButton({
   );
 }
 export function FileIcon({ name }: { name: string }) {
+  useI18n();
   return (
     <span
       aria-hidden="true"
@@ -214,7 +227,7 @@ export function FileIcon({ name }: { name: string }) {
       <span>
         {name.split(".").length > 1
           ? name.split(".").at(-1)?.slice(0, 4).toUpperCase()
-          : "FILE"}
+          : t("FILE")}
       </span>
     </span>
   );

@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { addDays, format, parseISO } from "date-fns";
 import type {
   Certainty,
@@ -71,8 +72,10 @@ export function forecastItems({
       ...(late
         ? {
             note: payable
-              ? `Was due on ${shortDate(due)}.`
-              : `Was due on ${shortDate(due)}. Set a new expected date to count it.`,
+              ? t("Was due on {date}.", { date: shortDate(due) })
+              : t("Was due on {date}. Set a new expected date to count it.", {
+                  date: shortDate(due),
+                }),
           }
         : {}),
       project: String(e.data.project || ""),
@@ -137,10 +140,12 @@ export function forecastItems({
             : "certain",
         ...(bill.foreignCurrency
           ? {
-              note: `Billed in ${bill.foreignCurrency}, so the amount can move.`,
+              note: t("Billed in {foreignCurrency}, so the amount can move.", {
+                foreignCurrency: bill.foreignCurrency,
+              }),
             }
           : late
-            ? { note: `Was due on ${shortDate(date)}.` }
+            ? { note: t("Was due on {date}.", { date: shortDate(date) }) }
             : {}),
       });
     }
@@ -150,11 +155,11 @@ export function forecastItems({
       id: `payout:${p.id}`,
       sourceId: p.id,
       source: "payout",
-      title: "Stripe payout",
+      title: t("Stripe payout"),
       amount: p.amount,
       date: p.arrivalDate < today ? today : p.arrivalDate,
       certainty: "expected",
-      note: "On its way from Stripe.",
+      note: t("On its way from Stripe."),
     });
   // An expected item is done once a transaction was recorded for it.
   const recorded = new Set(
@@ -189,7 +194,9 @@ export function forecastItems({
           ? "possible"
           : p.certainty,
       project: p.project,
-      ...(late ? { note: `Was expected on ${shortDate(p.date)}.` } : {}),
+      ...(late
+        ? { note: t("Was expected on {date}.", { date: shortDate(p.date) }) }
+        : {}),
     });
   }
   return items

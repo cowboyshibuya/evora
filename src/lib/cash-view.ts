@@ -1,3 +1,4 @@
+import { plural, t } from "./i18n";
 import { addDays, format, parseISO } from "date-fns";
 import type { Entry, FinanceWorkspace } from "./types";
 import { cashPosition, directorLoan, freeToSpend, runway } from "./cash";
@@ -60,75 +61,85 @@ export function cashView(workspace: FinanceWorkspace, today: string) {
       company?.directorLoanDate ?? null,
     );
   const missingBalance = !accounts.length
-    ? "Add a bank account and the balance your bank shows."
-    : `Confirm the balance of ${position.unconfirmed.map((a) => a.name).join(", ")}.`;
+    ? t("Add a bank account and the balance your bank shows.")
+    : t("Confirm the balance of {value}.", {
+        value: position.unconfirmed.map((a) => a.name).join(", "),
+      });
   const explain = {
     cash: {
-      title: "Cash in the bank",
+      title: t("Cash in the bank"),
       basis: "fact",
-      formula: "The balance your bank showed when you last confirmed it.",
+      formula: t("The balance your bank showed when you last confirmed it."),
       lines: position.accounts
         .filter((r) => r.check)
         .map((r) => ({
           label: r.account.name,
           amount: r.check!.balance,
-          note: `Confirmed for ${longDate(r.check!.date)}`,
+          note: t("Confirmed for {date}", { date: longDate(r.check!.date) }),
         })),
       note: position.confirmed === null ? missingBalance : undefined,
     },
     free: {
-      title: "Free to spend",
+      title: t("Free to spend"),
       basis: "estimate",
-      formula:
+      formula: t(
         "Confirmed cash − service you still owe − money set aside for yearly bills − tax set aside.",
+      ),
       lines:
         position.confirmed === null
           ? []
           : [
-              { label: "Confirmed cash", amount: position.confirmed },
+              { label: t("Confirmed cash"), amount: position.confirmed },
               ...(free.prepaid.amount
                 ? [
                     {
-                      label: "Money you’ve been paid for work you still owe",
+                      label: t("Money you’ve been paid for work you still owe"),
                       amount: -free.prepaid.amount,
-                      note: "Deferred revenue",
+                      note: t("Deferred revenue"),
                     },
                   ]
                 : []),
               ...(free.tax
-                ? [{ label: "Tax set aside", amount: -free.tax }]
+                ? [{ label: t("Tax set aside"), amount: -free.tax }]
                 : []),
               ...free.reserves.map((r) => ({
-                label: `Set aside for ${r.bill.supplier}`,
+                label: t("Set aside for {supplier}", {
+                  supplier: r.bill.supplier,
+                }),
                 amount: -r.amount,
-                note: "One twelfth of the yearly bill for each month started",
+                note: t(
+                  "One twelfth of the yearly bill for each month started",
+                ),
               })),
             ],
       note:
         position.confirmed === null
           ? missingBalance
           : free.missing.length
-            ? `Not included yet: ${free.missing.join(", and ")}. The real figure may be lower.`
+            ? t("Not included yet: {value}. The real figure may be lower.", {
+                value: free.missing.map((m) => t(m)).join(t(", and ")),
+              })
             : undefined,
     },
     lowest: {
-      title: `Lowest point in the next ${FORECAST_DAYS} days`,
+      title: t("Lowest point in the next {days} days", { days: FORECAST_DAYS }),
       basis: "estimate",
-      formula:
+      formula: t(
         "Today’s balance plus every certain and expected item up to that day. Possible items are left out.",
+      ),
       lines: forecast
         ? [
             {
-              label: "Balance today",
+              label: t("Balance today"),
               amount: position.current!,
-              note: "Confirmed cash plus transactions recorded since",
+              note: t("Confirmed cash plus transactions recorded since"),
             },
             ...forecast.counted
               .filter((i) => i.date <= forecast.lowest.date)
               .map((i) => ({
                 label: i.title,
                 amount: i.amount,
-                note: [shortDate(i.date), i.certainty, i.note]
+                note: [shortDate(i.date), t(i.certainty), i.note]
                   .filter(Boolean)
                   .join(" · "),
               })),
@@ -137,77 +148,99 @@ export function cashView(workspace: FinanceWorkspace, today: string) {
       note: forecast ? undefined : missingBalance,
     },
     mrr: {
-      title: "Monthly recurring revenue",
+      title: t("Monthly recurring revenue"),
       basis: "estimate",
-      formula:
+      formula: t(
         "Active monthly plans + longer plans ÷ their months, before tax and payment fees. It is not cash received.",
+      ),
       lines: revenue.plans.map((p) => ({
         label: p.customer,
         amount: monthlyAmount(p, today),
-        note: p.late ? "The last payment failed" : undefined,
+        note: p.late ? t("The last payment failed") : undefined,
       })),
       note: plans.length
         ? undefined
-        : "Connect Stripe or add your customers’ plans on the Revenue page.",
+        : t("Connect Stripe or add your customers’ plans on the Revenue page."),
     },
     average: {
-      title: "Average price a month",
+      title: t("Average price a month"),
       basis: "estimate",
-      formula: "Monthly recurring revenue ÷ paying customers.",
-      lines: [{ label: "Monthly recurring revenue", amount: revenue.amount }],
-      note: `${revenue.customers} paying customers today.`,
+      formula: t("Monthly recurring revenue ÷ paying customers."),
+      lines: [
+        { label: t("Monthly recurring revenue"), amount: revenue.amount },
+      ],
+      note: plural(
+        revenue.customers,
+        "{count} paying customer today.",
+        "{count} paying customers today.",
+      ),
     },
     largest: {
-      title: "Largest customer a month",
+      title: t("Largest customer a month"),
       basis: "estimate",
-      formula: "The customer with the highest monthly amount today.",
+      formula: t("The customer with the highest monthly amount today."),
       lines: revenue.largest
         ? [
             {
               label: revenue.largest.customer,
               amount: revenue.largest.amount,
-              note: `${revenue.largest.percent}% of recurring revenue`,
+              note: t("{percent}% of recurring revenue", {
+                percent: revenue.largest.percent,
+              }),
             },
           ]
         : [],
-      note: revenue.largest ? undefined : "There is no active plan.",
+      note: revenue.largest ? undefined : t("There is no active plan."),
     },
     prepaid: {
-      title: "Money you’ve been paid for work you still owe",
+      title: t("Money you’ve been paid for work you still owe"),
       basis: "estimate",
-      formula:
+      formula: t(
         "For each plan paid ahead, the payment minus an equal share for every month finished. Accountants call it deferred revenue.",
+      ),
       lines: free.prepaid.owed.map((o) => ({
         label: o.plan.customer,
         amount: o.amount,
-        note: `${o.monthsLeft} months left, until ${longDate(o.term.to)}${o.plan.source === "manual" ? ". Assumes the renewal was paid" : ""}`,
+        note:
+          plural(
+            o.monthsLeft,
+            "{count} month left, until {date}",
+            "{count} months left, until {date}",
+            { date: longDate(o.term.to) },
+          ) +
+          (o.plan.source === "manual"
+            ? t(". Assumes the renewal was paid")
+            : ""),
       })),
       note: plans.length
         ? undefined
-        : "Connect Stripe or add your customers’ plans on the Revenue page.",
+        : t("Connect Stripe or add your customers’ plans on the Revenue page."),
     },
     loan: {
-      title: "Director’s loan",
+      title: t("Director’s loan"),
       basis: "fact",
-      formula:
+      formula: t(
         "Starting balance + money you put in − personal spending from company accounts.",
+      ),
       lines: [
         ...(company?.directorLoanOpening != null
           ? [
               {
-                label: "Starting balance",
+                label: t("Starting balance"),
                 amount: company.directorLoanOpening,
                 note: longDate(company.directorLoanDate!),
               },
             ]
           : []),
-        { label: "Money you put in", amount: loan.contributed },
-        { label: "Personal spending", amount: -loan.spent },
+        { label: t("Money you put in"), amount: loan.contributed },
+        { label: t("Personal spending"), amount: -loan.spent },
       ],
       transactions: loan.transactions,
       note:
         loan.balance === null
-          ? "Enter the starting balance to see what is owed. Your accountant will have it."
+          ? t(
+              "Enter the starting balance to see what is owed. Your accountant will have it.",
+            )
           : undefined,
     },
   } satisfies Record<string, Explanation>;
@@ -257,8 +290,13 @@ export function lowestPointReason({ forecast }: CashView, today: string) {
   if (!forecast) return "";
   const { lowest, cause } = forecast;
   if (lowest.date === today && !cause)
-    return "Today. Nothing known takes it lower.";
-  return `On ${longDate(lowest.date)}${cause ? `, the day ${cause.title} is due` : ""}`;
+    return t("Today. Nothing known takes it lower.");
+  return cause
+    ? t("On {date}, the day {title} is due", {
+        date: longDate(lowest.date),
+        title: cause.title,
+      })
+    : t("On {date}", { date: longDate(lowest.date) });
 }
 
 /** Explains a figure that is simply the sum of some records. */

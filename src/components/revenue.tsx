@@ -1,3 +1,4 @@
+import { t, useI18n, plural } from "@/lib/i18n/react";
 import { useState } from "react";
 import { CreditCard, Loader2, Plus, RefreshCw, Users } from "lucide-react";
 import { longDate, type Explanation } from "@/lib/cash-view";
@@ -25,11 +26,15 @@ const PERIODS = [
   { value: "12", label: "Every year" },
 ];
 const periodLabel = (months: number) =>
-  PERIODS.find((p) => p.value === String(months))?.label.toLowerCase() ??
-  `every ${months} months`;
+  t(
+    PERIODS.find((p) => p.value === String(months))?.label ??
+      "Every {months} months",
+    { months },
+  ).toLowerCase();
 const PAYOUTS_SHOWN = 12;
 
 export function Revenue() {
+  useI18n();
   const { workspace, canEdit } = useWorkspace(),
     { revenue, movement, explain, free, payoutMatches } = useCash(),
     { plans, payouts } = workspace,
@@ -45,11 +50,11 @@ export function Revenue() {
   return (
     <>
       <PageHeader
-        title="Recurring revenue"
+        title={t("Recurring revenue")}
         actions={
           <Button disabled={!canEdit} onClick={() => setEditing({})}>
             <Plus size={16} />
-            Add plan
+            {t("Add plan")}
           </Button>
         }
       />
@@ -58,22 +63,22 @@ export function Revenue() {
         currency={currency}
         items={[
           {
-            label: "Monthly recurring revenue",
+            label: t("Monthly recurring revenue"),
             amount: unknown ? null : revenue.amount,
             explanation: explain.mrr,
           },
           {
-            label: "Average price a month",
+            label: t("Average price a month"),
             amount: revenue.average,
             explanation: explain.average,
           },
           {
-            label: "Largest customer a month",
+            label: t("Largest customer a month"),
             amount: largest?.amount ?? null,
             explanation: explain.largest,
           },
           {
-            label: "Paid for, still owed as service",
+            label: t("Paid for, still owed as service"),
             amount: unknown ? null : free.prepaid.amount,
             explanation: explain.prepaid,
           },
@@ -81,29 +86,47 @@ export function Revenue() {
       />
       {!unknown && (
         <p className="page-note">
-          {revenue.customers} paying{" "}
-          {revenue.customers === 1 ? "customer" : "customers"}.
+          {plural(
+            revenue.customers,
+            "{count} paying customer.",
+            "{count} paying customers.",
+          )}
           {largest && revenue.customers > 1
-            ? ` ${largest.customer} brings in ${largest.percent}% of recurring revenue.`
+            ? " " +
+              t("{customer} brings in {percent}% of recurring revenue.", {
+                customer: largest.customer,
+                percent: largest.percent,
+              })
             : ""}
           {revenue.late.length
-            ? ` The last payment failed for ${revenue.late.map((p) => p.customer).join(", ")}. They still count until the plan ends.`
+            ? " " +
+              t(
+                "The last payment failed for {value}. They still count until the plan ends.",
+                { value: revenue.late.map((p) => p.customer).join(", ") },
+              )
             : ""}
           {revenue.otherCurrency.length
-            ? ` ${revenue.otherCurrency.length} plans in another currency are not counted.`
+            ? " " +
+              plural(
+                revenue.otherCurrency.length,
+                "{count} plan in another currency is not counted.",
+                "{count} plans in another currency are not counted.",
+              )
             : ""}
         </p>
       )}
       <section
         className="panel full-table-panel cash-section"
-        aria-label="Changes by month"
+        aria-label={t("Changes by month")}
       >
-        <PanelHeading title="Changes by month" />
+        <PanelHeading title={t("Changes by month")} />
         {unknown ? (
           <Empty
             icon={<Users size={24} />}
-            title="Not enough data"
-            description="Connect Stripe or add your customers’ plans to see whether recurring revenue is growing."
+            title={t("Not enough data")}
+            description={t(
+              "Connect Stripe or add your customers’ plans to see whether recurring revenue is growing.",
+            )}
           />
         ) : (
           <DataTable
@@ -112,18 +135,21 @@ export function Revenue() {
             columns={[
               {
                 id: "month",
-                header: "Month",
+                header: t("Month"),
                 cell: (m) =>
-                  shortDate(`${m.month}-01`, "MMM yyyy") +
-                  (m.month === date.slice(0, 7) ? " so far" : ""),
+                  m.month === date.slice(0, 7)
+                    ? t("{month} so far", {
+                        month: shortDate(`${m.month}-01`, "MMM yyyy"),
+                      })
+                    : shortDate(`${m.month}-01`, "MMM yyyy"),
               },
               ...(
                 [
-                  ["start", "Start"],
-                  ["new", "New"],
-                  ["upgraded", "Upgraded"],
-                  ["downgraded", "Downgraded"],
-                  ["lost", "Lost"],
+                  ["start", t("Start")],
+                  ["new", t("New")],
+                  ["upgraded", t("Upgraded")],
+                  ["downgraded", t("Downgraded")],
+                  ["lost", t("Lost")],
                 ] as const
               ).map(([key, header]) => ({
                 id: key,
@@ -134,21 +160,23 @@ export function Revenue() {
               })),
               {
                 id: "end",
-                header: "End",
+                header: t("End"),
                 cell: (m) => (
                   <Figure
                     amount={m.end}
                     currency={currency}
                     explanation={{
-                      title: `Recurring revenue, ${shortDate(`${m.month}-01`, "MMMM yyyy")}`,
+                      title: t("Recurring revenue, {date}", {
+                        date: shortDate(`${m.month}-01`, "MMMM yyyy"),
+                      }),
                       basis: "estimate",
-                      formula: "Start + new + upgraded − downgraded − lost.",
+                      formula: t("Start + new + upgraded − downgraded − lost."),
                       lines: [
-                        { label: "Start", amount: m.start },
+                        { label: t("Start"), amount: m.start },
                         ...m.changes.map((c) => ({
                           label: c.customer,
                           amount: c.change,
-                          note: c.type,
+                          note: t(c.type),
                         })),
                       ],
                     }}
@@ -164,14 +192,14 @@ export function Revenue() {
       <StripePanel />
       <section
         className="panel full-table-panel cash-section"
-        aria-label="Plans"
+        aria-label={t("Plans")}
       >
-        <PanelHeading title="Plans" />
+        <PanelHeading title={t("Plans")} />
         {unknown ? (
           <Empty
             icon={<Users size={24} />}
-            title="No plans"
-            description="A plan is what one customer pays regularly."
+            title={t("No plans")}
+            description={t("A plan is what one customer pays regularly.")}
           />
         ) : (
           <DataTable
@@ -180,7 +208,7 @@ export function Revenue() {
             columns={[
               {
                 id: "customer",
-                header: "Customer",
+                header: t("Customer"),
                 cell: (p) => (
                   <span className="cell-stack">
                     {p.source === "manual" && canEdit ? (
@@ -194,28 +222,30 @@ export function Revenue() {
                       p.customer
                     )}
                     <small>
-                      {p.source === "stripe" ? "From Stripe" : "Added by hand"}
+                      {p.source === "stripe"
+                        ? t("From Stripe")
+                        : t("Added by hand")}
                     </small>
                   </span>
                 ),
               },
               {
                 id: "status",
-                header: "Status",
+                header: t("Status"),
                 cell: (p) =>
                   isActive(p, date)
                     ? p.late
-                      ? "Payment failed"
+                      ? t("Payment failed")
                       : p.endDate
-                        ? `Ends ${shortDate(p.endDate)}`
-                        : "Active"
+                        ? t("Ends {date}", { date: shortDate(p.endDate) })
+                        : t("Active")
                     : p.startDate > date
-                      ? `Starts ${shortDate(p.startDate)}`
-                      : `Ended ${shortDate(p.endDate!)}`,
+                      ? t("Starts {date}", { date: shortDate(p.startDate) })
+                      : t("Ended {date}", { date: shortDate(p.endDate!) }),
               },
               {
                 id: "price",
-                header: "Price",
+                header: t("Price"),
                 cell: (p) => {
                   const price = priceOn(p, date);
                   return `${money(price.amount, p.currency)} ${periodLabel(price.months)}`;
@@ -225,7 +255,7 @@ export function Revenue() {
               },
               {
                 id: "monthly",
-                header: "A month",
+                header: t("A month"),
                 cell: (p) => money(monthlyAmount(p, date), p.currency),
                 align: "right",
                 cellClassName: "right",
@@ -237,12 +267,13 @@ export function Revenue() {
       {payouts.length > 0 && (
         <section
           className="panel full-table-panel cash-section"
-          aria-label="Stripe payouts"
+          aria-label={t("Stripe payouts")}
         >
-          <PanelHeading title="Stripe payouts" />
+          <PanelHeading title={t("Stripe payouts")} />
           <p className="panel-note">
-            A payout is customer payments minus fees. Income counts the bank
-            transaction only, so a payout is never counted twice.
+            {t(
+              "A payout is customer payments minus fees. Income counts the bank transaction only, so a payout is never counted twice.",
+            )}
           </p>
           <DataTable
             rows={recent.slice(0, shown)}
@@ -250,34 +281,36 @@ export function Revenue() {
             columns={[
               {
                 id: "date",
-                header: "Arrives",
+                header: t("Arrives"),
                 cell: (p) => shortDate(p.arrivalDate),
               },
               {
                 id: "bank",
-                header: "In the bank",
+                header: t("In the bank"),
                 cell: (p) => {
                   const match = payoutMatches.get(p.id);
                   return match
-                    ? `Yes, ${shortDate(match.date)}`
+                    ? t("Yes, {date}", { date: shortDate(match.date) })
                     : p.status === "paid"
-                      ? "Not found. Import a newer statement."
+                      ? t("Not found. Import a newer statement.")
                       : p.status === "failed" || p.status === "canceled"
-                        ? `No, it ${p.status === "failed" ? "failed" : "was cancelled"}`
-                        : "On its way";
+                        ? p.status === "failed"
+                          ? t("No, it failed")
+                          : t("No, it was cancelled")
+                        : t("On its way");
                 },
               },
               {
                 id: "fees",
-                header: "Fees",
+                header: t("Fees"),
                 cell: (p) =>
-                  p.fees === null ? "Unknown" : money(p.fees, p.currency),
+                  p.fees === null ? t("Unknown") : money(p.fees, p.currency),
                 align: "right",
                 cellClassName: "right",
               },
               {
                 id: "amount",
-                header: "Payout",
+                header: t("Payout"),
                 cell: (p) => (
                   <Figure
                     amount={p.amount}
@@ -296,7 +329,7 @@ export function Revenue() {
               size="sm"
               onClick={() => setShown(shown + PAYOUTS_SHOWN)}
             >
-              Show more
+              {t("Show more")}
             </Button>
           )}
         </section>
@@ -307,25 +340,28 @@ export function Revenue() {
 }
 
 const payoutExplanation = (p: Payout): Explanation => ({
-  title: "Stripe payout",
+  title: t("Stripe payout"),
   basis: "fact",
-  formula: "Customer payments − refunds − Stripe fees + other movements.",
+  formula: t("Customer payments − refunds − Stripe fees + other movements."),
   lines:
     p.gross === null
       ? []
       : [
-          { label: "Customer payments", amount: p.gross },
-          { label: "Refunds", amount: -p.refunds! },
-          { label: "Stripe fees", amount: -p.fees! },
-          { label: "Other movements", amount: p.other! },
+          { label: t("Customer payments"), amount: p.gross },
+          { label: t("Refunds"), amount: -p.refunds! },
+          { label: t("Stripe fees"), amount: -p.fees! },
+          { label: t("Other movements"), amount: p.other! },
         ],
   note:
     p.gross === null
-      ? "Stripe has not been asked what this payout contains yet. Refresh from Stripe to read more of them."
+      ? t(
+          "Stripe has not been asked what this payout contains yet. Refresh from Stripe to read more of them.",
+        )
       : undefined,
 });
 
 function StripePanel() {
+  useI18n();
   const { workspace, canEdit } = useWorkspace(),
     { stripe, company } = workspace,
     send = useCompanyApi(),
@@ -339,39 +375,54 @@ function StripePanel() {
       "stripe/sync",
       undefined,
       (r: { plans: number; payouts: number }) =>
-        `Read ${r.plans} plans and ${r.payouts} payouts from Stripe.`,
+        t("Read {plans} plans and {payouts} payouts from Stripe.", {
+          plans: r.plans,
+          payouts: r.payouts,
+        }),
     ).catch(showError);
     setBusy(false);
   };
   return (
     <section
       className="panel full-table-panel cash-section"
-      aria-label="Stripe"
+      aria-label={t("Stripe")}
     >
-      <PanelHeading title="Stripe" />
+      <PanelHeading title={t("Stripe")} />
       <div className="classify-row">
         <div>
           <strong>
             {stripe
-              ? `Connected${stripe.live ? "" : " in test mode"}, key ending ${stripe.hint}`
-              : "Not connected"}
+              ? stripe.live
+                ? t("Connected, key ending {hint}", { hint: stripe.hint })
+                : t("Connected in test mode, key ending {hint}", {
+                    hint: stripe.hint,
+                  })
+              : t("Not connected")}
           </strong>
           <small>
             {stripe
               ? stripe.lastSyncedAt
-                ? `Last read on ${longDate(stripe.lastSyncedAt.slice(0, 10))}. It updates when you refresh.`
-                : "Nothing has been read yet."
-              : "Evora only reads plans, invoices, fees and payouts. It cannot move money."}
+                ? t("Last read on {date}. It updates when you refresh.", {
+                    date: longDate(stripe.lastSyncedAt.slice(0, 10)),
+                  })
+                : t("Nothing has been read yet.")
+              : t(
+                  "Evora only reads plans, invoices, fees and payouts. It cannot move money.",
+                )}
           </small>
           {stripe?.lastError && (
             <small className="danger" role="alert">
-              The last refresh failed: {stripe.lastError}
+              {t("The last refresh failed: {lastError}", {
+                lastError: t(stripe.lastError),
+              })}
             </small>
           )}
           {stripe && stripe.skipped.length > 0 && (
             <small>
-              Not counted, because the price has no fixed monthly amount:{" "}
-              {stripe.skipped.join(", ")}.
+              {t(
+                "Not counted, because the price has no fixed monthly amount: {value}.",
+                { value: stripe.skipped.join(", ") },
+              )}
             </small>
           )}
         </div>
@@ -384,7 +435,7 @@ function StripePanel() {
                 ) : (
                   <RefreshCw size={14} />
                 )}
-                Refresh
+                {t("Refresh")}
               </Button>
               {admin && (
                 <Button
@@ -394,18 +445,20 @@ function StripePanel() {
                   onClick={() => {
                     if (
                       window.confirm(
-                        "Disconnect Stripe? This removes the key, and the plans and payouts read from Stripe. Bank transactions stay.",
+                        t(
+                          "Disconnect Stripe? This removes the key, and the plans and payouts read from Stripe. Bank transactions stay.",
+                        ),
                       )
                     )
                       send(
                         "DELETE",
                         "stripe",
                         undefined,
-                        "Stripe is disconnected.",
+                        t("Stripe is disconnected."),
                       ).catch(showError);
                   }}
                 >
-                  Disconnect
+                  {t("Disconnect")}
                 </Button>
               )}
             </>
@@ -416,7 +469,7 @@ function StripePanel() {
               onClick={() => setConnecting(true)}
             >
               <CreditCard size={14} />
-              Connect Stripe
+              {t("Connect Stripe")}
             </Button>
           )}
         </div>
@@ -435,12 +488,13 @@ function StripeForm({
   onClose: () => void;
   onConnected: () => void;
 }) {
+  useI18n();
   const send = useCompanyApi(),
     [key, setKey] = useState("");
   return (
     <FormDialog
-      title="Connect Stripe"
-      submitLabel="Connect"
+      title={t("Connect Stripe")}
+      submitLabel={t("Connect")}
       onClose={onClose}
       onSubmit={async () => {
         await send("PUT", "stripe", { key });
@@ -448,20 +502,19 @@ function StripeForm({
       }}
     >
       <p>
-        In Stripe, open Developers, API keys, and create a restricted key. Set
-        these to Read and leave everything else at None: Customers,
-        Subscriptions, Invoices, Charges and Refunds, Payouts, Balance
-        transactions.
+        {t(
+          "In Stripe, open Developers, API keys, and create a restricted key. Set these to Read and leave everything else at None: Customers, Subscriptions, Invoices, Charges and Refunds, Payouts, Balance transactions.",
+        )}
       </p>
       <Field
-        label="Restricted key"
-        hint="It is stored encrypted and never shown again."
+        label={t("Restricted key")}
+        hint={t("It is stored encrypted and never shown again.")}
       >
         <Input
           required
           type="password"
           autoComplete="off"
-          placeholder="rk_live_…"
+          placeholder={t("rk_live_…")}
           value={key}
           onChange={(e) => setKey(e.target.value)}
         />
@@ -477,6 +530,7 @@ function PlanForm({
   plan: Partial<Plan>;
   onClose: () => void;
 }) {
+  useI18n();
   const { workspace } = useWorkspace(),
     send = useCompanyApi(),
     currency = workspace.company?.currency,
@@ -522,19 +576,19 @@ function PlanForm({
   };
   return (
     <FormDialog
-      title={plan.id ? "Edit plan" : "Add plan"}
-      submitLabel="Save plan"
+      title={plan.id ? t("Edit plan") : t("Add plan")}
+      submitLabel={t("Save plan")}
       onClose={onClose}
       onSubmit={() =>
         send(
           plan.id ? "PUT" : "POST",
           plan.id ? `plans/${plan.id}` : "plans",
           values(),
-          "Plan saved.",
+          t("Plan saved."),
         )
       }
     >
-      <Field label="Customer">
+      <Field label={t("Customer")}>
         <Input
           required
           maxLength={240}
@@ -543,7 +597,7 @@ function PlanForm({
         />
       </Field>
       <div className="form-grid">
-        <Field label={`Price before tax (${currency})`}>
+        <Field label={t("Price before tax ({currency})", { currency })}>
           <Input
             required
             inputMode="decimal"
@@ -552,9 +606,9 @@ function PlanForm({
             onChange={(e) => setAmount(e.target.value)}
           />
         </Field>
-        <Field label="Paid">
+        <Field label={t("Paid")}>
           <Select
-            label="Paid"
+            label={t("Paid")}
             value={months}
             onValueChange={setMonths}
             options={
@@ -562,7 +616,10 @@ function PlanForm({
                 ? PERIODS
                 : [
                     ...PERIODS,
-                    { value: months, label: `Every ${months} months` },
+                    {
+                      value: months,
+                      label: t("Every {months} months", { months }),
+                    },
                   ]
             }
           />
@@ -570,8 +627,10 @@ function PlanForm({
       </div>
       {newPrice && (
         <Field
-          label="New price from"
-          hint="Earlier months keep the old price, so the change shows as an upgrade or downgrade."
+          label={t("New price from")}
+          hint={t(
+            "Earlier months keep the old price, so the change shows as an upgrade or downgrade.",
+          )}
         >
           <Input
             required
@@ -582,7 +641,7 @@ function PlanForm({
         </Field>
       )}
       <div className="form-grid">
-        <Field label="Started">
+        <Field label={t("Started")}>
           <Input
             required
             type="date"
@@ -590,7 +649,10 @@ function PlanForm({
             onChange={(e) => setStartDate(e.target.value)}
           />
         </Field>
-        <Field label="Ends" hint="Leave empty while the plan continues.">
+        <Field
+          label={t("Ends")}
+          hint={t("Leave empty while the plan continues.")}
+        >
           <Input
             type="date"
             value={endDate}
@@ -605,18 +667,20 @@ function PlanForm({
           onClick={() => {
             if (
               window.confirm(
-                "Delete this plan and its history? To record a customer leaving, enter an end date instead.",
+                t(
+                  "Delete this plan and its history? To record a customer leaving, enter an end date instead.",
+                ),
               )
             )
               send(
                 "DELETE",
                 `plans/${plan.id}`,
                 undefined,
-                "Plan deleted.",
+                t("Plan deleted."),
               ).then(onClose, showError);
           }}
         >
-          Delete plan
+          {t("Delete plan")}
         </Button>
       )}
     </FormDialog>

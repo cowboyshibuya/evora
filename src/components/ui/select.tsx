@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import * as Primitive from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -17,16 +18,17 @@ export function Select({
   className?: string;
   placeholder?: string;
 }) {
+  useI18n();
   const field = useFieldControl();
   return (
     <Primitive.Root value={value} onValueChange={onValueChange}>
       <Primitive.Trigger
         id={field?.id}
         aria-describedby={field?.hintId}
-        aria-label={label}
+        aria-label={t(label)}
         className={cn("input select-trigger", className)}
       >
-        <Primitive.Value placeholder={placeholder} />
+        <Primitive.Value placeholder={t(placeholder)} />
         <Primitive.Icon>
           <ChevronDown size={14} />
         </Primitive.Icon>
@@ -47,7 +49,7 @@ export function Select({
                   key={option.value}
                   value={option.value}
                 >
-                  <Primitive.ItemText>{option.label}</Primitive.ItemText>
+                  <Primitive.ItemText>{t(option.label)}</Primitive.ItemText>
                   <Primitive.ItemIndicator>
                     <Check size={14} />
                   </Primitive.ItemIndicator>

@@ -1,3 +1,4 @@
+import { t, useI18n, plural } from "@/lib/i18n/react";
 import type { Scope } from "@/lib/types";
 import { SCOPE_OPTIONS } from "@/lib/transaction-options";
 import { unclearSuppliers, supplierKey } from "@/lib/classification";
@@ -16,35 +17,48 @@ export function RuleDialog({
   category,
   onClose,
 }: RuleOffer & { onClose: () => void }) {
+  useI18n();
   const { workspace } = useWorkspace(),
     send = useCompanyApi();
-  const label = SCOPE_OPTIONS.find((o) => o.value === scope)!.label;
+  const label = t(
+    SCOPE_OPTIONS.find((o) => o.value === scope)!.label,
+  ).toLowerCase();
   const others =
     unclearSuppliers(workspace.entries).find(
       (g) => g.key === supplierKey(supplier),
     )?.entries.length || 0;
   return (
     <FormDialog
-      title={`Always treat ${supplier} as ${label.toLowerCase()}?`}
-      submitLabel="Always"
+      title={t("Always treat {supplier} as {label}?", {
+        supplier,
+        label,
+      })}
+      submitLabel={t("Always")}
       onClose={onClose}
       onSubmit={() =>
         send(
           "POST",
           "rules",
           { supplier, scope, category },
-          `${supplier} will be classified for you.`,
+          t("{supplier} will be classified for you.", { supplier }),
         )
       }
     >
       <p>
-        New transactions from this supplier will be saved as{" "}
-        <strong>{label.toLowerCase()}</strong> in <strong>{category}</strong>.
+        {t(
+          "New transactions from this supplier will be saved as “{label}” in “{group}”.",
+          { label, group: t(category) },
+        )}
         {others > 0 &&
-          ` ${others} unclear ${others === 1 ? "transaction changes" : "transactions change"} now.`}
+          " " +
+            plural(
+              others,
+              "{count} unclear transaction changes now.",
+              "{count} unclear transactions change now.",
+            )}
       </p>
       <p className="field-hint">
-        You can delete this rule on the Transactions page.
+        {t("You can delete this rule on the Transactions page.")}
       </p>
     </FormDialog>
   );

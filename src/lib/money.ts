@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 /** Exact decimal parsing. Amounts never pass through floating point. */
 
 export function minorDigits(currency: string) {
@@ -70,7 +71,9 @@ export function parseMinor(
     (symbol && !SYMBOLS[symbol].includes(currency)) ||
     (code && code !== currency)
   )
-    throw new Error(`“${text.trim()}” is not in ${currency}.`);
+    throw new Error(
+      t("“{value}” is not in {currency}.", { value: text.trim(), currency }),
+    );
   const grouping = decimal === "." ? "," : ".";
   const parts = digits.split(decimal);
   const groups = parts[0].split(grouping);
@@ -85,14 +88,19 @@ export function parseMinor(
       (!/^\d{1,3}$/.test(groups[0]) ||
         groups.slice(1).some((group) => group.length !== 3)))
   )
-    throw new Error(`“${text.trim()}” is not a valid amount.`);
+    throw new Error(
+      t("“{value}” is not a valid amount.", { value: text.trim() }),
+    );
   if (fraction.length > places)
     throw new Error(
-      `“${text.trim()}” has more decimals than ${currency} uses.`,
+      t("“{value}” has more decimals than {currency} uses.", {
+        value: text.trim(),
+        currency,
+      }),
     );
   const minor = Number((groups.join("") || "0") + fraction.padEnd(places, "0"));
   if (!Number.isSafeInteger(minor))
-    throw new Error(`“${text.trim()}” is too large.`);
+    throw new Error(t("“{value}” is too large.", { value: text.trim() }));
   return negative && minor ? -minor : minor;
 }
 

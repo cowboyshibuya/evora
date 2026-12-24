@@ -1,3 +1,5 @@
+import { clientLocale, dateLocale } from "@/lib/i18n";
+import { t, useI18n } from "@/lib/i18n/react";
 import { PanelHeading } from "./common";
 import { QuickAddMenu } from "./quick-add-menu";
 import { useState } from "react";
@@ -27,6 +29,7 @@ import { Select } from "./ui/select";
 import { CheckButton, Empty, PageHeader } from "./common";
 
 export function Calendar() {
+  useI18n();
   const { workspace, createEntry, openEntry, saveEntry, exportData, canEdit } =
       useWorkspace(),
     [month, setMonth] = useState(startOfMonth(new Date())),
@@ -56,7 +59,7 @@ export function Calendar() {
   return (
     <>
       <PageHeader
-        title="Calendar"
+        title={t("Calendar")}
         actions={
           <>
             <Button
@@ -70,7 +73,7 @@ export function Calendar() {
               }
             >
               <Download size={15} />
-              Export calendar
+              {t("Export calendar")}
             </Button>
             <Button
               disabled={!canEdit}
@@ -79,7 +82,7 @@ export function Calendar() {
               }
             >
               <Plus size={16} />
-              Add reminder
+              {t("Add reminder")}
             </Button>
           </>
         }
@@ -88,11 +91,15 @@ export function Calendar() {
         <section className="panel calendar-panel">
           <div className="calendar-toolbar">
             <div>
-              <h2>{format(month, "MMMM yyyy")}</h2>
+              <h2>
+                {format(month, "MMMM yyyy", {
+                  locale: dateLocale(clientLocale()),
+                })}
+              </h2>
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Previous month"
+                aria-label={t("Previous month")}
                 onClick={() => {
                   setMonth(addMonths(month, -1));
                   setSelected("");
@@ -103,7 +110,7 @@ export function Calendar() {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Next month"
+                aria-label={t("Next month")}
                 onClick={() => {
                   setMonth(addMonths(month, 1));
                   setSelected("");
@@ -120,12 +127,12 @@ export function Calendar() {
                 setSelected(today());
               }}
             >
-              Today
+              {t("Today")}
             </Button>
           </div>
           <div className="calendar-weekdays">
             {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
-              <span key={d}>{d}</span>
+              <span key={d}>{t(d)}</span>
             ))}
           </div>
           <div className="calendar-days">
@@ -151,7 +158,11 @@ export function Calendar() {
                         <button
                           type="button"
                           className="calendar-day-add"
-                          aria-label={`Add to ${format(day, "EEEE dd MMMM yyyy")}`}
+                          aria-label={t("Add to {value0}", {
+                            value0: format(day, "EEEE dd MMMM yyyy", {
+                              locale: dateLocale(clientLocale()),
+                            }),
+                          })}
                         >
                           <span className="calendar-day-plus">
                             <Plus size={14} />
@@ -163,7 +174,12 @@ export function Calendar() {
                     <button
                       type="button"
                       className="calendar-day-add"
-                      aria-label={`Show ${format(day, "EEEE dd MMMM yyyy")}, ${items.length} events`}
+                      aria-label={t("Show {value0}, {value1} events", {
+                        value0: format(day, "EEEE dd MMMM yyyy", {
+                          locale: dateLocale(clientLocale()),
+                        }),
+                        value1: items.length,
+                      })}
                       onClick={() => setSelected(selected === date ? "" : date)}
                     />
                   )}
@@ -187,7 +203,9 @@ export function Calendar() {
                       >
                         <span />
                         {item.kind === "invoice"
-                          ? `${item.data.client} · invoice`
+                          ? t("{value0} · invoice", {
+                              value0: item.data.client,
+                            })
                           : item.title}
                       </button>
                     ))}
@@ -196,7 +214,7 @@ export function Calendar() {
                         className="calendar-more"
                         onClick={() => setSelected(date)}
                       >
-                        +{items.length - 2} more
+                        +{items.length - 2} {t("more")}
                       </button>
                     )}
                   </div>
@@ -212,19 +230,21 @@ export function Calendar() {
           <div className="calendar-legend">
             <span>
               <i className="legend-dot green" />
-              Reminders
+              {t("Reminders")}
             </span>
             <span>
               <i className="legend-dot amber" />
-              Invoices due
+              {t("Invoices due")}
             </span>
-            <span>Choose a date to see its agenda</span>
+            <span>{t("Choose a date to see its agenda")}</span>
           </div>
         </section>
         <section className="panel agenda-panel">
           <PanelHeading
             title={
-              selected ? shortDate(selected, "dd MMMM") : "This month’s agenda"
+              selected
+                ? shortDate(selected, "dd MMMM")
+                : t("This month’s agenda")
             }
             action={
               selected && (
@@ -233,20 +253,20 @@ export function Calendar() {
                   size="sm"
                   onClick={() => setSelected("")}
                 >
-                  View month
+                  {t("View month")}
                 </Button>
               )
             }
           />
           <div className="agenda-filters">
             <Select
-              label="Filter calendar events"
+              label={t("Filter calendar events")}
               value={filter}
               onValueChange={setFilter}
               options={[
-                { value: "all", label: "Everything" },
-                { value: "event", label: "Reminders" },
-                { value: "invoice", label: "Invoice due dates" },
+                { value: "all", label: t("Everything") },
+                { value: "event", label: t("Reminders") },
+                { value: "invoice", label: t("Invoice due dates") },
               ]}
             />
             <label className="checkbox-label">
@@ -255,7 +275,7 @@ export function Calendar() {
                 checked={showDone}
                 onChange={(e) => setShowDone(e.target.checked)}
               />
-              Show completed
+              {t("Show completed")}
             </label>
           </div>
           <div className="agenda-list">
@@ -265,8 +285,8 @@ export function Calendar() {
                   {shortDate(event.date, "EEE, dd MMM")}
                   <span>
                     {event.kind === "invoice"
-                      ? "Payment due"
-                      : String(event.data.time || "All day")}
+                      ? t("Payment due")
+                      : String(event.data.time || t("All day"))}
                   </span>
                 </div>
                 <div className="agenda-body">
@@ -275,7 +295,12 @@ export function Calendar() {
                       <CheckButton
                         disabled={!canEdit}
                         checked={event.status === "done"}
-                        label={`${event.status === "done" ? "Reopen" : "Complete"} ${event.title}`}
+                        label={t(
+                          event.status === "done"
+                            ? "Reopen {name}"
+                            : "Complete {name}",
+                          { name: event.title },
+                        )}
                         onClick={() =>
                           saveEntry(
                             {
@@ -304,12 +329,12 @@ export function Calendar() {
                   <span className="category-badge">
                     {event.kind === "invoice"
                       ? money(event.amount, workspace.company?.currency)
-                      : event.category}
+                      : t(event.category)}
                   </span>
                   {event.data.recurrence !== "none" &&
                     Boolean(event.data.recurrence) && (
                       <small className="muted">
-                        Repeats {String(event.data.recurrence)}
+                        {t(`Repeats ${event.data.recurrence}`)}
                       </small>
                     )}
                 </div>
@@ -317,11 +342,13 @@ export function Calendar() {
             ))}
             {!visible.length && (
               <Empty
-                title="A little breathing room"
+                title={t("A little breathing room")}
                 description={
                   selected
-                    ? "Nothing planned for this date. Add a reminder to get ahead."
-                    : "Nothing planned for this month."
+                    ? t(
+                        "Nothing planned for this date. Add a reminder to get ahead.",
+                      )
+                    : t("Nothing planned for this month.")
                 }
                 icon={<CalendarDays size={25} />}
                 action={
@@ -335,7 +362,7 @@ export function Calendar() {
                     }
                   >
                     <Plus size={15} />
-                    Add reminder
+                    {t("Add reminder")}
                   </Button>
                 }
               />

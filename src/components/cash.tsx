@@ -1,3 +1,4 @@
+import { t, useI18n, plural } from "@/lib/i18n/react";
 import { useState } from "react";
 import { Landmark, Pencil, Plus } from "lucide-react";
 import { likelyCauses, unassignedTransactions } from "@/lib/cash";
@@ -24,6 +25,7 @@ type Editing =
   | { form: "loan" };
 
 export function Cash() {
+  useI18n();
   const { workspace, canEdit } = useWorkspace(),
     view = useCash(),
     send = useCompanyApi(),
@@ -36,7 +38,7 @@ export function Cash() {
   return (
     <>
       <PageHeader
-        title="Cash"
+        title={t("Cash")}
         actions={
           <Button
             variant={workspace.accounts.length ? "outline" : "default"}
@@ -44,7 +46,7 @@ export function Cash() {
             onClick={() => setEditing({ form: "account" })}
           >
             <Plus size={16} />
-            Add bank account
+            {t("Add bank account")}
           </Button>
         }
       />
@@ -52,8 +54,10 @@ export function Cash() {
         <section className="panel">
           <Empty
             icon={<Landmark size={24} />}
-            title="How much money is in the bank?"
-            description="Add your bank account with a balance from a statement. Evora then works out what should be there and compares it with your bank."
+            title={t("How much money is in the bank?")}
+            description={t(
+              "Add your bank account with a balance from a statement. Evora then works out what should be there and compares it with your bank.",
+            )}
           />
         </section>
       )}
@@ -79,7 +83,7 @@ export function Cash() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label={`Edit ${account.name}`}
+                    aria-label={t("Edit {name}", { name: account.name })}
                     disabled={!canEdit}
                     onClick={() => setEditing({ form: "account", account })}
                   >
@@ -91,31 +95,39 @@ export function Cash() {
                 <div className="statement-row">
                   <span>
                     {check
-                      ? `Bank showed on ${longDate(check.date)}`
-                      : "Bank’s balance"}
+                      ? t("Bank showed on {date}", {
+                          date: longDate(check.date),
+                        })
+                      : t("Bank’s balance")}
                   </span>
                   <strong>
-                    {check ? money(check.balance, currency) : "Not confirmed"}
+                    {check
+                      ? money(check.balance, currency)
+                      : t("Not confirmed")}
                   </strong>
                 </div>
                 <div className="statement-row">
-                  <span>Expected {check ? "that day" : "today"}</span>
+                  <span>
+                    {check ? t("Expected that day") : t("Expected today")}
+                  </span>
                   <strong>
                     <Figure
                       amount={expected}
                       currency={currency}
                       explanation={sumOf(
-                        `Expected balance of ${account.name}`,
-                        "Opening balance + transactions since.",
+                        t("Expected balance of {name}", { name: account.name }),
+                        t("Opening balance + transactions since."),
                         movements,
                         [
                           {
-                            label: "Opening balance",
+                            label: t("Opening balance"),
                             amount: account.openingBalance,
-                            note: `Start of ${longDate(account.openingDate)}`,
+                            note: t("Start of {date}", {
+                              date: longDate(account.openingDate),
+                            }),
                           },
                           {
-                            label: "Transactions since",
+                            label: t("Transactions since"),
                             amount: expected - account.openingBalance,
                           },
                         ],
@@ -125,21 +137,23 @@ export function Cash() {
                 </div>
                 {difference !== null && (
                   <div className="statement-total">
-                    <span>Difference</span>
+                    <span>{t("Difference")}</span>
                     <strong>{money(difference, currency)}</strong>
                   </div>
                 )}
                 {difference === 0 && (
                   <p className="field-hint">
-                    Your transactions match the bank.
+                    {t("Your transactions match the bank.")}
                   </p>
                 )}
                 {Boolean(difference) && (
                   <div className="notice">
                     <strong>
-                      {money(Math.abs(difference!), currency)} is unexplained
+                      {t("{amount} is unexplained", {
+                        amount: money(Math.abs(difference!), currency),
+                      })}
                     </strong>
-                    <p>Likely causes:</p>
+                    <p>{t("Likely causes:")}</p>
                     <ul>
                       {likelyCauses(r, workspace.entries).map((cause) => (
                         <li key={cause}>{cause}</li>
@@ -151,7 +165,7 @@ export function Cash() {
                   <Button
                     onClick={() => setEditing({ form: "check", account })}
                   >
-                    Confirm the balance
+                    {t("Confirm the balance")}
                   </Button>
                 )}
               </div>
@@ -162,17 +176,22 @@ export function Cash() {
       {unassigned.length > 0 && workspace.accounts.length > 0 && (
         <div className="notice">
           <strong>
-            {unassigned.length}{" "}
-            {unassigned.length === 1 ? "transaction is" : "transactions are"}{" "}
-            not in any account
+            {plural(
+              unassigned.length,
+              "{count} transaction is not in any account",
+              "{count} transactions are not in any account",
+            )}
           </strong>
           <p>
-            They do not count in an expected balance. Together they add up to{" "}
-            {money(
-              unassigned.reduce((s, e) => s + e.amount, 0),
-              currency,
+            {t(
+              "They do not count in an expected balance. Together they add up to {amount}.",
+              {
+                amount: money(
+                  unassigned.reduce((s, e) => s + e.amount, 0),
+                  currency,
+                ),
+              },
             )}
-            .
           </p>
           {canEdit &&
             workspace.accounts
@@ -192,18 +211,22 @@ export function Cash() {
                       "POST",
                       `accounts/${account.id}/assign`,
                       undefined,
-                      (r) => `${r.assigned} moved to ${account.name}.`,
+                      (r) =>
+                        t("{assigned} moved to {name}.", {
+                          assigned: r.assigned,
+                          name: account.name,
+                        }),
                     ).catch(showError)
                   }
                 >
-                  Put {count} in {account.name}
+                  {t("Put {count} in {name}", { count, name: account.name })}
                 </Button>
               ))}
         </div>
       )}
-      <section className="panel cash-section" aria-label="Forecast">
+      <section className="panel cash-section" aria-label={t("Forecast")}>
         <PanelHeading
-          title="The next 90 days"
+          title={t("The next 90 days")}
           action={
             <Button
               variant="outline"
@@ -212,13 +235,13 @@ export function Cash() {
               onClick={() => setEditing({ form: "planned" })}
             >
               <Plus size={15} />
-              Add expected money
+              {t("Add expected money")}
             </Button>
           }
         />
         <div className="statement-body">
           <p className="forecast-headline">
-            Lowest point:{" "}
+            {t("Lowest point:")}{" "}
             <Figure
               amount={forecast?.lowest.balance ?? null}
               currency={currency}
@@ -229,8 +252,12 @@ export function Cash() {
             {forecast
               ? `${lowestPointReason(view, date)}. ${
                   forecast.runsOutOn
-                    ? `The account goes below zero on ${longDate(forecast.runsOutOn)}.`
-                    : "It stays above zero for the whole period, as far as we know."
+                    ? t("The account goes below zero on {date}.", {
+                        date: longDate(forecast.runsOutOn),
+                      })
+                    : t(
+                        "It stays above zero for the whole period, as far as we know.",
+                      )
                 }`
               : explain.lowest.note}
           </p>
@@ -238,15 +265,14 @@ export function Cash() {
         {forecast && <ForecastChart forecast={forecast} currency={currency} />}
         <ExpectedTable items={view.items} />
         <p className="panel-note">
-          The line uses certain and expected items, at the end of each day.
-          Possible items, such as a refund you asked for, are listed but not
-          counted. New sales that nobody has invoiced are not in the forecast:
-          add them if you expect them.
+          {t(
+            "The line uses certain and expected items, at the end of each day. Possible items, such as a refund you asked for, are listed but not counted. New sales that nobody has invoiced are not in the forecast: add them if you expect them.",
+          )}
         </p>
       </section>
-      <section className="panel cash-section" aria-label="Director’s loan">
+      <section className="panel cash-section" aria-label={t("Director’s loan")}>
         <PanelHeading
-          title="Director’s loan"
+          title={t("Director’s loan")}
           action={
             <Button
               variant="ghost"
@@ -255,8 +281,8 @@ export function Cash() {
               onClick={() => setEditing({ form: "loan" })}
             >
               {loan.balance === null
-                ? "Add starting balance"
-                : "Edit starting balance"}
+                ? t("Add starting balance")
+                : t("Edit starting balance")}
             </Button>
           }
         />
@@ -264,12 +290,12 @@ export function Cash() {
           <div className="statement-row">
             <span>
               {loan.balance === null
-                ? "What is owed between you and the company"
+                ? t("What is owed between you and the company")
                 : loan.balance > 0
-                  ? "The company owes you"
+                  ? t("The company owes you")
                   : loan.balance < 0
-                    ? "You owe the company"
-                    : "Nothing is owed either way"}
+                    ? t("You owe the company")
+                    : t("Nothing is owed either way")}
             </span>
             <strong>
               <Figure
@@ -280,17 +306,19 @@ export function Cash() {
             </strong>
           </div>
           <div className="statement-row">
-            <span>Money you put in</span>
+            <span>{t("Money you put in")}</span>
             <strong>{money(loan.contributed, currency)}</strong>
           </div>
           <div className="statement-row">
-            <span>Personal spending from company accounts</span>
+            <span>{t("Personal spending from company accounts")}</span>
             <strong>{money(loan.spent, currency)}</strong>
           </div>
           <p className="field-hint">
             {loan.balance === null
               ? explain.loan.note
-              : "Personal spending is not a business cost, and money you put in is not revenue."}
+              : t(
+                  "Personal spending is not a business cost, and money you put in is not revenue.",
+                )}
           </p>
         </div>
       </section>
@@ -313,6 +341,7 @@ function AccountForm({
   account?: BankAccount;
   onClose: () => void;
 }) {
+  useI18n();
   const { workspace } = useWorkspace(),
     send = useCompanyApi(),
     currency = workspace.company?.currency;
@@ -323,8 +352,8 @@ function AccountForm({
     [date, setDate] = useState(account?.openingDate || today());
   return (
     <FormDialog
-      title={account ? "Edit bank account" : "Add bank account"}
-      submitLabel={account ? "Save changes" : "Add account"}
+      title={account ? t("Edit bank account") : t("Add bank account")}
+      submitLabel={account ? t("Save changes") : t("Add account")}
       onClose={onClose}
       onSubmit={() =>
         send(
@@ -335,24 +364,24 @@ function AccountForm({
             openingBalance: parseTyped(balance, currency),
             openingDate: date,
           },
-          account ? "Account updated." : "Account added.",
+          account ? t("Account updated.") : t("Account added."),
         )
       }
     >
-      <Field label="Account name">
+      <Field label={t("Account name")}>
         <Input
           required
           autoFocus
           maxLength={80}
-          placeholder="e.g. Main account"
+          placeholder={t("e.g. Main account")}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
       </Field>
       <div className="form-grid">
         <Field
-          label={`Opening balance (${currency})`}
-          hint="Use a minus sign if it was overdrawn."
+          label={t("Opening balance ({currency})", { currency })}
+          hint={t("Use a minus sign if it was overdrawn.")}
         >
           <Input
             required
@@ -363,8 +392,8 @@ function AccountForm({
           />
         </Field>
         <Field
-          label="Opening date"
-          hint="The balance at the start of this day, before its payments."
+          label={t("Opening date")}
+          hint={t("The balance at the start of this day, before its payments.")}
         >
           <Input
             required
@@ -375,8 +404,9 @@ function AccountForm({
         </Field>
       </div>
       <p className="field-hint">
-        Choose a date before the first transaction you want to track. Accounts
-        use the company currency.
+        {t(
+          "Choose a date before the first transaction you want to track. Accounts use the company currency.",
+        )}
       </p>
     </FormDialog>
   );
@@ -389,6 +419,7 @@ export function CheckForm({
   account: BankAccount;
   onClose: () => void;
 }) {
+  useI18n();
   const { workspace } = useWorkspace(),
     send = useCompanyApi(),
     currency = workspace.company?.currency,
@@ -396,20 +427,20 @@ export function CheckForm({
     [date, setDate] = useState(today());
   return (
     <FormDialog
-      title={`What does ${account.name} show?`}
-      submitLabel="Save balance"
+      title={t("What does {name} show?", { name: account.name })}
+      submitLabel={t("Save balance")}
       onClose={onClose}
       onSubmit={() =>
         send(
           "POST",
           `accounts/${account.id}/checks`,
           { balance: parseTyped(balance, currency), date },
-          "Balance recorded.",
+          t("Balance recorded."),
         )
       }
     >
       <div className="form-grid">
-        <Field label={`Balance in the bank (${currency})`}>
+        <Field label={t("Balance in the bank ({currency})", { currency })}>
           <Input
             required
             autoFocus
@@ -419,7 +450,7 @@ export function CheckForm({
             onChange={(e) => setBalance(e.target.value)}
           />
         </Field>
-        <Field label="On">
+        <Field label={t("On")}>
           <Input
             required
             type="date"
@@ -431,14 +462,16 @@ export function CheckForm({
         </Field>
       </div>
       <p className="field-hint">
-        Copy the figure from your bank. If it differs from your transactions,
-        Evora shows the difference and changes nothing.
+        {t(
+          "Copy the figure from your bank. If it differs from your transactions, Evora shows the difference and changes nothing.",
+        )}
       </p>
     </FormDialog>
   );
 }
 
 function LoanForm({ onClose }: { onClose: () => void }) {
+  useI18n();
   const { workspace } = useWorkspace(),
     send = useCompanyApi(),
     company = workspace.company!,
@@ -450,8 +483,8 @@ function LoanForm({ onClose }: { onClose: () => void }) {
     [date, setDate] = useState(company.directorLoanDate || today());
   return (
     <FormDialog
-      title="Director’s loan starting balance"
-      submitLabel="Save"
+      title={t("Director’s loan starting balance")}
+      submitLabel={t("Save")}
       onClose={onClose}
       onSubmit={() =>
         send(
@@ -463,23 +496,23 @@ function LoanForm({ onClose }: { onClose: () => void }) {
               (who === "director" ? -1 : 1),
             date,
           },
-          "Starting balance saved.",
+          t("Starting balance saved."),
         )
       }
     >
-      <Field label="Who owed whom?">
+      <Field label={t("Who owed whom?")}>
         <Select
-          label="Who owed whom?"
+          label={t("Who owed whom?")}
           value={who}
           onValueChange={setWho}
           options={[
-            { value: "company", label: "The company owed me" },
-            { value: "director", label: "I owed the company" },
+            { value: "company", label: t("The company owed me") },
+            { value: "director", label: t("I owed the company") },
           ]}
         />
       </Field>
       <div className="form-grid">
-        <Field label={`Amount (${company.currency})`}>
+        <Field label={t("Amount ({currency})", { currency: company.currency })}>
           <Input
             required
             inputMode="decimal"
@@ -488,7 +521,7 @@ function LoanForm({ onClose }: { onClose: () => void }) {
             onChange={(e) => setAmount(e.target.value)}
           />
         </Field>
-        <Field label="At the start of">
+        <Field label={t("At the start of")}>
           <Input
             required
             type="date"
@@ -498,8 +531,9 @@ function LoanForm({ onClose }: { onClose: () => void }) {
         </Field>
       </div>
       <p className="field-hint">
-        Your accountant’s last accounts show this figure. Only personal
-        transactions from this date are added to it.
+        {t(
+          "Your accountant’s last accounts show this figure. Only personal transactions from this date are added to it.",
+        )}
       </p>
     </FormDialog>
   );

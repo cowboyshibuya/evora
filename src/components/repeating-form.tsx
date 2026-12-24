@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import { useState } from "react";
 import { longDate } from "@/lib/cash-view";
 import { minorToInput, parseTyped } from "@/lib/money";
@@ -23,6 +24,7 @@ export function RepeatingForm({
   item: Partial<RecurringBill>;
   onClose: () => void;
 }) {
+  useI18n();
   const { workspace } = useWorkspace(),
     send = useCompanyApi(),
     currency = workspace.company?.currency;
@@ -62,36 +64,36 @@ export function RepeatingForm({
     <FormDialog
       title={
         bill.id
-          ? "Edit repeating payment"
+          ? t("Edit repeating payment")
           : bill.supplier
-            ? "Confirm repeating payment"
-            : "Add repeating payment"
+            ? t("Confirm repeating payment")
+            : t("Add repeating payment")
       }
-      submitLabel={bill.id ? "Save changes" : "Confirm"}
+      submitLabel={bill.id ? t("Save changes") : t("Confirm")}
       onClose={onClose}
       onSubmit={() =>
         send(
           bill.id ? "PUT" : "POST",
           bill.id ? `bills/${bill.id}` : "bills",
           values("confirmed"),
-          "Saved. The forecast is up to date.",
+          t("Saved. The forecast is up to date."),
         )
       }
     >
-      <Field label="Direction">
+      <Field label={t("Direction")}>
         <Select
-          label="Direction"
+          label={t("Direction")}
           value={direction}
           onValueChange={setDirection}
           options={[
-            { value: "out", label: "Money out" },
-            { value: "in", label: "Money in" },
+            { value: "out", label: t("Money out") },
+            { value: "in", label: t("Money in") },
           ]}
         />
       </Field>
       <Field
-        label={income ? "Client" : "Supplier"}
-        hint="Use the name your bank shows, so new payments are matched."
+        label={income ? t("Client") : t("Supplier")}
+        hint={t("Use the name your bank shows, so new payments are matched.")}
       >
         <Input
           required
@@ -102,10 +104,13 @@ export function RepeatingForm({
       </Field>
       <div className="form-grid">
         <Field
-          label={`Amount (${currency})`}
+          label={t("Amount ({currency})", { currency })}
           hint={
             bill.foreignCurrency
-              ? `Billed in ${bill.foreignCurrency}. This is the last amount in ${currency}.`
+              ? t(
+                  "Billed in {foreignCurrency}. This is the last amount in {currency}.",
+                  { foreignCurrency: bill.foreignCurrency, currency },
+                )
               : undefined
           }
         >
@@ -117,9 +122,9 @@ export function RepeatingForm({
             onChange={(e) => setAmount(e.target.value)}
           />
         </Field>
-        <Field label="Repeats">
+        <Field label={t("Repeats")}>
           <Select
-            label="Repeats"
+            label={t("Repeats")}
             value={frequency}
             onValueChange={setFrequency}
             options={labels(FREQUENCIES)}
@@ -127,7 +132,7 @@ export function RepeatingForm({
         </Field>
       </div>
       <div className="form-grid">
-        <Field label="Next date">
+        <Field label={t("Next date")}>
           <Input
             required
             type="date"
@@ -135,7 +140,7 @@ export function RepeatingForm({
             onChange={(e) => setNextDate(e.target.value)}
           />
         </Field>
-        <Field label="Last date (optional)">
+        <Field label={t("Last date (optional)")}>
           <Input
             type="date"
             min={nextDate}
@@ -146,22 +151,22 @@ export function RepeatingForm({
       </div>
       {!income && (
         <div className="form-grid">
-          <Field label="Importance">
+          <Field label={t("Importance")}>
             <Select
-              label="Importance"
+              label={t("Importance")}
               value={importance}
               onValueChange={setImportance}
               options={labels(IMPORTANCE)}
             />
           </Field>
-          <Field label="Counts as">
+          <Field label={t("Counts as")}>
             <Select
-              label="Counts as"
+              label={t("Counts as")}
               value={scope}
               onValueChange={setScope}
               options={[
-                { value: "business", label: "A business cost" },
-                { value: "personal", label: "Personal spending" },
+                { value: "business", label: t("A business cost") },
+                { value: "personal", label: t("Personal spending") },
               ]}
             />
           </Field>
@@ -178,14 +183,17 @@ export function RepeatingForm({
                 "PUT",
                 `bills/${bill.id}`,
                 values("cancelled"),
-                `${supplier} is out of the forecast from ${longDate(today())}.`,
+                t("{supplier} is out of the forecast from {date}.", {
+                  supplier,
+                  date: longDate(today()),
+                }),
               ).then(onClose, showError);
             } catch (e) {
               showError(e);
             }
           }}
         >
-          It stopped
+          {t("It stopped")}
         </Button>
       )}
     </FormDialog>

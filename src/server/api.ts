@@ -1,3 +1,4 @@
+import { errorMessage, requestLocale } from "../lib/i18n";
 import { profileFromRecord, profileName } from "../lib/profiles";
 import type { EntryInput } from "../lib/types";
 import { env } from "cloudflare:workers";
@@ -135,6 +136,22 @@ async function storeCompanyLogo(companyId: string, file: File) {
 
 /** Handles a request, then logs what it changed in a locked month. */
 export async function handleApi(request: Request): Promise<Response> {
+  const response = await handleApiRequest(request);
+  if (
+    response.ok ||
+    !response.headers.get("content-type")?.includes("application/json")
+  )
+    return response;
+  const locale = requestLocale(request.headers.get("accept-language"));
+  if (locale === "en") return response;
+  const body = (await response.json()) as Record<string, unknown>;
+  if (typeof body.error === "string")
+    body.error = errorMessage(body.error, locale);
+  const headers = new Headers(response.headers);
+  headers.set("Content-Language", locale);
+  return Response.json(body, { status: response.status, headers });
+}
+async function handleApiRequest(request: Request): Promise<Response> {
   const watch: Watch = {},
     response = await route(request, watch);
   await watch.finish?.();

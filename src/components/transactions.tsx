@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import { SummaryStrip } from "./summary-strip";
 import { SearchInput } from "./ui/search-input";
 import { DataTable, TableToolbar, TableFooter } from "./ui/data-table";
@@ -23,9 +24,10 @@ import { PeriodPicker, usePeriod } from "./period-picker";
 import { ImportDialog } from "./import-dialog";
 import { ClassifyPanel, RulesPanel } from "./classify-panel";
 import { sumOf } from "@/lib/cash-view";
-import { SCOPE_OPTIONS } from "@/lib/transaction-options";
+import { SCOPE_OPTIONS, methodLabel } from "@/lib/transaction-options";
 
 export function Transactions() {
+  useI18n();
   const {
       workspace,
       createEntry,
@@ -65,7 +67,7 @@ export function Transactions() {
               : e.amount < 0)) &&
         (scope === "all" || e.scope === scope) &&
         (category === "all" || e.category === category) &&
-        `${e.title} ${e.category} ${e.data.counterparty || ""}`
+        `${e.title} ${e.category} ${t(e.category)} ${e.data.counterparty || ""}`
           .toLowerCase()
           .includes(query.toLowerCase()),
     )
@@ -76,7 +78,7 @@ export function Transactions() {
   return (
     <>
       <PageHeader
-        title="Transactions"
+        title={t("Transactions")}
         actions={
           <>
             <Button
@@ -85,21 +87,21 @@ export function Transactions() {
               onClick={() => setImporting(true)}
             >
               <Upload size={15} />
-              Import CSV
+              {t("Import CSV")}
             </Button>
             <Button
               variant="outline"
               onClick={() => exportData("transaction", period.from, period.to)}
             >
               <Download size={15} />
-              Export
+              {t("Export")}
             </Button>
             <Button
               disabled={!canEdit}
               onClick={() => createEntry("transaction")}
             >
               <Plus size={16} />
-              Add transaction
+              {t("Add transaction")}
             </Button>
           </>
         }
@@ -108,37 +110,39 @@ export function Transactions() {
         currency={workspace.company?.currency}
         items={[
           {
-            label: "Business income",
+            label: t("Business income"),
             amount: summary.income,
             explanation: sumOf(
-              "Business income",
-              "The sum of business transactions with money coming in.",
+              t("Business income"),
+              t("The sum of business transactions with money coming in."),
               summary.business.moneyIn,
             ),
             icon: ArrowDownLeft,
             tone: "income",
           },
           {
-            label: "Business costs",
+            label: t("Business costs"),
             amount: summary.expenses,
             icon: ArrowUpRight,
             explanation: sumOf(
-              "Business costs",
-              "The sum of business transactions with money going out.",
+              t("Business costs"),
+              t("The sum of business transactions with money going out."),
               summary.business.moneyOut,
             ),
           },
           {
-            label: "Business net",
+            label: t("Business net"),
             amount: summary.net,
             icon: Wallet,
             explanation: sumOf(
-              "Business net",
-              "Business income − business costs. Personal, transfer and unclear transactions are left out.",
+              t("Business net"),
+              t(
+                "Business income − business costs. Personal, transfer and unclear transactions are left out.",
+              ),
               summary.business.entries,
               [
-                { label: "Business income", amount: summary.income },
-                { label: "Business costs", amount: -summary.expenses },
+                { label: t("Business income"), amount: summary.income },
+                { label: t("Business costs"), amount: -summary.expenses },
               ],
             ),
           },
@@ -148,44 +152,44 @@ export function Transactions() {
       <section className="panel full-table-panel">
         <div className="table-top">
           <Tabs
-            label="Transaction direction"
+            label={t("Transaction direction")}
             value={tab}
             onValueChange={setTab}
             items={[
               {
                 value: "all",
-                label: "All transactions",
+                label: t("All transactions"),
                 count: transactions.length,
               },
-              { value: "income", label: "Income" },
-              { value: "expense", label: "Expenses" },
-              { value: "repeating", label: "Repeating" },
+              { value: "income", label: t("Income") },
+              { value: "expense", label: t("Expenses") },
+              { value: "repeating", label: t("Repeating") },
             ]}
           />
         </div>
         <TableToolbar>
           <SearchInput
-            label="Search transactions"
+            label={t("Search transactions")}
             value={query}
             onValueChange={setQuery}
-            placeholder="Search transactions…"
+            placeholder={t("Search transactions…")}
           />
           <div className="filter-controls">
             <Select
               value={scope}
               onValueChange={setScope}
-              label="Filter by what it counts as"
+              label={t("Filter by what it counts as")}
               options={[
-                { value: "all", label: "Business and personal" },
+                { value: "all", label: t("Business and personal") },
                 ...SCOPE_OPTIONS,
               ]}
             />
             <Select
               value={category}
               onValueChange={setCategory}
-              label="Filter by category"
+              label={t("Filter by category")}
               options={[
-                { value: "all", label: "All categories" },
+                { value: "all", label: t("All categories") },
                 ...categories,
               ]}
             />
@@ -195,13 +199,13 @@ export function Transactions() {
         <DataTable
           id="filter-results"
           role="tabpanel"
-          aria-label="Transactions"
+          aria-label={t("Transactions")}
           rows={visible}
           rowKey={(entry) => entry.id}
           columns={[
             {
               id: "description",
-              header: "Description",
+              header: t("Description"),
               cell: (entry) => (
                 <button
                   className="client-cell"
@@ -212,10 +216,13 @@ export function Transactions() {
                     <strong>{entry.title}</strong>
                     <small>
                       {[
-                        entry.data.counterparty || "Manual transaction",
+                        entry.data.counterparty || t("Manual transaction"),
                         repeats.has(entry.id) &&
-                          `Repeats ${repeats.get(entry.id)}`,
-                        entry.data.project && `Project: ${entry.data.project}`,
+                          t(`Repeats ${repeats.get(entry.id)}`),
+                        entry.data.project &&
+                          t("Project: {project}", {
+                            project: entry.data.project,
+                          }),
                       ]
                         .filter(Boolean)
                         .join(" · ")}
@@ -226,16 +233,16 @@ export function Transactions() {
             },
             {
               id: "category",
-              header: "Category",
+              header: t("Category"),
               cell: (entry) => (
                 <span className="cell-stack">
-                  <span className="category-badge">{entry.category}</span>
+                  <span className="category-badge">{t(entry.category)}</span>
                   {entry.scope !== "business" && (
                     <small>
-                      {
+                      {t(
                         SCOPE_OPTIONS.find((o) => o.value === entry.scope)!
-                          .label
-                      }
+                          .label,
+                      )}
                     </small>
                   )}
                 </span>
@@ -243,18 +250,18 @@ export function Transactions() {
             },
             {
               id: "date",
-              header: "Date",
+              header: t("Date"),
               cell: (entry) => shortDate(entry.date),
             },
             {
               id: "method",
-              header: "Method",
-              cell: (entry) => String(entry.data.method || "—"),
+              header: t("Method"),
+              cell: (entry) => t(methodLabel(String(entry.data.method || "—"))),
               cellClassName: "muted",
             },
             {
               id: "amount",
-              header: "Amount",
+              header: t("Amount"),
               cell: (entry) => (
                 <>
                   {entry.amount > 0 ? "+" : "−"}
@@ -282,8 +289,12 @@ export function Transactions() {
         />
         {!filtered.length && (
           <Empty
-            title={query ? `No transactions for “${query}”` : "No transactions"}
-            description="Add a transaction or choose a different period."
+            title={
+              query
+                ? t("No transactions for “{query}”", { query })
+                : t("No transactions")
+            }
+            description={t("Add a transaction or choose a different period.")}
             action={
               <Button
                 variant="outline"
@@ -295,7 +306,7 @@ export function Transactions() {
                   setPeriod({ label: "All time", from: "", to: "" });
                 }}
               >
-                Clear filters
+                {t("Clear filters")}
               </Button>
             }
           />
@@ -309,7 +320,7 @@ export function Transactions() {
                 disabled={currentPage === 1}
                 onClick={() => setPage(currentPage - 1)}
               >
-                Previous
+                {t("Previous")}
               </Button>
               <span>
                 {currentPage} / {pages}
@@ -320,21 +331,25 @@ export function Transactions() {
                 disabled={currentPage === pages}
                 onClick={() => setPage(currentPage + 1)}
               >
-                Next
+                {t("Next")}
               </Button>
             </div>
           }
         >
-          {filtered.length
-            ? `${(currentPage - 1) * 12 + 1}–${Math.min(currentPage * 12, filtered.length)}`
-            : "0"}{" "}
-          of {filtered.length} transactions
+          {t("{range} of {count} transactions", {
+            range: filtered.length
+              ? `${(currentPage - 1) * 12 + 1}–${Math.min(currentPage * 12, filtered.length)}`
+              : "0",
+            count: filtered.length,
+          })}
         </TableFooter>
       </section>
       <RulesPanel />
       <p className="page-note">
-        Amounts are recorded in {workspace.company?.currency}. Invoice payments
-        are added to your income automatically.
+        {t(
+          "Amounts are recorded in {currency}. Invoice payments are added to your income automatically.",
+          { currency: workspace.company?.currency },
+        )}
       </p>
       {importing && <ImportDialog onClose={() => setImporting(false)} />}
     </>

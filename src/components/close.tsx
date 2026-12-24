@@ -1,3 +1,4 @@
+import { t, useI18n, plural } from "@/lib/i18n/react";
 import { useState } from "react";
 import { addMonths, format, parseISO } from "date-fns";
 import { Lock } from "lucide-react";
@@ -27,7 +28,8 @@ const STEP_LINKS: Record<
 };
 
 export function MonthEnd() {
-  const { workspace, canEdit } = useWorkspace(),
+  const { locale } = useI18n(),
+    { workspace, canEdit } = useWorkspace(),
     { ruleContext } = useCash(),
     send = useCompanyApi(),
     currency = workspace.company?.currency,
@@ -39,21 +41,21 @@ export function MonthEnd() {
     changes = workspace.changes.filter((c) => c.month === month),
     open = close.steps.filter((s) => !s.done).length;
   const figures = [
-    ["Opening balance", close.opening, lock?.snapshot.opening],
-    ["Business income", close.income, lock?.snapshot.income],
-    ["Business costs", close.expenses, lock?.snapshot.expenses],
-    ["Closing balance", close.closing, lock?.snapshot.closing],
+    [t("Opening balance"), close.opening, lock?.snapshot.opening],
+    [t("Business income"), close.income, lock?.snapshot.income],
+    [t("Business costs"), close.expenses, lock?.snapshot.expenses],
+    [t("Closing balance"), close.closing, lock?.snapshot.closing],
   ] as const;
   const show = (amount: number | null) =>
-    amount === null ? "Not enough data" : money(amount, currency);
+    amount === null ? t("Not enough data") : money(amount, currency);
   return (
     <>
       <PageHeader
-        title={`Month end, ${monthName(month)}`}
+        title={t("Month end, {value}", { value: monthName(month) })}
         actions={
           <Select
             className="compact-select"
-            label="Month"
+            label={t("Month")}
             value={month}
             onValueChange={setMonth}
             options={Array.from({ length: 24 }, (_, i) => {
@@ -63,27 +65,37 @@ export function MonthEnd() {
               );
               return {
                 value,
-                label: `${monthName(value)}${workspace.locks.some((l) => l.month === value) ? ", locked" : ""}`,
+                label: `${monthName(value)}${workspace.locks.some((l) => l.month === value) ? t(", locked") : ""}`,
               };
             })}
           />
         }
       />
       <div className="cash-grid">
-        <section className="panel" aria-label="Checklist">
-          <PanelHeading title="Checklist" />
+        <section className="panel" aria-label={t("Checklist")}>
+          <PanelHeading title={t("Checklist")} />
           {close.steps.map((step) => (
             <Step key={step.id} step={step} />
           ))}
           <div className="classify-row">
             <div>
-              <strong>Lock the month</strong>
+              <strong>{t("Lock the month")}</strong>
               <small>
                 {lock
-                  ? `Locked by ${lock.userName} on ${longDate(lock.lockedAt.slice(0, 10))}. Changes are still possible, and each one is recorded below.`
+                  ? t(
+                      "Locked by {userName} on {date}. Changes are still possible, and each one is recorded below.",
+                      {
+                        userName: lock.userName,
+                        date: longDate(lock.lockedAt.slice(0, 10)),
+                      },
+                    )
                   : open
-                    ? `${open} ${open === 1 ? "step is" : "steps are"} still open. If you lock now, they are recorded as open.`
-                    : "Later changes to this month will be recorded."}
+                    ? plural(
+                        open,
+                        "{count} step is still open. If you lock now, it is recorded as open.",
+                        "{count} steps are still open. If you lock now, they are recorded as open.",
+                      )
+                    : t("Later changes to this month will be recorded.")}
               </small>
             </div>
             {!lock && canEdit && (
@@ -97,26 +109,30 @@ export function MonthEnd() {
                     "POST",
                     `locks/${month}`,
                     undefined,
-                    `${monthName(month)} is locked.`,
+                    t("{value} is locked.", { value: monthName(month) }),
                   ).catch(showError);
                   setBusy(false);
                 }}
               >
                 <Lock size={14} />
-                {open ? "Lock anyway" : "Lock month"}
+                {open ? t("Lock anyway") : t("Lock month")}
               </Button>
             )}
           </div>
         </section>
-        <section className="panel" aria-label="Figures">
-          <PanelHeading title="Figures" />
+        <section className="panel" aria-label={t("Figures")}>
+          <PanelHeading title={t("Figures")} />
           <div className="statement-body">
             {figures.map(([label, now, then]) => (
               <div className="statement-row" key={label}>
                 <span>
                   {label}
                   {lock && then !== now && (
-                    <small>Was {show(then ?? null)} when locked</small>
+                    <small>
+                      {t("Was {value} when locked", {
+                        value: show(then ?? null),
+                      })}
+                    </small>
                   )}
                 </span>
                 <strong>{show(now)}</strong>
@@ -124,7 +140,13 @@ export function MonthEnd() {
             ))}
             {lock && lock.snapshot.open.length > 0 && (
               <p className="field-hint">
-                Still open when locked: {lock.snapshot.open.join(" ")}
+                {t("Still open when locked: {value}", {
+                  value: lock.snapshot.open
+                    .map((step) =>
+                      locale === "en" ? step : t(step.split(":")[0]),
+                    )
+                    .join(locale === "en" ? " " : ", "),
+                })}
               </p>
             )}
           </div>
@@ -132,16 +154,19 @@ export function MonthEnd() {
       </div>
       <section
         className="panel cash-section"
-        aria-label="Broken spending rules"
+        aria-label={t("Broken spending rules")}
       >
-        <PanelHeading title="Broken spending rules" />
+        <PanelHeading title={t("Broken spending rules")} />
         {close.broken.length ? (
           close.broken.map((b) => (
             <div className="classify-row" key={`${b.rule}:${b.entry.id}`}>
               <div>
                 <strong>
-                  {b.entry.title}, {money(-b.entry.amount, currency)} on{" "}
-                  {shortDate(b.entry.date)}
+                  {t("{title}, {amount} on {date}", {
+                    title: b.entry.title,
+                    amount: money(-b.entry.amount, currency),
+                    date: shortDate(b.entry.date),
+                  })}
                 </strong>
                 <small>
                   {RULE_TEXT[b.rule](ruleContext.rules, ruleContext.currency)}.{" "}
@@ -151,31 +176,36 @@ export function MonthEnd() {
             </div>
           ))
         ) : (
-          <p className="panel-note">None found in this month’s records.</p>
+          <p className="panel-note">
+            {t("None found in this month’s records.")}
+          </p>
         )}
       </section>
       {lock && (
         <section
           className="panel cash-section"
-          aria-label="Changes since the month was locked"
+          aria-label={t("Changes since the month was locked")}
         >
-          <PanelHeading title="Changes since the month was locked" />
+          <PanelHeading title={t("Changes since the month was locked")} />
           {changes.length ? (
             changes.map((c) => (
               <div className="classify-row" key={c.id}>
                 <div>
                   <strong>
-                    {c.title} was {c.action}
+                    {t(`{title} was ${c.action}`, { title: c.title })}
                   </strong>
                   <small>
-                    By {c.userName} on {longDate(c.changedAt.slice(0, 10))}.{" "}
-                    {differences(c, currency)}
+                    {t("By {userName} on {date}. {value}", {
+                      userName: c.userName,
+                      date: longDate(c.changedAt.slice(0, 10)),
+                      value: differences(c, currency),
+                    })}
                   </small>
                 </div>
               </div>
             ))
           ) : (
-            <p className="panel-note">No changes.</p>
+            <p className="panel-note">{t("No changes.")}</p>
           )}
         </section>
       )}
@@ -200,12 +230,12 @@ function differences({ before, after }: LoggedChange, currency?: string) {
   const value = (key: string, record: Record<string, unknown> | null) => {
     const v = record?.[key];
     return v === null || v === undefined
-      ? "empty"
+      ? t("empty")
       : key === "amount" || key === "vat"
         ? money(Number(v), currency)
         : key === "accountId" || key === "receiptId"
-          ? "set"
-          : String(v);
+          ? t("set")
+          : t(String(v));
   };
   const keys = Object.keys(before ?? after ?? {}).filter(
     (k) =>
@@ -213,17 +243,25 @@ function differences({ before, after }: LoggedChange, currency?: string) {
       JSON.stringify(after?.[k] ?? null),
   );
   if (!before || !after)
-    return `Amount: ${value("amount", before ?? after)}, dated ${value("date", before ?? after)}.`;
+    return t("Amount: {amount}, dated {date}.", {
+      amount: value("amount", before ?? after),
+      date: value("date", before ?? after),
+    });
   return keys
     .map((k) =>
       k === "accountId" || k === "receiptId"
-        ? `${FIELD_NAMES[k]} changed.`
-        : `${FIELD_NAMES[k]}: ${value(k, before)} to ${value(k, after)}.`,
+        ? t("{field} changed.", { field: t(FIELD_NAMES[k]) })
+        : t("{field}: {from} to {to}.", {
+            field: t(FIELD_NAMES[k]),
+            from: value(k, before),
+            to: value(k, after),
+          }),
     )
     .join(" ");
 }
 
 function Step({ step }: { step: CloseStep }) {
+  useI18n();
   const link = STEP_LINKS[step.id],
     [shown, setShown] = useState(SHOWN);
   return (
@@ -231,14 +269,14 @@ function Step({ step }: { step: CloseStep }) {
       <div className="classify-row">
         <div>
           <strong>{step.title}</strong>
-          <small>{step.done ? "Done" : "To do"}</small>
+          <small>{step.done ? t("Done") : t("To do")}</small>
           {step.notes.map((note) => (
             <small key={note}>{note}</small>
           ))}
         </div>
         {link && !step.done && (
           <Link className="text-link" to="/$page" params={{ page: link.page }}>
-            {link.label}
+            {t(link.label)}
           </Link>
         )}
       </div>
@@ -252,7 +290,7 @@ function Step({ step }: { step: CloseStep }) {
           size="sm"
           onClick={() => setShown(shown + SHOWN)}
         >
-          Show more
+          {t("Show more")}
         </Button>
       )}
     </>
@@ -260,16 +298,21 @@ function Step({ step }: { step: CloseStep }) {
 }
 
 function ReceiptRow({ entry }: { entry: Entry }) {
+  useI18n();
   const { workspace, canEdit } = useWorkspace(),
     send = useCompanyApi(),
     documents = workspace.entries.filter((e) => e.kind === "document"),
-    name = `${entry.title}, ${money(-entry.amount, workspace.company?.currency)} on ${shortDate(entry.date)}`;
+    name = t("{title}, {amount} on {date}", {
+      title: entry.title,
+      amount: money(-entry.amount, workspace.company?.currency),
+      date: shortDate(entry.date),
+    });
   return (
     <div className="classify-row">
       <div>{name}</div>
       {canEdit && (
         <Select
-          label={`Receipt for ${name}`}
+          label={t("Receipt for {name}", { name })}
           value="choose"
           onValueChange={(value) =>
             value !== "choose" &&
@@ -283,8 +326,8 @@ function ReceiptRow({ entry }: { entry: Entry }) {
             ).catch(showError)
           }
           options={[
-            { value: "choose", label: "Choose a receipt" },
-            { value: "none", label: "No receipt needed" },
+            { value: "choose", label: t("Choose a receipt") },
+            { value: "none", label: t("No receipt needed") },
             ...documents.map((d) => ({ value: d.id, label: d.title })),
           ]}
         />

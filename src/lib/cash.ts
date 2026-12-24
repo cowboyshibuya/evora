@@ -1,3 +1,4 @@
+import { plural, t } from "./i18n";
 import { addDays, addMonths, format, parseISO, startOfMonth } from "date-fns";
 import type {
   BalanceCheck,
@@ -127,24 +128,43 @@ export function likelyCauses(
   if (unassigned.length)
     causes.push(
       sum(unassigned) === difference
-        ? "Transactions that are not in any account add up to exactly this amount."
-        : `Another account: ${unassigned.length} ${unassigned.length === 1 ? "transaction is" : "transactions are"} not in any account.`,
+        ? t(
+            "Transactions that are not in any account add up to exactly this amount.",
+          )
+        : plural(
+            unassigned.length,
+            "Another account: {count} transaction is not in any account.",
+            "Another account: {count} transactions are not in any account.",
+          ),
     );
   const movements = accountTransactions(account, entries, check.date);
   const same = movements.find((e) => e.amount === -difference);
   if (same)
     causes.push(
-      `“${same.title}” on ${shortDate(same.date)} is the same amount. Check that it was not entered twice.`,
+      t(
+        "“{title}” on {date} is the same amount. Check that it was not entered twice.",
+        { title: same.title, date: shortDate(same.date) },
+      ),
     );
   const last = movements.reduce((d, e) => (e.date > d ? e.date : d), "");
   causes.push(
     last < check.date
-      ? `A missing import: the last transaction here is from ${last ? shortDate(last) : "before the opening date"}.`
-      : "A missing import: part of the statement may not be here.",
+      ? last
+        ? t("A missing import: the last transaction here is from {date}.", {
+            date: shortDate(last),
+          })
+        : t(
+            "A missing import: there is no transaction here since the opening date.",
+          )
+      : t("A missing import: part of the statement may not be here."),
     difference < 0
-      ? "A pending payment: the bank has taken money that is not in your list yet."
-      : "A pending payment: your list has a payment the bank has not taken yet, or money that has only just arrived.",
-    "A payment made later on the day you checked.",
+      ? t(
+          "A pending payment: the bank has taken money that is not in your list yet.",
+        )
+      : t(
+          "A pending payment: your list has a payment the bank has not taken yet, or money that has only just arrived.",
+        ),
+    t("A payment made later on the day you checked."),
   );
   return causes;
 }

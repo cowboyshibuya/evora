@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import type { Entry, OriginalPayment, TransactionRule } from "./types";
 import { detectDecimal, parseMinor, type DecimalSeparator } from "./money";
 import { findRule } from "./classification";
@@ -55,13 +56,13 @@ export const EMPTY_SETTINGS: ImportSettings = {
 };
 
 const NAMES: Record<ImportField, string[]> = {
-  title: ["title", "description", "name"],
-  reference: ["reference"],
+  title: ["title", "description", "name", "titre", "libellé", "libelle"],
+  reference: ["reference", "référence"],
   startDate: [],
-  date: ["date", "transaction date"],
-  amount: ["amount"],
-  moneyIn: ["money in", "credit"],
-  moneyOut: ["money out", "debit"],
+  date: ["date", "transaction date", "date de transaction"],
+  amount: ["amount", "montant"],
+  moneyIn: ["money in", "credit", "crédit"],
+  moneyOut: ["money out", "debit", "débit"],
   bankId: ["id", "transaction id"],
   status: ["status", "state"],
   currency: ["currency", "account currency"],
@@ -69,7 +70,7 @@ const NAMES: Record<ImportField, string[]> = {
   originalCurrency: ["original currency"],
   rate: ["exchange rate", "rate"],
   fee: ["fee"],
-  category: ["category"],
+  category: ["category", "catégorie", "categorie"],
 };
 /** Suggests columns by exact name. The person checks them before importing. */
 export function suggestMapping(headers: string[]): ColumnMapping {
@@ -257,11 +258,11 @@ export function readRows(
       if (!date)
         throw new Error(
           dateText
-            ? `“${dateText}” is not a date in this format.`
-            : "The date is empty.",
+            ? t("“{dateText}” is not a date in this format.", { dateText })
+            : t("The date is empty."),
         );
       const title = cell(row, "title").slice(0, 240);
-      if (!title) throw new Error("The description is empty.");
+      if (!title) throw new Error(t("The description is empty."));
       const read = (field: ImportField, code = currency) => {
         const text = cell(row, field);
         return text ? parseMinor(text, code, decimal!) : undefined;
@@ -271,14 +272,14 @@ export function readRows(
         const moneyIn = read("moneyIn"),
           moneyOut = read("moneyOut");
         if (moneyIn && moneyOut)
-          throw new Error("This row has both money in and money out.");
+          throw new Error(t("This row has both money in and money out."));
         amount = moneyIn
           ? Math.abs(moneyIn)
           : moneyOut
             ? -Math.abs(moneyOut)
             : undefined;
       }
-      if (!amount) throw new Error("The amount is empty or zero.");
+      if (!amount) throw new Error(t("The amount is empty or zero."));
       const fee = read("fee");
       if (fee && settings.feeMode === "separate") amount -= Math.abs(fee);
       const originalText = cell(row, "originalAmount"),
@@ -314,11 +315,14 @@ export function readRows(
         ...(Object.keys(original).length ? { original } : {}),
         ...(rowCurrency && rowCurrency !== currency
           ? {
-              concern: `This row is in ${rowCurrency}, not ${currency}.`,
+              concern: t("This row is in {rowCurrency}, not {currency}.", {
+                rowCurrency,
+                currency,
+              }),
               wrongCurrency: true,
             }
           : !settled
-            ? { concern: `The bank marks this row “${status}”.` }
+            ? { concern: t("The bank marks this row “{status}”.", { status }) }
             : {}),
       });
     } catch (error) {
@@ -402,8 +406,9 @@ export function planImport(
             status: "review" as const,
             match: stored,
             blocked: true,
-            reason:
+            reason: t(
               "The bank changed this transaction since you imported it. Edit the existing one if needed.",
+            ),
           }
         : { row, key, status: "duplicate" as const };
     }
@@ -416,7 +421,7 @@ export function planImport(
               row,
               key,
               status: "review" as const,
-              reason: "Another row in this file has the same bank ID.",
+              reason: t("Another row in this file has the same bank ID."),
             };
       first.set(row.bankId, row);
     }
@@ -442,8 +447,13 @@ export function planImport(
         status: "review" as const,
         match,
         reason: match.data.invoiceId
-          ? `You already recorded this invoice payment as “${match.title}”.`
-          : `Looks like “${match.title}” from ${match.date}.`,
+          ? t("You already recorded this invoice payment as “{title}”.", {
+              title: match.title,
+            })
+          : t("Looks like “{title}” from {date}.", {
+              title: match.title,
+              date: match.date,
+            }),
       };
     }
     return { row, key, status: "new" as const };

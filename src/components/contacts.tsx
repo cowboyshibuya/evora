@@ -1,3 +1,4 @@
+import { t, plural, useI18n } from "@/lib/i18n/react";
 import { SearchInput } from "./ui/search-input";
 import { DataTable, TableToolbar, TableFooter } from "./ui/data-table";
 import { useState } from "react";
@@ -8,6 +9,7 @@ import { Select } from "./ui/select";
 import { Avatar, Empty, PageHeader, RecordMenu } from "./common";
 
 export function Contacts() {
+  useI18n();
   const {
       workspace,
       createEntry,
@@ -29,16 +31,16 @@ export function Contacts() {
   return (
     <>
       <PageHeader
-        title="Contacts"
+        title={t("Contacts")}
         actions={
           <>
             <Button variant="outline" onClick={() => exportData("contact")}>
               <Download size={15} />
-              Export
+              {t("Export")}
             </Button>
             <Button disabled={!canEdit} onClick={() => createEntry("contact")}>
               <Plus size={16} />
-              Add contact
+              {t("Add contact")}
             </Button>
           </>
         }
@@ -46,17 +48,17 @@ export function Contacts() {
       <section className="panel full-table-panel">
         <TableToolbar>
           <SearchInput
-            label="Search contacts"
+            label={t("Search contacts")}
             value={query}
             onValueChange={setQuery}
-            placeholder="Search contacts…"
+            placeholder={t("Search contacts…")}
           />
           <Select
-            label="Filter contacts"
+            label={t("Filter contacts")}
             value={filter}
             onValueChange={setFilter}
             options={[
-              { value: "all", label: "All relationships" },
+              { value: "all", label: t("All relationships") },
               "Client",
               "Supplier",
               "Partner",
@@ -71,7 +73,7 @@ export function Contacts() {
           columns={[
             {
               id: "company",
-              header: "Company",
+              header: t("Company"),
               cell: (contact) => (
                 <button
                   className="client-cell"
@@ -84,12 +86,12 @@ export function Contacts() {
             },
             {
               id: "person",
-              header: "Contact person",
+              header: t("Contact person"),
               cell: (contact) => String(contact.data.person || "—"),
             },
             {
               id: "email",
-              header: "Email",
+              header: t("Email"),
               cell: (contact) =>
                 contact.data.email ? (
                   <a
@@ -104,14 +106,14 @@ export function Contacts() {
             },
             {
               id: "relationship",
-              header: "Relationship",
+              header: t("Relationship"),
               cell: (contact) => (
-                <span className="category-badge">{contact.category}</span>
+                <span className="category-badge">{t(contact.category)}</span>
               ),
             },
             {
               id: "phone",
-              header: "Phone",
+              header: t("Phone"),
               cell: (contact) => String(contact.data.phone || "—"),
               cellClassName: "muted",
             },
@@ -130,8 +132,8 @@ export function Contacts() {
         />
         {!contacts.length && (
           <Empty
-            title="Good work starts with good people"
-            description="Add your first client, supplier, or partner."
+            title={t("Good work starts with good people")}
+            description={t("Add your first client, supplier, or partner.")}
             action={
               <Button
                 variant="outline"
@@ -139,12 +141,14 @@ export function Contacts() {
                 onClick={() => createEntry("contact")}
               >
                 <Plus size={15} />
-                Add a contact
+                {t("Add a contact")}
               </Button>
             }
           />
         )}
-        <TableFooter>{contacts.length} contacts</TableFooter>
+        <TableFooter>
+          {plural(contacts.length, "{count} contact", "{count} contacts")}
+        </TableFooter>
       </section>
     </>
   );

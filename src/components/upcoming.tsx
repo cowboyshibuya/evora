@@ -1,3 +1,4 @@
+import { t, useI18n, plural } from "@/lib/i18n/react";
 import { useMemo, useState } from "react";
 import { FolderKanban, Plus } from "lucide-react";
 import { Link } from "@tanstack/react-router";
@@ -19,7 +20,7 @@ const lines = (items: ForecastItem[]) =>
   items.map((i) => ({
     label: i.title,
     amount: i.amount,
-    note: `${shortDate(i.date)} · ${i.certainty}`,
+    note: `${shortDate(i.date)} · ${t(i.certainty)}`,
   }));
 const estimate = (label: string, formula: string, items: ForecastItem[]) => ({
   ...sumOf(label, formula, [], lines(items)),
@@ -27,6 +28,7 @@ const estimate = (label: string, formula: string, items: ForecastItem[]) => ({
 });
 
 export function Upcoming() {
+  const { locale } = useI18n();
   const { workspace, canEdit } = useWorkspace(),
     currency = workspace.company?.currency,
     [days, setDays] = useState("90"),
@@ -34,9 +36,12 @@ export function Upcoming() {
     [adding, setAdding] = useState(false);
   const view = useMemo(
       () => upcomingView(workspace, today(), Number(days)),
-      [workspace, days],
+      [workspace, days, locale],
     ),
-    projects = useMemo(() => projectTotals(workspace, today()), [workspace]);
+    projects = useMemo(
+      () => projectTotals(workspace, today()),
+      [workspace, locale],
+    );
   const months = view.months
     .map((m) => ({
       ...m,
@@ -48,23 +53,23 @@ export function Upcoming() {
   return (
     <>
       <PageHeader
-        title="Upcoming money"
+        title={t("Upcoming money")}
         actions={
           <>
             <Select
               className="compact-select"
-              label="How far ahead"
+              label={t("How far ahead")}
               value={days}
               onValueChange={setDays}
               options={[
-                { value: "30", label: "Next 30 days" },
-                { value: "90", label: "Next 90 days" },
-                { value: "365", label: "Next 12 months" },
+                { value: "30", label: t("Next 30 days") },
+                { value: "90", label: t("Next 90 days") },
+                { value: "365", label: t("Next 12 months") },
               ]}
             />
             <Button disabled={!canEdit} onClick={() => setAdding(true)}>
               <Plus size={16} />
-              Add expected money
+              {t("Add expected money")}
             </Button>
           </>
         }
@@ -73,47 +78,48 @@ export function Upcoming() {
         currency={currency}
         items={[
           {
-            label: "Expected in",
+            label: t("Expected in"),
             amount: view.in,
             tone: "income",
             explanation: estimate(
-              "Expected in",
-              "Certain and expected money in. Possible items are left out.",
+              t("Expected in"),
+              t("Certain and expected money in. Possible items are left out."),
               view.moneyIn,
             ),
           },
           {
-            label: "Expected out",
+            label: t("Expected out"),
             amount: view.out,
             explanation: estimate(
-              "Expected out",
-              "Certain and expected money out. Possible items are left out.",
+              t("Expected out"),
+              t("Certain and expected money out. Possible items are left out."),
               view.moneyOut,
             ),
           },
           {
-            label: "Difference",
+            label: t("Difference"),
             amount: view.net,
-            explanation: estimate("Difference", "Expected in − expected out.", [
-              ...view.moneyIn,
-              ...view.moneyOut,
-            ]),
+            explanation: estimate(
+              t("Difference"),
+              t("Expected in − expected out."),
+              [...view.moneyIn, ...view.moneyOut],
+            ),
           },
         ]}
       />
       <div className="table-top cash-section">
         <Tabs
-          label="Direction"
+          label={t("Direction")}
           value={tab}
           onValueChange={setTab}
           items={[
-            { value: "all", label: "All" },
-            { value: "in", label: "Money in" },
-            { value: "out", label: "Money out" },
+            { value: "all", label: t("All") },
+            { value: "in", label: t("Money in") },
+            { value: "out", label: t("Money out") },
           ]}
         />
       </div>
-      <div id="filter-results" role="tabpanel" aria-label="Upcoming money">
+      <div id="filter-results" role="tabpanel" aria-label={t("Upcoming money")}>
         {months.map((m) => {
           const name = shortDate(`${m.month}-01`, "MMMM yyyy");
           return (
@@ -124,11 +130,23 @@ export function Upcoming() {
             >
               <PanelHeading title={name} />
               <p className="panel-note">
-                {money(m.in, currency)} in, {money(m.out, currency)} out.
+                {t("{amount} in, {amount2} out.", {
+                  amount: money(m.in, currency),
+                  amount2: money(m.out, currency),
+                })}
                 {m.end &&
-                  ` The bank would show about ${money(m.end.balance, currency)} on ${shortDate(m.end.date)}.`}
+                  " " +
+                    t("The bank would show about {amount} on {date}.", {
+                      amount: money(m.end.balance, currency),
+                      date: shortDate(m.end.date),
+                    })}
                 {m.possible.length > 0 &&
-                  ` ${m.possible.length} possible ${m.possible.length === 1 ? "item is" : "items are"} not counted.`}
+                  " " +
+                    plural(
+                      m.possible.length,
+                      "{count} possible item is not counted.",
+                      "{count} possible items are not counted.",
+                    )}
               </p>
               <ExpectedTable items={m.items} />
             </section>
@@ -141,24 +159,27 @@ export function Upcoming() {
         )}
       </div>
       <p className="page-note">
-        To make something repeat, open the transaction and choose how often. See
-        them all in{" "}
+        {t(
+          "To make something repeat, open the transaction and choose how often. See them all in ",
+        )}
         <Link className="text-link" to="/$page" params={{ page: "bills" }}>
-          Repeating payments
+          {t("Repeating payments")}
         </Link>
-        . Evora never records a payment by itself: it stays here until you
-        import or record it.
+        {t(
+          ". Evora never records a payment by itself: it stays here until you import or record it.",
+        )}
       </p>
       <section
         className="panel full-table-panel cash-section"
-        aria-label="Projects"
+        aria-label={t("Projects")}
       >
-        <PanelHeading title="Projects" />
+        <PanelHeading title={t("Projects")} />
         {projects.length ? (
           <>
             <p className="panel-note">
-              Everything recorded so far, and what is expected in the next 12
-              months.
+              {t(
+                "Everything recorded so far, and what is expected in the next 12 months.",
+              )}
             </p>
             <DataTable
               rows={projects}
@@ -166,15 +187,15 @@ export function Upcoming() {
               columns={[
                 {
                   id: "name",
-                  header: "Project",
+                  header: t("Project"),
                   cell: (p) => <strong>{p.name}</strong>,
                 },
                 ...(
                   [
-                    ["received", "Received"],
-                    ["toReceive", "Still to come in"],
-                    ["spent", "Spent"],
-                    ["toSpend", "Still to pay"],
+                    ["received", t("Received")],
+                    ["toReceive", t("Still to come in")],
+                    ["spent", t("Spent")],
+                    ["toSpend", t("Still to pay")],
                   ] as const
                 ).map(([key, header]) => ({
                   id: key,
@@ -186,15 +207,17 @@ export function Upcoming() {
                 })),
                 {
                   id: "result",
-                  header: "Expected result",
+                  header: t("Expected result"),
                   cell: (p) => (
                     <Figure
                       amount={p.result}
                       currency={currency}
                       explanation={{
                         ...sumOf(
-                          `Expected result of ${p.name}`,
-                          "Received − spent + still to come in − still to pay. Possible items are left out.",
+                          t("Expected result of {name}", { name: p.name }),
+                          t(
+                            "Received − spent + still to come in − still to pay. Possible items are left out.",
+                          ),
                           p.entries,
                           lines(
                             p.items.filter((i) => i.certainty !== "possible"),
@@ -213,8 +236,10 @@ export function Upcoming() {
         ) : (
           <Empty
             icon={<FolderKanban size={24} />}
-            title="No projects"
-            description="Type a project name on a transaction, an invoice or expected money, and its total appears here."
+            title={t("No projects")}
+            description={t(
+              "Type a project name on a transaction, an invoice or expected money, and its total appears here.",
+            )}
           />
         )}
       </section>

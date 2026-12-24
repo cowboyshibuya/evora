@@ -1,3 +1,4 @@
+import { plural, t } from "./i18n";
 import { addDays, endOfMonth, format, parseISO } from "date-fns";
 import type { BalanceCheck, Entry, FinanceWorkspace } from "./types";
 import { cashStatement, expectedBalance } from "./cash";
@@ -85,12 +86,22 @@ export function monthClose(
         return [
           ...(missed && missed >= from
             ? [
-                `${bill.supplier}: no ${bill.direction === "in" ? "payment" : "charge"} found for ${shortDate(missed)}.`,
+                t(
+                  bill.direction === "in"
+                    ? "{supplier}: no payment found for {date}."
+                    : "{supplier}: no charge found for {date}.",
+                  { supplier: bill.supplier, date: shortDate(missed) },
+                ),
               ]
             : []),
           ...(increase && increase.date >= from && increase.date <= to
             ? [
-                `${bill.supplier}: went from ${money(increase.from, increase.currency || currency)} to ${money(increase.to, increase.currency || currency)} on ${shortDate(increase.date)}.`,
+                t("{supplier}: went from {amount} to {amount2} on {date}.", {
+                  supplier: bill.supplier,
+                  amount: money(increase.from, increase.currency || currency),
+                  amount2: money(increase.to, increase.currency || currency),
+                  date: shortDate(increase.date),
+                }),
               ]
             : []),
         ];
@@ -99,56 +110,84 @@ export function monthClose(
       entries.filter((e) => e.date <= to),
       bills,
       to,
-    ).map(
-      (p) =>
-        `${p.supplier}: ${money(p.amount, currency)} ${p.frequency} is not confirmed as ${p.direction === "in" ? "repeating income" : "a bill"}.`,
+    ).map((p) =>
+      t(
+        p.direction === "in"
+          ? "{supplier}: {amount} {frequency} is not confirmed as repeating income."
+          : "{supplier}: {amount} {frequency} is not confirmed as a bill.",
+        {
+          supplier: p.supplier,
+          amount: money(p.amount, currency),
+          frequency: t(p.frequency),
+        },
+      ),
     ),
   ];
   const steps: CloseStep[] = [
     {
       id: "balance",
-      title: "Confirm the balance",
+      title: t("Confirm the balance"),
       done: balances.length > 0 && balances.every((b) => b.difference === 0),
       notes: balances.length
         ? balances.map(({ account, check, difference }) =>
             !check
-              ? `${account.name}: record what the bank showed on ${shortDate(to)} or later.`
+              ? t("{name}: record what the bank showed on {date} or later.", {
+                  name: account.name,
+                  date: shortDate(to),
+                })
               : difference
-                ? `${account.name}: ${money(Math.abs(difference), currency)} is unexplained on ${shortDate(check.date)}.`
-                : `${account.name}: the bank’s figure on ${shortDate(check.date)} matches.`,
+                ? t("{name}: {amount} is unexplained on {date}.", {
+                    name: account.name,
+                    amount: money(Math.abs(difference), currency),
+                    date: shortDate(check.date),
+                  })
+                : t("{name}: the bank’s figure on {date} matches.", {
+                    name: account.name,
+                    date: shortDate(check.date),
+                  }),
           )
-        : ["Add a bank account first."],
+        : [t("Add a bank account first.")],
       entries: [],
     },
     {
       id: "classify",
-      title: "Classify what is left",
+      title: t("Classify what is left"),
       done: !unclear.length,
       notes: [
         unclear.length
-          ? `${unclear.length} ${unclear.length === 1 ? "transaction is" : "transactions are"} unclear.`
-          : "Every transaction is classified.",
+          ? plural(
+              unclear.length,
+              "{count} transaction is unclear.",
+              "{count} transactions are unclear.",
+            )
+          : t("Every transaction is classified."),
       ],
       entries: unclear,
     },
     {
       id: "receipts",
-      title: "Attach receipts",
+      title: t("Attach receipts"),
       done: !receipts.length,
       notes: [
         receipts.length
-          ? `${receipts.length} business ${receipts.length === 1 ? "cost has" : "costs have"} no receipt.`
-          : "Every business cost has a receipt, or a note that none is needed.",
+          ? plural(
+              receipts.length,
+              "{count} business cost has no receipt.",
+              "{count} business costs have no receipt.",
+            )
+          : t(
+              "Every business cost has a receipt, or a note that none is needed.",
+            ),
       ],
       entries: receipts,
     },
     {
       id: "bills",
-      title: "Review subscriptions",
+      title: t("Review subscriptions"),
       done: !billNotes.length,
       notes: billNotes.length
         ? billNotes
-        : ["No price change, missed charge or new subscription found."],
+        : [t("No price change, missed charge or new subscription found.")],
       entries: [],
     },
   ];

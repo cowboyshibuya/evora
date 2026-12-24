@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import { useMemo } from "react";
 import { Copy, Download } from "lucide-react";
 import { toast } from "sonner";
@@ -10,24 +11,28 @@ import { Dialog } from "./ui/dialog";
 
 /** Shows exactly what will be shared before anything leaves the app. */
 export function BriefDialog({ onClose }: { onClose: () => void }) {
+  const { locale } = useI18n();
   const { workspace } = useWorkspace(),
-    brief = useMemo(() => cfoBrief(workspace, today()), [workspace]),
-    text = useMemo(() => briefMarkdown(brief), [brief]),
+    brief = useMemo(() => cfoBrief(workspace, today()), [workspace, locale]),
+    text = useMemo(() => briefMarkdown(brief), [brief, locale]),
     name = `cfo-brief-${brief.date}`;
   return (
     <Dialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title="CFO brief"
-      description="A dated summary for a person or an AI with no other context."
+      title={t("CFO brief")}
+      description={t(
+        "A dated summary for a person or an AI with no other context.",
+      )}
       size="wide"
     >
       <div className="dialog-body">
         <p>
-          This is made on your device and sent to nobody. It contains names of
-          customers and suppliers.
+          {t(
+            "This is made on your device and sent to nobody. It contains names of customers and suppliers.",
+          )}
         </p>
-        <pre className="brief-text" tabIndex={0} aria-label="Brief">
+        <pre className="brief-text" tabIndex={0} aria-label={t("Brief")}>
           {text}
         </pre>
       </div>
@@ -36,13 +41,13 @@ export function BriefDialog({ onClose }: { onClose: () => void }) {
           variant="outline"
           onClick={() =>
             navigator.clipboard.writeText(text).then(
-              () => toast.success("Brief copied."),
-              () => toast.error("Unable to copy. Download it instead."),
+              () => toast.success(t("Brief copied.")),
+              () => toast.error(t("Unable to copy. Download it instead.")),
             )
           }
         >
           <Copy size={15} />
-          Copy
+          {t("Copy")}
         </Button>
         <Button
           onClick={() => {
@@ -55,7 +60,7 @@ export function BriefDialog({ onClose }: { onClose: () => void }) {
           }}
         >
           <Download size={15} />
-          Download Markdown and JSON
+          {t("Download Markdown and JSON")}
         </Button>
       </div>
     </Dialog>

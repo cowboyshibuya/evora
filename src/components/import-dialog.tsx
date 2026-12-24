@@ -1,3 +1,5 @@
+import { errorMessage } from "@/lib/i18n";
+import { t, useI18n, plural } from "@/lib/i18n/react";
 import { useMemo, useRef, useState } from "react";
 import Papa from "papaparse";
 import { Download, FileSpreadsheet, Loader2, Upload } from "lucide-react";
@@ -37,6 +39,7 @@ const STATUS_LABEL = {
 type Status = keyof typeof STATUS_LABEL;
 
 export function ImportDialog({ onClose }: { onClose: () => void }) {
+  const { locale } = useI18n();
   const { workspace } = useWorkspace(),
     send = useCompanyApi(),
     input = useRef<HTMLInputElement>(null),
@@ -60,7 +63,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
   const readFile = async (file: File) => {
     setError("");
     if (file.size > FILE_LIMIT)
-      return setError("Choose a CSV smaller than 10 MB.");
+      return setError(t("Choose a CSV smaller than 10 MB."));
     const parsed = Papa.parse<Record<string, string>>(await file.text(), {
         header: true,
         skipEmptyLines: "greedy",
@@ -68,11 +71,19 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
       }),
       keys = parsed.meta.fields || [];
     if (parsed.errors.length)
-      return setError(`Unable to read this CSV: ${parsed.errors[0].message}`);
-    if (!parsed.data.length) return setError("This CSV has no transactions.");
+      return setError(
+        t("Unable to read this CSV: {message}", {
+          message: parsed.errors[0].message,
+        }),
+      );
+    if (!parsed.data.length)
+      return setError(t("This CSV has no transactions."));
     if (parsed.data.length > IMPORT_MAX_ROWS)
       return setError(
-        `This file has ${parsed.data.length} rows. Export a shorter period: the limit is ${IMPORT_MAX_ROWS}.`,
+        t(
+          "This file has {count} rows. Export a shorter period: the limit is {IMPORT_MAX_ROWS}.",
+          { count: parsed.data.length, IMPORT_MAX_ROWS },
+        ),
       );
     const saved = presetFor(keys, workspace.presets);
     setRaw(parsed.data);
@@ -86,11 +97,11 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
   };
   const read = useMemo(
       () => readRows(raw, settings, currency),
-      [raw, settings, currency],
+      [raw, settings, currency, locale],
     ),
     plan = useMemo(
       () => planImport(read.rows, workspace.entries, accountId),
-      [read.rows, workspace.entries, accountId],
+      [read.rows, workspace.entries, accountId, locale],
     );
   const by = (status: Status) => plan.filter((p) => p.status === status),
     review = by("review"),
@@ -114,10 +125,11 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
         { accountId, filename, rows: read.rows, decisions },
         (r) =>
           [
-            `${r.added} added`,
-            r.matched && `${r.matched} matched`,
-            r.duplicates && `${r.duplicates} already here`,
-            r.leftOut && `${r.leftOut} left out`,
+            t("{added} added", { added: r.added }),
+            r.matched && t("{matched} matched", { matched: r.matched }),
+            r.duplicates &&
+              t("{duplicates} already here", { duplicates: r.duplicates }),
+            r.leftOut && t("{leftOut} left out", { leftOut: r.leftOut }),
           ]
             .filter(Boolean)
             .join(", ") + ".",
@@ -129,15 +141,15 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
     }
   };
   const columns = [
-    { value: "none", label: "Not in this file" },
+    { value: "none", label: t("Not in this file") },
     ...headers.filter(Boolean),
   ];
   return (
     <Dialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title="Import transactions"
-      description="Import transactions from a CSV exported by your bank."
+      title={t("Import transactions")}
+      description={t("Import transactions from a CSV exported by your bank.")}
       size={raw.length ? "wide" : "default"}
     >
       <div className="dialog-body">
@@ -146,7 +158,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
           type="file"
           accept=".csv,text/csv"
           className="sr-only"
-          aria-label="Import CSV file"
+          aria-label={t("Import CSV file")}
           onChange={(e) => {
             if (e.target.files?.[0])
               readFile(e.target.files[0]).catch(showError);
@@ -155,10 +167,11 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
         />
         {!workspace.accounts.length ? (
           <div className="notice">
-            <strong>Add a bank account first</strong>
+            <strong>{t("Add a bank account first")}</strong>
             <p>
-              Go to Cash and add the account this file comes from. Evora can
-              then compare the result with your bank’s balance.
+              {t(
+                "Go to Cash and add the account this file comes from. Evora can then compare the result with your bank’s balance.",
+              )}
             </p>
           </div>
         ) : !raw.length ? (
@@ -168,12 +181,17 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
               onClick={() => input.current?.click()}
             >
               <FileSpreadsheet size={32} />
-              <strong>Choose a CSV file</strong>
-              <span>Up to {IMPORT_MAX_ROWS} transactions · 10 MB maximum</span>
+              <strong>{t("Choose a CSV file")}</strong>
+              <span>
+                {t("Up to {max} transactions · 10 MB maximum", {
+                  max: IMPORT_MAX_ROWS,
+                })}
+              </span>
             </button>
             <p className="field-hint">
-              You match the columns next and see every row before anything is
-              saved. Importing the same file twice adds nothing.
+              {t(
+                "You match the columns next and see every row before anything is saved. Importing the same file twice adds nothing.",
+              )}
             </p>
             <Button
               variant="ghost"
@@ -186,7 +204,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
               }
             >
               <Download size={14} />
-              Download a template
+              {t("Download a template")}
             </Button>
           </>
         ) : (
@@ -195,20 +213,26 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
               <FileSpreadsheet size={20} />
               <span>
                 <strong>{filename}</strong>
-                <small>{raw.length} rows found</small>
+                <small>
+                  {plural(
+                    raw.length,
+                    "{count} row found",
+                    "{count} rows found",
+                  )}
+                </small>
               </span>
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => input.current?.click()}
               >
-                Change file
+                {t("Change file")}
               </Button>
             </div>
             <div className="form-grid">
-              <Field label="Bank account">
+              <Field label={t("Bank account")}>
                 <Select
-                  label="Bank account"
+                  label={t("Bank account")}
                   value={accountId}
                   onValueChange={(value) => {
                     setAccountId(value);
@@ -220,11 +244,11 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                   }))}
                 />
               </Field>
-              <Field label="Saved column setup">
+              <Field label={t("Saved column setup")}>
                 <Select
-                  label="Saved column setup"
+                  label={t("Saved column setup")}
                   value={preset}
-                  placeholder="Choose a setup"
+                  placeholder={t("Choose a setup")}
                   onValueChange={(id) => {
                     setPreset(id);
                     change(presets.find((p) => p.id === id)!.settings);
@@ -237,12 +261,12 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
               </Field>
             </div>
             <details className="import-columns" open={!ready || undefined}>
-              <summary>Columns and format</summary>
+              <summary>{t("Columns and format")}</summary>
               <div className="form-grid three">
                 {IMPORT_FIELDS.map((f) => (
-                  <Field label={f.label} key={f.key}>
+                  <Field label={t(f.label)} key={f.key}>
                     <Select
-                      label={`${f.label} column`}
+                      label={t("{label} column", { label: t(f.label) })}
                       value={settings.mapping[f.key] || "none"}
                       onValueChange={(value) => {
                         const mapping = { ...settings.mapping };
@@ -254,22 +278,22 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                     />
                   </Field>
                 ))}
-                <Field label="Date format">
+                <Field label={t("Date format")}>
                   <Select
-                    label="Date format"
+                    label={t("Date format")}
                     value={settings.dateFormat || read.dateFormat || ""}
-                    placeholder="Choose a format"
+                    placeholder={t("Choose a format")}
                     onValueChange={(v) =>
                       change({ dateFormat: v as ImportSettings["dateFormat"] })
                     }
                     options={DATE_FORMATS}
                   />
                 </Field>
-                <Field label="Decimals">
+                <Field label={t("Decimals")}>
                   <Select
-                    label="Decimals"
+                    label={t("Decimals")}
                     value={settings.decimal || read.decimal || ""}
-                    placeholder="Choose a format"
+                    placeholder={t("Choose a format")}
                     onValueChange={(v) =>
                       change({ decimal: v as ImportSettings["decimal"] })
                     }
@@ -280,28 +304,31 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                   />
                 </Field>
                 {settings.mapping.fee && (
-                  <Field label="Is the fee in the amount?">
+                  <Field label={t("Is the fee in the amount?")}>
                     <Select
-                      label="Is the fee in the amount?"
+                      label={t("Is the fee in the amount?")}
                       value={settings.feeMode}
-                      placeholder="Choose one"
+                      placeholder={t("Choose one")}
                       onValueChange={(v) =>
                         change({ feeMode: v as ImportSettings["feeMode"] })
                       }
                       options={[
-                        { value: "included", label: "Yes, already included" },
-                        { value: "separate", label: "No, charged on top" },
+                        {
+                          value: "included",
+                          label: t("Yes, already included"),
+                        },
+                        { value: "separate", label: t("No, charged on top") },
                       ]}
                     />
                   </Field>
                 )}
               </div>
               <div className="import-preset">
-                <Field label="Save this setup as">
+                <Field label={t("Save this setup as")}>
                   <Input
                     value={presetName}
                     maxLength={80}
-                    placeholder="e.g. My bank export"
+                    placeholder={t("e.g. My bank export")}
                     onChange={(e) => setPresetName(e.target.value)}
                   />
                 </Field>
@@ -321,28 +348,36 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                           decimal: read.decimal,
                         },
                       },
-                      "Setup saved. It is used for files with these columns.",
+                      t(
+                        "Setup saved. It is used for files with these columns.",
+                      ),
                     ).then(() => setPresetName(""), showError)
                   }
                 >
-                  Save setup
+                  {t("Save setup")}
                 </Button>
               </div>
             </details>
             {read.questions.length > 0 && (
               <div className="notice" role="status">
-                <strong>Before Evora can read this file</strong>
+                <strong>{t("Before Evora can read this file")}</strong>
                 <ul>
                   {read.questions.map((q) => (
                     <li key={q}>
                       {
                         {
-                          columns:
+                          columns: t(
                             "Match a description, a date, and either an amount or both money in and money out.",
-                          date: "Choose the date format. The day and month cannot be told apart.",
-                          decimal:
+                          ),
+                          date: t(
+                            "Choose the date format. The day and month cannot be told apart.",
+                          ),
+                          decimal: t(
                             "Choose how decimals are written. “1,234” could mean two things.",
-                          fee: "Say whether the bank’s fee is already in the amount. Your balance depends on it.",
+                          ),
+                          fee: t(
+                            "Say whether the bank’s fee is already in the amount. Your balance depends on it.",
+                          ),
                         }[q]
                       }
                     </li>
@@ -354,25 +389,32 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
               <div className="form-error" role="alert">
                 {read.errors.slice(0, 5).map((e) => (
                   <p key={e.line}>
-                    Row {e.line}: {e.message}
+                    {t("Row {row}: {message}", {
+                      row: e.line,
+                      message: e.message,
+                    })}
                   </p>
                 ))}
                 {read.errors.length > 5 && (
-                  <p>And {read.errors.length - 5} more rows to check.</p>
+                  <p>
+                    {t("And {count} more rows to check.", {
+                      count: read.errors.length - 5,
+                    })}
+                  </p>
                 )}
               </div>
             )}
             {ready && (
               <>
                 <Tabs
-                  label="Import preview"
+                  label={t("Import preview")}
                   panelId="import-rows"
                   value={tab}
                   onValueChange={(v) => setTab(v as Status)}
                   items={(["new", "duplicate", "review"] as const).map(
                     (status) => ({
                       value: status,
-                      label: STATUS_LABEL[status],
+                      label: t(STATUS_LABEL[status]),
                       count: by(status).length,
                     }),
                   )}
@@ -391,10 +433,11 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                 />
                 {review.length > chosen && (
                   <p className="field-hint">
-                    {review.length - chosen}{" "}
-                    {review.length - chosen === 1 ? "row" : "rows"} will be left
-                    out until you review{" "}
-                    {review.length - chosen === 1 ? "it" : "them"}.
+                    {plural(
+                      review.length - chosen,
+                      "{count} row will be left out until you review it.",
+                      "{count} rows will be left out until you review them.",
+                    )}
                   </p>
                 )}
               </>
@@ -403,13 +446,13 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
         )}
         {error && (
           <p role="alert" className="form-error">
-            {error}
+            {errorMessage(error)}
           </p>
         )}
       </div>
       <div className="dialog-footer">
         <Button variant="outline" onClick={onClose}>
-          Cancel
+          {t("Cancel")}
         </Button>
         {raw.length > 0 && (
           <Button disabled={busy || !ready || !total} onClick={submit}>
@@ -419,8 +462,12 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
               <Upload size={15} />
             )}
             {ready && !total
-              ? "Nothing new to import"
-              : `Import ${total} ${total === 1 ? "transaction" : "transactions"}`}
+              ? t("Nothing new to import")
+              : plural(
+                  total,
+                  "Import {count} transaction",
+                  "Import {count} transactions",
+                )}
           </Button>
         )}
       </div>
@@ -439,11 +486,12 @@ function PreviewTable({
   decisions: Record<string, ImportDecision>;
   onDecide: (lines: number[], decision: ImportDecision) => void;
 }) {
+  useI18n();
   const reviewing = rows[0]?.status === "review",
     matched = rows.filter((p) => p.match && !p.blocked);
   return (
-    <div id="import-rows" role="tabpanel" aria-label="Rows">
-      {!rows.length && <p className="panel-note">No rows here.</p>}
+    <div id="import-rows" role="tabpanel" aria-label={t("Rows")}>
+      {!rows.length && <p className="panel-note">{t("No rows here.")}</p>}
       {matched.length > 1 && (
         <Button
           size="sm"
@@ -455,7 +503,9 @@ function PreviewTable({
             )
           }
         >
-          All {matched.length} matches are the same payments
+          {t("All {count} matches are the same payments", {
+            count: matched.length,
+          })}
         </Button>
       )}
       {rows.length > 0 && (
@@ -465,12 +515,12 @@ function PreviewTable({
           columns={[
             {
               id: "date",
-              header: "Date",
+              header: t("Date"),
               cell: (p) => shortDate(p.row.date),
             },
             {
               id: "description",
-              header: "Description",
+              header: t("Description"),
               cell: (p) => (
                 <span className="cell-stack">
                   {importedTitle(p.row)}
@@ -480,7 +530,7 @@ function PreviewTable({
             },
             {
               id: "original",
-              header: "Original",
+              header: t("Original"),
               cell: (p) =>
                 p.row.original?.amount && p.row.original.currency
                   ? money(p.row.original.amount, p.row.original.currency)
@@ -488,7 +538,7 @@ function PreviewTable({
             },
             {
               id: "amount",
-              header: "Amount",
+              header: t("Amount"),
               cell: (p) => money(p.row.amount, currency),
               align: "right",
               cellClassName: "right",
@@ -497,23 +547,25 @@ function PreviewTable({
               ? [
                   {
                     id: "decision",
-                    header: "What to do",
+                    header: t("What to do"),
                     cell: (p: PlannedRow) =>
                       p.blocked ? (
-                        "Left out"
+                        t("Left out")
                       ) : (
                         <Select
-                          label={`What to do with row ${p.row.line}`}
+                          label={t("What to do with row {line}", {
+                            line: p.row.line,
+                          })}
                           value={decisions[p.row.line] || "skip"}
                           onValueChange={(v) =>
                             onDecide([p.row.line], v as ImportDecision)
                           }
                           options={[
-                            { value: "skip", label: "Leave out" },
+                            { value: "skip", label: t("Leave out") },
                             ...(p.match
-                              ? [{ value: "same", label: "Same payment" }]
+                              ? [{ value: "same", label: t("Same payment") }]
                               : []),
-                            { value: "add", label: "Add as new" },
+                            { value: "add", label: t("Add as new") },
                           ]}
                         />
                       ),
@@ -525,7 +577,10 @@ function PreviewTable({
       )}
       {rows.length > PREVIEW && (
         <p className="panel-note">
-          Showing the first {PREVIEW} of {rows.length}.
+          {t("Showing the first {PREVIEW} of {count}.", {
+            PREVIEW,
+            count: rows.length,
+          })}
         </p>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import { useId } from "react";
 import {
   Area,
@@ -40,13 +41,17 @@ export function CashFlowChart({
   months?: number;
   variant?: "overview" | "report";
 }) {
+  useI18n();
   const gradient = useId().replaceAll(":", "");
   const report = variant === "report";
   return (
     <div
       className={report ? "report-chart" : "cashflow-chart"}
       role="img"
-      aria-label={`Cash flow over the last ${months} months. Business income and costs by month. Months without transactions are left blank.`}
+      aria-label={t(
+        "Cash flow over the last {months} months. Business income and costs by month. Months without transactions are left blank.",
+        { months },
+      )}
     >
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart
@@ -86,7 +91,7 @@ export function CashFlowChart({
             {...chartTooltip}
             formatter={(value, name) => [
               money(Math.round(Number(value) * 100), currency),
-              name === "income" ? "Business income" : "Business costs",
+              name === "income" ? t("Business income") : t("Business costs"),
             ]}
           />
           <Area

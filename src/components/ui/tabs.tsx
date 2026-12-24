@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import * as Primitive from "@radix-ui/react-tabs";
 export function Tabs({
   value,
@@ -13,9 +14,10 @@ export function Tabs({
   /** The panel these tabs control, when the page has another one. */
   panelId?: string;
 }) {
+  useI18n();
   return (
     <Primitive.Root value={value} onValueChange={onValueChange}>
-      <Primitive.List className="tabs" aria-label={label}>
+      <Primitive.List className="tabs" aria-label={t(label)}>
         {items.map((item) => (
           <Primitive.Trigger
             aria-controls={panelId}
@@ -23,7 +25,7 @@ export function Tabs({
             key={item.value}
             value={item.value}
           >
-            {item.label}
+            {t(item.label)}
             {item.count !== undefined && (
               <span className="tab-count">{item.count}</span>
             )}

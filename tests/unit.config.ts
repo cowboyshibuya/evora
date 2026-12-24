@@ -13,6 +13,8 @@ export default defineConfig({
     "domain.spec.ts",
     "migrations.spec.ts",
     "deployment.spec.ts",
+    "localization-unit.spec.ts",
+    "harness.spec.ts",
   ],
   webServer: undefined,
   reporter: "list",

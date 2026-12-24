@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { addDays, format, parseISO } from "date-fns";
 import type { FinanceWorkspace } from "./types";
 import { cashView, longDate, lowestPointReason } from "./cash-view";
@@ -33,42 +34,63 @@ export function cfoBrief(workspace: FinanceWorkspace, today: string) {
     movement = view.movement[0];
   const questions = [
     ...(position.confirmed === null ? [view.explain.cash.note!] : []),
-    ...free.missing.map((part) => `How much is ${part}?`),
+    ...free.missing.map((part) => t("How much is {part}?", { part: t(part) })),
     ...(known
       ? []
-      : ["Which customers pay regularly, how much and since when?"]),
+      : [t("Which customers pay regularly, how much and since when?")]),
     ...(loan.balance === null
-      ? ["What was the director’s loan balance at the start of the records?"]
+      ? [t("What was the director’s loan balance at the start of the records?")]
       : []),
     ...(unclear.length
       ? [
-          `Are these business or personal: ${unclear
-            .slice(0, 5)
-            .map((g) => g.supplier)
-            .join(", ")}${unclear.length > 5 ? ", and others" : ""}?`,
+          t("Are these business or personal: {value}{value2}?", {
+            value: unclear
+              .slice(0, 5)
+              .map((g) => g.supplier)
+              .join(", "),
+            value2: unclear.length > 5 ? t(", and others") : "",
+          }),
         ]
       : []),
-    ...view.proposals.map(
-      (p) =>
-        `Is ${p.supplier} (${money(p.amount, currency)} ${p.frequency}) ${p.direction === "in" ? "income" : "a bill"} to expect again?`,
+    ...view.proposals.map((p) =>
+      t(
+        p.direction === "in"
+          ? "Is {supplier} ({amount} {frequency}) income to expect again?"
+          : "Is {supplier} ({amount} {frequency}) a bill to expect again?",
+        {
+          supplier: p.supplier,
+          amount: money(p.amount, currency),
+          frequency: t(p.frequency),
+        },
+      ),
     ),
     ...(stripe?.skipped.length
-      ? [`What do these customers pay a month: ${stripe.skipped.join(", ")}?`]
+      ? [
+          t("What do these customers pay a month: {value}?", {
+            value: stripe.skipped.join(", "),
+          }),
+        ]
       : []),
     ...deadlines
       .filter((d) => d.status === "to confirm")
-      .map((d) => `Is ${longDate(d.date)} right for “${d.title}”?`),
+      .map((d) =>
+        t("Is {date} right for “{title}”?", {
+          date: longDate(d.date),
+          title: t(d.title),
+        }),
+      ),
   ];
   return {
-    title: `CFO brief for ${company?.name}`,
+    title: t("CFO brief for {name}", { name: company?.name }),
     date: today,
     company: {
       name: company?.name ?? "",
       country: company?.country ?? "",
       currency,
     },
-    howToRead:
+    howToRead: t(
       "Amounts are whole minor units (cents) with their currency. Null means the figure is unknown, not zero. Facts come from the bank or from recorded transactions. Estimates depend on confirmed bills, plans and expected payments.",
+    ),
     cash: {
       basis: "fact",
       confirmed: amount(position.confirmed),
@@ -139,7 +161,7 @@ export function cfoBrief(workspace: FinanceWorkspace, today: string) {
       basis: "fact",
       thisMonth: month,
       comparedWith: previous.from.slice(0, 7),
-      note: "This month is not finished, so compare amounts with care.",
+      note: t("This month is not finished, so compare amounts with care."),
       categories: [...new Set([...spent, ...before].map((c) => c.name))].map(
         (name) => ({
           name,
@@ -150,8 +172,9 @@ export function cfoBrief(workspace: FinanceWorkspace, today: string) {
     },
     directorLoan: {
       basis: "fact",
-      meaning:
+      meaning: t(
         "Positive: the company owes the director. Negative: the reverse.",
+      ),
       balance: amount(loan.balance),
     },
     upcomingBills: view.items
@@ -179,10 +202,11 @@ export function cfoBrief(workspace: FinanceWorkspace, today: string) {
     })),
     deadlines: deadlines
       .filter((d) => d.status !== "filed")
-      .map((d) => ({ title: d.title, date: d.date, status: d.status })),
+      .map((d) => ({ title: t(d.title), date: d.date, status: d.status })),
     openQuestions: questions,
-    limits:
+    limits: t(
       "Evora records and calculates. It does not confirm that the company is compliant and it does not replace an accountant.",
+    ),
   };
 }
 export type CfoBrief = ReturnType<typeof cfoBrief>;
@@ -190,7 +214,7 @@ export type CfoBrief = ReturnType<typeof cfoBrief>;
 /** The same brief in words. */
 export function briefMarkdown(b: CfoBrief) {
   type Amount = { text: string } | null;
-  const show = (a: Amount) => a?.text ?? "Not enough data";
+  const show = (a: Amount) => a?.text ?? t("Not enough data");
   const list = (lines: string[], empty: string) =>
     lines.length ? lines.map((l) => `- ${l}`) : [empty];
   const revenue = b.recurringRevenue,
@@ -199,93 +223,153 @@ export function briefMarkdown(b: CfoBrief) {
   return [
     `# ${b.title}, ${longDate(b.date)}`,
     "",
-    `${b.company.country} company, amounts in ${b.company.currency}. ${b.howToRead}`,
+    t("{country} company, amounts in {currency}. {howToRead}", {
+      country: b.company.country,
+      currency: b.company.currency,
+      howToRead: b.howToRead,
+    }),
     "",
-    "## Cash",
+    t("## Cash"),
     "",
-    `- Cash in the bank (fact): ${show(b.cash.confirmed)}${b.cash.confirmedOn ? `, confirmed for ${longDate(b.cash.confirmedOn)}` : ""}`,
-    `- Free to spend (estimate): ${show(b.freeToSpend.amount)}. ${b.freeToSpend.formula}`,
-    `- Service still owed on prepaid plans (estimate): ${show(b.freeToSpend.serviceStillOwed)}`,
-    `- Set aside for yearly bills (estimate): ${show(b.freeToSpend.yearlyBills)}`,
-    `- Tax set aside: ${show(b.freeToSpend.tax)}`,
+    t("- Cash in the bank (fact): {value}{value2}", {
+      value: show(b.cash.confirmed),
+      value2: b.cash.confirmedOn
+        ? t(", confirmed for {date}", { date: longDate(b.cash.confirmedOn) })
+        : "",
+    }),
+    t("- Free to spend (estimate): {value}. {formula}", {
+      value: show(b.freeToSpend.amount),
+      formula: b.freeToSpend.formula,
+    }),
+    t("- Service still owed on prepaid plans (estimate): {value}", {
+      value: show(b.freeToSpend.serviceStillOwed),
+    }),
+    t("- Set aside for yearly bills (estimate): {value}", {
+      value: show(b.freeToSpend.yearlyBills),
+    }),
+    t("- Tax set aside: {value}", { value: show(b.freeToSpend.tax) }),
     ...(b.freeToSpend.notIncluded.length
-      ? [`- Not included: ${b.freeToSpend.notIncluded.join(", and ")}`]
+      ? [
+          t("- Not included: {value}", {
+            value: b.freeToSpend.notIncluded.map((m) => t(m)).join(t(", and ")),
+          }),
+        ]
       : []),
-    `- Lowest point in the next ${b.forecast.days} days (estimate): ${b.forecast.lowest ? `${b.forecast.lowest.text}. ${b.forecast.lowest.reason}` : "Not enough data"}`,
+    t("- Lowest point in the next {days} days (estimate): {value}", {
+      days: b.forecast.days,
+      value: b.forecast.lowest
+        ? `${b.forecast.lowest.text}. ${b.forecast.lowest.reason}`
+        : t("Not enough data"),
+    }),
     ...(b.forecast.belowZeroOn
-      ? [`- The account goes below zero on ${longDate(b.forecast.belowZeroOn)}`]
+      ? [
+          t("- The account goes below zero on {date}", {
+            date: longDate(b.forecast.belowZeroOn),
+          }),
+        ]
       : []),
-    `- Runway (estimate): ${
-      {
-        unknown: "Not enough data",
-        "not-burning": "The company is not burning cash",
-        none: "There is no free cash left",
-        months: `${b.runway.months} months at ${show(b.runway.averageMonthlyBurn)} a month`,
-      }[b.runway.status]
-    }`,
-    `- Director’s loan: ${show(b.directorLoan.balance)}. ${b.directorLoan.meaning}`,
+    t("- Runway (estimate): {value}", {
+      value: {
+        unknown: t("Not enough data"),
+        "not-burning": t("The company is not burning cash"),
+        none: t("There is no free cash left"),
+        months: t("{months} months at {value} a month", {
+          months: b.runway.months,
+          value: show(b.runway.averageMonthlyBurn),
+        }),
+      }[b.runway.status],
+    }),
+    t("- Director’s loan: {value}. {meaning}", {
+      value: show(b.directorLoan.balance),
+      meaning: b.directorLoan.meaning,
+    }),
     "",
-    "## Unexplained differences",
+    t("## Unexplained differences"),
     "",
     ...list(
       b.cash.accounts
         .filter((a) => a.unexplained?.minor)
-        .map(
-          (a) =>
-            `${a.name}: the bank showed ${show(a.bankShowed)} on ${longDate(a.on!)}, transactions add up to ${show(a.transactionsAddUpTo)}. Difference: ${show(a.unexplained)}`,
+        .map((a) =>
+          t(
+            "{name}: the bank showed {value} on {date}, transactions add up to {value2}. Difference: {value3}",
+            {
+              name: a.name,
+              value: show(a.bankShowed),
+              date: longDate(a.on!),
+              value2: show(a.transactionsAddUpTo),
+              value3: show(a.unexplained),
+            },
+          ),
         ),
-      b.cash.confirmed ? "None." : "Unknown until the balance is confirmed.",
+      b.cash.confirmed
+        ? t("None.")
+        : t("Unknown until the balance is confirmed."),
     ),
     "",
-    "## Recurring revenue",
+    t("## Recurring revenue"),
     "",
     ...(month
       ? [
-          `- Monthly recurring revenue (estimate): ${show(revenue.monthly)} from ${revenue.customers} paying customers`,
-          `- This month: ${["start", ...MOVEMENTS, "now"].map((k) => `${k} ${show(month[k])}`).join(", ")}`,
-          `- Average price a month: ${show(revenue.averagePrice)}`,
+          t(
+            "- Monthly recurring revenue (estimate): {value} from {customers} paying customers",
+            { value: show(revenue.monthly), customers: revenue.customers },
+          ),
+          t("- This month: {value}", {
+            value: ["start", ...MOVEMENTS, "now"]
+              .map((k) => `${t(k)} ${show(month[k])}`)
+              .join(", "),
+          }),
+          t("- Average price a month: {value}", {
+            value: show(revenue.averagePrice),
+          }),
           ...(revenue.largestCustomer
             ? [
-                `- Largest customer: ${revenue.largestCustomer.name}, ${revenue.largestCustomer.share} of recurring revenue`,
+                t("- Largest customer: {name}, {share} of recurring revenue", {
+                  name: revenue.largestCustomer.name,
+                  share: revenue.largestCustomer.share,
+                }),
               ]
             : []),
         ]
-      : ["Not enough data."]),
+      : [t("Not enough data.")]),
     "",
-    "## Business costs by category",
+    t("## Business costs by category"),
     "",
     ...(b.spending.categories.length
       ? [
-          `| Category | ${b.spending.thisMonth} so far | ${b.spending.comparedWith} |`,
+          t("| Category | {thisMonth} so far | {comparedWith} |", {
+            thisMonth: b.spending.thisMonth,
+            comparedWith: b.spending.comparedWith,
+          }),
           "| --- | ---: | ---: |",
           ...b.spending.categories.map(
             (c) =>
               `| ${cell(c.name)} | ${show(c.thisMonth)} | ${show(c.lastMonth)} |`,
           ),
         ]
-      : ["No business costs are recorded for these months."]),
+      : [t("No business costs are recorded for these months.")]),
     "",
-    `## Bills due in the next ${BILLS_DAYS} days`,
+    t("## Bills due in the next {days} days", { days: BILLS_DAYS }),
     "",
     ...list(
       b.upcomingBills.map(
         (i) =>
-          `${longDate(i.date)}: ${i.title}, ${show(i.amount)} (${i.certainty})`,
+          `${longDate(i.date)}: ${i.title}, ${show(i.amount)} (${t(i.certainty)})`,
       ),
-      "None known.",
+      t("None known."),
     ),
     "",
-    `## Money expected in the next ${BILLS_DAYS} days`,
+    t("## Money expected in the next {days} days", { days: BILLS_DAYS }),
     "",
     ...list(
       b.upcomingIncome.map(
         (i) =>
-          `${longDate(i.date)}: ${i.title}, ${show(i.amount)} (${i.certainty})`,
+          `${longDate(i.date)}: ${i.title}, ${show(i.amount)} (${t(i.certainty)})`,
       ),
-      "None known.",
+      t("None known."),
     ),
     "",
-    "## Money that may come but is not counted",
+    t("## Money that may come but is not counted"),
     "",
     ...list(
       b.forecast.leftOutBecauseOnlyPossible.map(
@@ -294,26 +378,33 @@ export function briefMarkdown(b: CfoBrief) {
       "None.",
     ),
     "",
-    "## Broken spending rules, last month and this month",
+    t("## Broken spending rules, last month and this month"),
     "",
     ...list(
-      b.brokenRules.map(
-        (r) =>
-          `${r.rule}: ${r.transaction}, ${show(r.amount)} on ${longDate(r.date)}. ${r.reason}`,
+      b.brokenRules.map((r) =>
+        t("{rule}: {transaction}, {value} on {date}. {reason}", {
+          rule: r.rule,
+          transaction: r.transaction,
+          value: show(r.amount),
+          date: longDate(r.date),
+          reason: r.reason,
+        }),
       ),
-      "None found in these records.",
+      t("None found in these records."),
     ),
     "",
-    "## Deadlines",
+    t("## Deadlines"),
     "",
     ...list(
-      b.deadlines.map((d) => `${longDate(d.date)}: ${d.title} (${d.status})`),
-      "None recorded.",
+      b.deadlines.map(
+        (d) => `${longDate(d.date)}: ${d.title} (${t(d.status)})`,
+      ),
+      t("None recorded."),
     ),
     "",
-    "## Open questions",
+    t("## Open questions"),
     "",
-    ...list(b.openQuestions, "None."),
+    ...list(b.openQuestions, t("None.")),
     "",
     b.limits,
     "",

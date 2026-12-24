@@ -1,3 +1,4 @@
+import { t, plural, useI18n } from "@/lib/i18n/react";
 import { canEditRecords } from "@/lib/permissions";
 import { SearchInput } from "./ui/search-input";
 import { useEffect, useRef, useState } from "react";
@@ -147,16 +148,16 @@ async function loadWorkspace(companyId?: string): Promise<Workspace> {
     );
     if (invitation) {
       window.location.href = `/auth?invite=${encodeURIComponent(invitation)}`;
-      throw new Error("Sign in to accept your invitation.");
+      throw new Error(t("Sign in to accept your invitation."));
     }
     if (localStorage.getItem("evora:signed-in")) {
       window.location.href = "/auth";
-      throw new Error("Your session has expired. Please sign in again.");
+      throw new Error(t("Your session has expired. Please sign in again."));
     }
     const result = await authClient.signIn.anonymous();
     if (result.error)
       throw new Error(
-        result.error.message || "Unable to open the demo workspace.",
+        result.error.message || t("Unable to open the demo workspace."),
       );
     await api("demo", { method: "POST" });
     workspace = await api<Workspace>("workspace");
@@ -169,6 +170,7 @@ async function loadWorkspace(companyId?: string): Promise<Workspace> {
 }
 
 export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
+  useI18n();
   const navigate = useNavigate(),
     client = useQueryClient(),
     [companyId, setCompanyId] = useState<string>(),
@@ -251,7 +253,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
           switchCompany(result.companyId);
           await reload();
           window.history.replaceState({}, "", window.location.pathname);
-          toast.success("You’ve joined the company.");
+          toast.success(t("You’ve joined the company."));
         })
         .catch((e) => toast.error(e.message, { duration: Infinity }));
     }
@@ -271,10 +273,21 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
       await reload();
       toast.success(
         id
-          ? "Changes saved."
+          ? t("Changes saved.")
           : entry.kind === "event"
-            ? "Reminder added to your calendar."
-            : `${entry.kind[0].toUpperCase() + entry.kind.slice(1)} added.`,
+            ? t("Reminder added to your calendar.")
+            : t(
+                (
+                  {
+                    transaction: "Transaction added.",
+                    invoice: "Invoice added.",
+                    event: "Reminder added to your calendar.",
+                    note: "Note added.",
+                    contact: "Contact added.",
+                    document: "Document added.",
+                  } as const
+                )[entry.kind],
+              ),
       );
     } catch (e) {
       throw e;
@@ -321,13 +334,20 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
   ) => {
     if (!files.length) return;
     const toastId = toast.loading(
-      `Uploading ${files.length === 1 ? files[0].name : `${files.length} files`}…`,
+      t("Uploading {value0}…", {
+        value0:
+          files.length === 1
+            ? files[0].name
+            : plural(files.length, "{count} file", "{count} files"),
+      }),
     );
     let uploaded = 0;
     try {
       for (const file of files) {
         if (file.size > 20 * 1048576)
-          throw new Error(`${file.name} is larger than 20 MB.`);
+          throw new Error(
+            t("{value0} is larger than 20 MB.", { value0: file.name }),
+          );
         const form = new FormData();
         form.append("file", file);
         form.append("folder", folder);
@@ -341,13 +361,13 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
       }
       await reload();
       toast.success(
-        `${uploaded} ${uploaded === 1 ? "document" : "documents"} uploaded.`,
+        plural(uploaded, "{count} file uploaded.", "{count} files uploaded."),
         { id: toastId },
       );
     } catch (e) {
       await reload();
       toast.error(
-        `${(e as Error).message}${uploaded ? ` ${uploaded} files were uploaded successfully.` : ""}`,
+        `${(e as Error).message}${uploaded ? " " + plural(uploaded, "{count} file uploaded.", "{count} files uploaded.") : ""}`,
         { id: toastId, duration: Infinity },
       );
     }
@@ -363,10 +383,10 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
     return (
       <div className="app-loading">
         <Logo />
-        <h1>Unable to load your workspace</h1>
-        <p>{query.error?.message || "Please try again."}</p>
-        <Button onClick={() => query.refetch()}>Try again</Button>
-        <a href="/auth">Sign in to Evora</a>
+        <h1>{t("Unable to load your workspace")}</h1>
+        <p>{query.error?.message || t("Please try again.")}</p>
+        <Button onClick={() => query.refetch()}>{t("Try again")}</Button>
+        <a href="/auth">{t("Sign in to Evora")}</a>
       </div>
     );
   const overdueCount = workspace.entries.filter(
@@ -384,7 +404,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
   const searchResults = search.trim()
     ? workspace.entries
         .filter((e) =>
-          `${e.title} ${e.category} ${JSON.stringify(e.data)}`
+          `${e.title} ${e.category} ${t(e.category)} ${t(e.kind)} ${JSON.stringify(e.data)}`
             .toLowerCase()
             .includes(search.toLowerCase()),
         )
@@ -437,31 +457,33 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
       }}
     >
       <a className="skip-link" href="#main-content">
-        Skip to content
+        {t("Skip to content")}
       </a>
       <div className={cn("app-shell", collapsed && "sidebar-collapsed")}>
         {mobileNav && (
           <button
             className="mobile-nav-backdrop"
-            aria-label="Close navigation"
+            aria-label={t("Close navigation")}
             onClick={() => setMobileNav(false)}
           />
         )}
         <aside
           id="workspace-sidebar"
           className={cn("sidebar", mobileNav && "sidebar-open")}
-          aria-label="Main navigation"
+          aria-label={t("Main navigation")}
         >
           <div className="sidebar-brand">
-            <Link to="/" aria-label="Evora overview">
+            <Link to="/" aria-label={t("Evora overview")}>
               <Logo />
             </Link>
             <Button
               className="sidebar-toggle"
               variant="ghost"
               size="icon"
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-label={
+                collapsed ? t("Expand sidebar") : t("Collapse sidebar")
+              }
+              title={collapsed ? t("Expand sidebar") : t("Collapse sidebar")}
               aria-expanded={!collapsed}
               aria-controls="workspace-sidebar"
               onClick={() => {
@@ -482,7 +504,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
               className="mobile-close"
               variant="ghost"
               size="icon"
-              aria-label="Close navigation"
+              aria-label={t("Close navigation")}
               onClick={() => setMobileNav(false)}
             >
               <X size={18} />
@@ -494,21 +516,23 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
             trigger={
               <button
                 className="company-switcher"
-                aria-label="Switch company"
-                title={workspace.company?.name || "Switch company"}
+                aria-label={t("Switch company")}
+                title={workspace.company?.name || t("Switch company")}
               >
                 <CompanyAvatar
                   company={workspace.company}
                   className="company-monogram"
                 />
                 <span>
-                  <strong>{workspace.company?.name || "Your company"}</strong>
+                  <strong>
+                    {workspace.company?.name || t("Your company")}
+                  </strong>
                 </span>
                 <ChevronsUpDown size={14} />
               </button>
             }
           >
-            <DropdownLabel>Your companies</DropdownLabel>
+            <DropdownLabel>{t("Your companies")}</DropdownLabel>
             {workspace.companies.map((c) => (
               <DropdownItem key={c.id} onSelect={() => switchCompany(c.id)}>
                 <CompanyAvatar company={c} className="company-mini-monogram" />
@@ -521,35 +545,35 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
             <DropdownSeparator />
             <DropdownItem onSelect={() => setCompanyDialog(true)}>
               <Plus size={16} />
-              Add a company
+              {t("Add a company")}
             </DropdownItem>
           </Dropdown>
           <button
             className="sidebar-search"
-            aria-label="Search anything"
-            title="Search anything"
+            aria-label={t("Search anything")}
+            title={t("Search anything")}
             onClick={() => setSearchOpen(true)}
           >
             <Search size={15} />
-            <span>Search anything…</span>
+            <span>{t("Search anything…")}</span>
             <kbd>⌘ K</kbd>
           </button>
           <nav className="sidebar-navigation">
             {navigation.map((item, i) => (
               <div key={item.page}>
                 {(i === 0 || navigation[i - 1].group !== item.group) && (
-                  <span className="nav-group-label">{item.group}</span>
+                  <span className="nav-group-label">{t(item.group)}</span>
                 )}
                 <Link
                   to={item.page === "overview" ? "/" : "/$page"}
                   params={item.page === "overview" ? {} : { page: item.page }}
                   className={cn("nav-item", page === item.page && "active")}
-                  aria-label={item.label}
-                  title={item.label}
+                  aria-label={t(item.label)}
+                  title={t(item.label)}
                   aria-current={page === item.page ? "page" : undefined}
                 >
                   <item.icon size={17} />
-                  <span>{item.label}</span>
+                  <span>{t(item.label)}</span>
                   {item.page === "invoices" && overdueCount > 0 && (
                     <span className="nav-count">{overdueCount}</span>
                   )}
@@ -566,10 +590,10 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                 <span className="demo-callout-icon">
                   <Building2 size={18} />
                 </span>
-                <strong>A little less admin.</strong>
-                <p>Make space for the work you love.</p>
+                <strong>{t("A little less admin.")}</strong>
+                <p>{t("Make space for the work you love.")}</p>
                 <a href="/auth?mode=signup">
-                  Make it your workspace
+                  {t("Make it your workspace")}
                   <ArrowUpRight size={13} />
                 </a>
               </div>
@@ -577,21 +601,21 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
             <Link
               to="/$page"
               params={{ page: "settings" }}
-              aria-label="Settings"
-              title="Settings"
+              aria-label={t("Settings")}
+              title={t("Settings")}
               className={cn("nav-item", page === "settings" && "active")}
             >
               <Settings2 size={17} />
-              <span>Settings</span>
+              <span>{t("Settings")}</span>
             </Link>
             <button
               className="nav-item help-button"
-              aria-label="Help & shortcuts"
-              title="Help & shortcuts"
+              aria-label={t("Help & shortcuts")}
+              title={t("Help & shortcuts")}
               onClick={() => setHelp(true)}
             >
               <CircleHelp size={17} />
-              <span>Help & shortcuts</span>
+              <span>{t("Help & shortcuts")}</span>
               <span className="help-key">?</span>
             </button>
             <div className="sidebar-user">
@@ -600,7 +624,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                 trigger={
                   <button
                     className="user-menu-button"
-                    aria-label="Account menu"
+                    aria-label={t("Account menu")}
                     title={workspace.user.name}
                   >
                     <Avatar name={workspace.user.name} />
@@ -608,7 +632,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                       <strong>{workspace.user.name}</strong>
                       <small>
                         {workspace.user.isAnonymous
-                          ? "Exploring Evora"
+                          ? t("Exploring Evora")
                           : workspace.user.email}
                       </small>
                     </span>
@@ -618,7 +642,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
               >
                 <DropdownLabel>
                   {workspace.user.isAnonymous
-                    ? "Explore your workspace"
+                    ? t("Explore your workspace")
                     : workspace.user.email}
                 </DropdownLabel>
                 {workspace.user.isAnonymous && (
@@ -628,7 +652,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                     }}
                   >
                     <Plus size={15} />
-                    Create your account
+                    {t("Create your account")}
                   </DropdownItem>
                 )}
                 <DropdownItem
@@ -637,14 +661,14 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                   }
                 >
                   <Settings2 size={15} />
-                  Account settings
+                  {t("Account settings")}
                 </DropdownItem>
                 <DropdownSeparator />
                 <DropdownItem onSelect={signOut}>
                   <LogOut size={15} />
                   {workspace.user.isAnonymous
-                    ? "Sign in to your account"
-                    : "Sign out"}
+                    ? t("Sign in to your account")
+                    : t("Sign out")}
                 </DropdownItem>
               </Dropdown>
             </div>
@@ -657,29 +681,29 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                 className="mobile-menu"
                 variant="ghost"
                 size="icon"
-                aria-label="Open navigation"
+                aria-label={t("Open navigation")}
                 onClick={() => setMobileNav(true)}
               >
                 <Menu size={19} />
               </Button>
               <Link to="/" className="breadcrumb-company">
-                {workspace.company?.name || "Evora"}
+                {workspace.company?.name || t("Evora")}
               </Link>
               <span className="breadcrumb-slash">/</span>
-              <span>{topLabel}</span>
+              <span>{t(topLabel)}</span>
             </div>
             <div className="topbar-actions">
               <span className="workspace-saved">
                 <span className="live-dot" />
                 {query.isFetching
-                  ? "Updating workspace…"
-                  : "Workspace up to date"}
+                  ? t("Updating workspace…")
+                  : t("Workspace up to date")}
               </span>
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => setSearchOpen(true)}
-                aria-label="Search workspace"
+                aria-label={t("Search workspace")}
               >
                 <Search size={18} />
               </Button>
@@ -690,14 +714,16 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                     className="notification-button"
                     variant="ghost"
                     size="icon"
-                    aria-label={`Notifications, ${notifications.length} items`}
+                    aria-label={t("Notifications, {value0} items", {
+                      value0: notifications.length,
+                    })}
                   >
                     <Bell size={18} />
                     {notifications.length > 0 && <i />}
                   </Button>
                 }
               >
-                <DropdownLabel>On your radar</DropdownLabel>
+                <DropdownLabel>{t("On your radar")}</DropdownLabel>
                 {notifications.slice(0, 6).map((e) => (
                   <DropdownItem key={e.id} onSelect={() => openEntry(e)}>
                     <span
@@ -716,17 +742,19 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                       <strong>{e.title}</strong>
                       <small>
                         {e.kind === "invoice"
-                          ? "Invoice overdue"
+                          ? t("Invoice overdue")
                           : e.date < today()
-                            ? "Reminder overdue"
-                            : "Upcoming reminder"}{" "}
+                            ? t("Reminder overdue")
+                            : t("Upcoming reminder")}{" "}
                         · {e.date}
                       </small>
                     </span>
                   </DropdownItem>
                 ))}
                 {!notifications.length && (
-                  <span className="dropdown-empty">You’re all caught up.</span>
+                  <span className="dropdown-empty">
+                    {t("You’re all caught up.")}
+                  </span>
                 )}
                 <DropdownSeparator />
                 <DropdownItem
@@ -735,7 +763,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                   }
                 >
                   <CalendarDays size={15} />
-                  Open your calendar
+                  {t("Open your calendar")}
                 </DropdownItem>
               </Dropdown>
               <Separator orientation="vertical" className="topbar-divider" />
@@ -748,8 +776,8 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
             ) : (
               <div className="app-loading">
                 <Building2 size={34} />
-                <h1>Your next chapter starts here.</h1>
-                <p>Create your first company to get started.</p>
+                <h1>{t("Your next chapter starts here.")}</h1>
+                <p>{t("Create your first company to get started.")}</p>
               </div>
             )}
           </main>
@@ -760,7 +788,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
         multiple
         ref={fileInput}
         className="sr-only"
-        aria-label="Upload company documents"
+        aria-label={t("Upload company documents")}
         tabIndex={-1}
         onChange={(e) => {
           uploadFiles(
@@ -820,18 +848,20 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
       <Dialog
         open={Boolean(deleting)}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title={`Delete this ${deleting?.kind || "item"}?`}
-        description="This permanently removes the item from this company."
+        title={t("Delete this {value0}?", { value0: deleting?.kind || "item" })}
+        description={t("This permanently removes the item from this company.")}
       >
         <div className="dialog-body">
           <p className="delete-preview">{deleting?.title}</p>
           {deleting?.kind === "document" && (
-            <p className="muted">The original file will also be deleted.</p>
+            <p className="muted">
+              {t("The original file will also be deleted.")}
+            </p>
           )}
         </div>
         <div className="dialog-footer">
           <Button variant="outline" onClick={() => setDeleting(null)}>
-            Keep item
+            {t("Keep item")}
           </Button>
           <Button
             variant="destructive"
@@ -847,7 +877,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                 );
                 await reload();
                 setDeleting(null);
-                toast.success("Item deleted.");
+                toast.success(t("Item deleted."));
               } catch (e) {
                 toast.error((e as Error).message, { duration: Infinity });
               } finally {
@@ -855,26 +885,28 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
               }
             }}
           >
-            {deleteBusy && <Loader2 size={15} className="spin" />}Delete{" "}
-            {deleting?.kind}
+            {deleteBusy && <Loader2 size={15} className="spin" />}
+            {t("Delete")} {t(deleting?.kind || "")}
           </Button>
         </div>
       </Dialog>
       <Dialog
         open={searchOpen}
         onOpenChange={setSearchOpen}
-        title="Find a little clarity"
-        description="Search across this company’s finances, documents, notes, and plans."
+        title={t("Find a little clarity")}
+        description={t(
+          "Search across this company’s finances, documents, notes, and plans.",
+        )}
         size="search"
       >
         <div className="dialog-body">
           <SearchInput
             variant="command"
             autoFocus
-            placeholder="Search your company…"
+            placeholder={t("Search your company…")}
             value={search}
             onValueChange={setSearch}
-            label="Search all company records"
+            label={t("Search all company records")}
           />
           <div className="search-results">
             {search.trim() ? (
@@ -905,7 +937,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                     <span>
                       <strong>{entry.title}</strong>
                       <small>
-                        {entry.kind} · {entry.category}
+                        {t(entry.kind)} · {t(entry.category)}
                       </small>
                     </span>
                     <ArrowRight size={15} />
@@ -913,13 +945,15 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                 ))
               ) : (
                 <Empty
-                  title={`No results for “${search}”`}
-                  description="Try a client name, a document, or a word from a note."
+                  title={t("No results for “{value0}”", { value0: search })}
+                  description={t(
+                    "Try a client name, a document, or a word from a note.",
+                  )}
                 />
               )
             ) : (
               <>
-                <span className="dropdown-label">Go to</span>
+                <span className="dropdown-label">{t("Go to")}</span>
                 {navigation.map((item) => (
                   <button
                     className="search-result"
@@ -930,7 +964,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                     }}
                   >
                     <item.icon size={17} />
-                    <span>{item.label}</span>
+                    <span>{t(item.label)}</span>
                     <ArrowRight size={14} />
                   </button>
                 ))}
@@ -940,65 +974,75 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
         </div>
         <div className="search-footer">
           <span>
-            <kbd>esc</kbd> to close
+            <kbd>{t("esc")}</kbd> {t("to close")}
           </span>
-          <span>Searching {workspace.company?.name}</span>
+          <span>
+            {t("Searching")}
+            {workspace.company?.name}
+          </span>
         </div>
       </Dialog>
       <Dialog
         open={help}
         onOpenChange={setHelp}
-        title="A little help, whenever you need it."
-        description="Evora brings your company’s everyday work into one place."
+        title={t("A little help, whenever you need it.")}
+        description={t(
+          "Evora brings your company’s everyday work into one place.",
+        )}
       >
         <div className="dialog-body help-content">
           <div>
             <Command size={19} />
             <span>
-              <strong>Find anything</strong>
-              <p>Press ⌘ K or Ctrl K to search this company.</p>
+              <strong>{t("Find anything")}</strong>
+              <p>{t("Press ⌘ K or Ctrl K to search this company.")}</p>
             </span>
             <kbd>⌘ K</kbd>
           </div>
           <div>
             <Building2 size={19} />
             <span>
-              <strong>Switch companies</strong>
+              <strong>{t("Switch companies")}</strong>
               <p>
-                Select the company name in the sidebar. Each company has its own
-                records, files, and team.
+                {t(
+                  "Select the company name in the sidebar. Each company has its own records, files, and team.",
+                )}
               </p>
             </span>
           </div>
           <div>
             <Download size={19} />
             <span>
-              <strong>Take your work with you</strong>
+              <strong>{t("Take your work with you")}</strong>
               <p>
-                Export a period, a collection, or a complete archive from any
-                screen.
+                {t(
+                  "Export a period, a collection, or a complete archive from any screen.",
+                )}
               </p>
             </span>
           </div>
           <div>
             <GitBranch size={19} />
             <span>
-              <strong>Open source. Yours to keep.</strong>
+              <strong>{t("Open source. Yours to keep.")}</strong>
               <p>
-                Evora is licensed under AGPL-3.0. Built with TanStack Start,
-                Cloudflare D1 & R2, Tailwind CSS, and shadcn/ui.
+                {t(
+                  "Evora is licensed under AGPL-3.0. Built with TanStack Start, Cloudflare D1 & R2, Tailwind CSS, and shadcn/ui.",
+                )}
               </p>
             </span>
           </div>
           <section className="help-shortcuts">
-            <h3>Quick add shortcuts</h3>
+            <h3>{t("Quick add shortcuts")}</h3>
             <p>
-              Press N, then the next key. Shortcuts pause while you’re typing.
+              {t(
+                "Press N, then the next key. Shortcuts pause while you’re typing.",
+              )}
             </p>
             <dl>
               {QUICK_ACTIONS.map((action) => (
                 <div key={action.kind}>
-                  <dt>{action.label}</dt>
+                  <dt>{t(action.label)}</dt>
                   <dd>
                     <Shortcut second={action.key} />
                   </dd>
@@ -1008,14 +1052,15 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
           </section>
           {workspace.user.isAnonymous && (
             <p className="demo-help">
-              You’re exploring an isolated demo workspace with sample data.
-              Create an account to start your own company.
+              {t(
+                "You’re exploring an isolated demo workspace with sample data. Create an account to start your own company.",
+              )}
             </p>
           )}
         </div>
         <div className="dialog-footer">
           <Button variant="outline" onClick={() => setHelp(false)}>
-            Got it
+            {t("Got it")}
           </Button>
         </div>
       </Dialog>

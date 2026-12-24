@@ -1,3 +1,4 @@
+import { t, useI18n, plural } from "@/lib/i18n/react";
 import { useState } from "react";
 import type { Explanation } from "@/lib/cash-view";
 import { cn, money, shortDate } from "@/lib/utils";
@@ -19,17 +20,22 @@ export function Figure({
   explanation: Explanation;
   className?: string;
 }) {
+  useI18n();
   const [open, setOpen] = useState(false),
     [shown, setShown] = useState(PAGE);
   const { title, basis, formula, lines, note } = explanation,
     transactions = explanation.transactions || [];
-  const value = amount === null ? "Not enough data" : money(amount, currency);
+  const value =
+    amount === null ? t("Not enough data") : money(amount, currency);
   return (
     <>
       <button
         type="button"
         className={cn("figure", amount === null && "figure-missing", className)}
-        aria-label={`${title}: ${value}. Show how it is calculated`}
+        aria-label={t("{title}: {value}. Show how it is calculated", {
+          title,
+          value,
+        })}
         onClick={() => setOpen(true)}
       >
         {value}
@@ -39,7 +45,7 @@ export function Figure({
           <div className="dialog-body figure-details">
             <p>
               <span className="category-badge">
-                {basis === "fact" ? "Fact" : "Estimate"}
+                {basis === "fact" ? t("Fact") : t("Estimate")}
               </span>
               {formula}
             </p>
@@ -60,8 +66,11 @@ export function Figure({
             {transactions.length > 0 && (
               <>
                 <h3>
-                  {transactions.length}{" "}
-                  {transactions.length === 1 ? "record" : "records"} behind this
+                  {plural(
+                    transactions.length,
+                    "{count} record behind this",
+                    "{count} records behind this",
+                  )}
                 </h3>
                 <DataTable
                   rows={[...transactions]
@@ -71,17 +80,17 @@ export function Figure({
                   columns={[
                     {
                       id: "date",
-                      header: "Date",
+                      header: t("Date"),
                       cell: (e) => shortDate(e.date),
                     },
                     {
                       id: "title",
-                      header: "Description",
+                      header: t("Description"),
                       cell: (e) => e.title,
                     },
                     {
                       id: "amount",
-                      header: "Amount",
+                      header: t("Amount"),
                       cell: (e) => money(e.amount, currency),
                       align: "right",
                       cellClassName: "right",
@@ -94,7 +103,7 @@ export function Figure({
                     size="sm"
                     onClick={() => setShown(shown + PAGE)}
                   >
-                    Show more
+                    {t("Show more")}
                   </Button>
                 )}
               </>

@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import { useState } from "react";
 import { CalendarClock, Plus } from "lucide-react";
 import {
@@ -23,6 +24,7 @@ const STATUS_LABELS: Record<Deadline["status"], string> = {
 };
 
 export function Deadlines() {
+  useI18n();
   const { workspace, canEdit, openEntry } = useWorkspace(),
     { deadlines, company, entries } = workspace,
     [editing, setEditing] = useState<Partial<Deadline> | null>(null),
@@ -41,22 +43,23 @@ export function Deadlines() {
   return (
     <>
       <PageHeader
-        title="Deadlines"
+        title={t("Deadlines")}
         actions={
           <Button disabled={!canEdit} onClick={() => setEditing({})}>
             <Plus size={16} />
-            Add deadline
+            {t("Add deadline")}
           </Button>
         }
       />
       <section
         className="panel full-table-panel cash-section"
-        aria-label="Recorded deadlines"
+        aria-label={t("Recorded deadlines")}
       >
-        <PanelHeading title="Recorded deadlines" />
+        <PanelHeading title={t("Recorded deadlines")} />
         <p className="panel-note">
-          Evora keeps the dates and the proof. It does not check whether the
-          company is compliant.
+          {t(
+            "Evora keeps the dates and the proof. It does not check whether the company is compliant.",
+          )}
         </p>
         {deadlines.length ? (
           <DataTable
@@ -65,19 +68,19 @@ export function Deadlines() {
             columns={[
               {
                 id: "date",
-                header: "Date",
+                header: t("Date"),
                 cell: (d) => (
                   <span className="cell-stack">
                     {shortDate(d.date)}
                     {d.status !== "filed" && d.date < date && (
-                      <small className="danger">Date has passed</small>
+                      <small className="danger">{t("Date has passed")}</small>
                     )}
                   </span>
                 ),
               },
               {
                 id: "title",
-                header: "Deadline",
+                header: t("Deadline"),
                 cell: (d) => (
                   <span className="cell-stack">
                     <button
@@ -85,24 +88,24 @@ export function Deadlines() {
                       disabled={!canEdit}
                       onClick={() => setEditing(d)}
                     >
-                      {d.title}
+                      {t(d.title)}
                     </button>
-                    {d.note && <small>{d.note}</small>}
+                    {d.note && <small>{t(d.note)}</small>}
                   </span>
                 ),
               },
               {
                 id: "status",
-                header: "Status",
+                header: t("Status"),
                 cell: (d) => (
                   <span className="category-badge">
-                    {STATUS_LABELS[d.status]}
+                    {t(STATUS_LABELS[d.status])}
                   </span>
                 ),
               },
               {
                 id: "proof",
-                header: "Proof",
+                header: t("Proof"),
                 cell: (d) => {
                   const proof = entries.find((e) => e.id === d.documentId);
                   return proof ? (
@@ -113,7 +116,7 @@ export function Deadlines() {
                       {proof.title}
                     </button>
                   ) : (
-                    "None attached"
+                    t("None attached")
                   );
                 },
               },
@@ -122,31 +125,34 @@ export function Deadlines() {
         ) : (
           <Empty
             icon={<CalendarClock size={24} />}
-            title="No deadlines"
-            description="Add the filings your accountant expects from you."
+            title={t("No deadlines")}
+            description={t("Add the filings your accountant expects from you.")}
           />
         )}
       </section>
       {irish && canEdit && templates.length > 0 && (
         <section
           className="panel cash-section"
-          aria-label="Usual deadlines for an Irish company"
+          aria-label={t("Usual deadlines for an Irish company")}
         >
-          <PanelHeading title="Usual deadlines for an Irish company" />
+          <PanelHeading title={t("Usual deadlines for an Irish company")} />
           <p className="panel-note">
-            These dates are estimates from the usual rules and may not apply to
-            you. Confirm each one with your accountant.
+            {t(
+              "These dates are estimates from the usual rules and may not apply to you. Confirm each one with your accountant.",
+            )}
           </p>
-          {templates.map((t) => (
-            <div className="classify-row" key={t.title}>
+          {templates.map((template) => (
+            <div className="classify-row" key={template.title}>
               <div>
                 <strong>
-                  {t.title}
-                  {t.date ? `, ${shortDate(t.date)}` : ""}
+                  {t(template.title)}
+                  {template.date ? `, ${shortDate(template.date)}` : ""}
                 </strong>
-                <small>{t.note}</small>
-                {!t.date && (
-                  <Field label="Annual return date on the companies register">
+                <small>{t(template.note)}</small>
+                {!template.date && (
+                  <Field
+                    label={t("Annual return date on the companies register")}
+                  >
                     <Input
                       type="date"
                       value={returnDate}
@@ -158,10 +164,10 @@ export function Deadlines() {
               <Button
                 size="sm"
                 variant="outline"
-                aria-label={`Add ${t.title}`}
-                onClick={() => add(t)}
+                aria-label={t("Add {title}", { title: t(template.title) })}
+                onClick={() => add(template)}
               >
-                Add
+                {t("Add")}
               </Button>
             </div>
           ))}
@@ -181,6 +187,7 @@ function DeadlineForm({
   deadline: Partial<Deadline>;
   onClose: () => void;
 }) {
+  useI18n();
   const { workspace } = useWorkspace(),
     send = useCompanyApi(),
     documents = workspace.entries.filter((e) => e.kind === "document");
@@ -195,8 +202,8 @@ function DeadlineForm({
     );
   return (
     <FormDialog
-      title={deadline.id ? "Edit deadline" : "Add deadline"}
-      submitLabel="Save deadline"
+      title={deadline.id ? t("Edit deadline") : t("Add deadline")}
+      submitLabel={t("Save deadline")}
       onClose={onClose}
       onSubmit={() =>
         send(
@@ -209,11 +216,11 @@ function DeadlineForm({
             note,
             documentId: documentId === "none" ? null : documentId,
           },
-          "Deadline saved.",
+          t("Deadline saved."),
         )
       }
     >
-      <Field label="Deadline">
+      <Field label={t("Deadline")}>
         <Input
           required
           maxLength={240}
@@ -222,7 +229,7 @@ function DeadlineForm({
         />
       </Field>
       <div className="form-grid">
-        <Field label="Date">
+        <Field label={t("Date")}>
           <Input
             required
             type="date"
@@ -230,9 +237,9 @@ function DeadlineForm({
             onChange={(e) => setDate(e.target.value)}
           />
         </Field>
-        <Field label="Status">
+        <Field label={t("Status")}>
           <Select
-            label="Status"
+            label={t("Status")}
             value={status}
             onValueChange={setStatus}
             options={DEADLINE_STATUSES.map((value) => ({
@@ -243,20 +250,20 @@ function DeadlineForm({
         </Field>
       </div>
       <Field
-        label="Proof"
-        hint="Upload the receipt or acknowledgement in Documents first."
+        label={t("Proof")}
+        hint={t("Upload the receipt or acknowledgement in Documents first.")}
       >
         <Select
-          label="Proof"
+          label={t("Proof")}
           value={documentId}
           onValueChange={setDocumentId}
           options={[
-            { value: "none", label: "None attached" },
+            { value: "none", label: t("None attached") },
             ...documents.map((d) => ({ value: d.id, label: d.title })),
           ]}
         />
       </Field>
-      <Field label="Note">
+      <Field label={t("Note")}>
         <Textarea
           rows={3}
           maxLength={1000}
@@ -269,16 +276,16 @@ function DeadlineForm({
           type="button"
           variant="outline"
           onClick={() => {
-            if (window.confirm("Delete this deadline?"))
+            if (window.confirm(t("Delete this deadline?")))
               send(
                 "DELETE",
                 `deadlines/${deadline.id}`,
                 undefined,
-                "Deadline deleted.",
+                t("Deadline deleted."),
               ).then(onClose, showError);
           }}
         >
-          Delete deadline
+          {t("Delete deadline")}
         </Button>
       )}
     </FormDialog>

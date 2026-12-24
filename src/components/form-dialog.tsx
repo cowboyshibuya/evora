@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import { useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "./ui/button";
@@ -17,6 +18,7 @@ export function FormDialog({
   onClose: () => void;
   children: ReactNode;
 }) {
+  useI18n();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   return (
@@ -45,7 +47,7 @@ export function FormDialog({
         </fieldset>
         <div className="dialog-footer">
           <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button type="submit" disabled={busy}>
             {busy && <Loader2 size={15} className="spin" />}

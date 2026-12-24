@@ -21,6 +21,13 @@ export const PAYMENT_METHODS = [
   "Cash",
   "Other",
 ] as const;
+/** "Cash" is also a page, so banknotes need words of their own. */
+export const methodLabel = (method: string) =>
+  method === "Cash" ? "Cash payment" : method;
+export const METHOD_OPTIONS = PAYMENT_METHODS.map((value) => ({
+  value,
+  label: methodLabel(value),
+}));
 export const SCOPES = [
   "business",
   "personal",

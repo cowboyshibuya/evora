@@ -1,3 +1,4 @@
+import { t, useI18n, plural } from "@/lib/i18n/react";
 import { useState } from "react";
 import { X } from "lucide-react";
 import { unclearSuppliers } from "@/lib/classification";
@@ -18,6 +19,7 @@ const PAGE = 8;
 
 /** Unclear transactions, one supplier at a time, largest first. */
 export function ClassifyPanel() {
+  useI18n();
   const { workspace, canEdit, offerRule } = useWorkspace(),
     send = useCompanyApi(),
     [categories, setCategories] = useState<Record<string, string>>({}),
@@ -44,34 +46,46 @@ export function ClassifyPanel() {
     }
   };
   return (
-    <section className="panel classify-panel" aria-label="Unclear transactions">
+    <section
+      className="panel classify-panel"
+      aria-label={t("Unclear transactions")}
+    >
       <PanelHeading
-        title={`${count} unclear ${count === 1 ? "transaction" : "transactions"} to classify`}
+        title={plural(
+          count,
+          "{count} unclear transaction to classify",
+          "{count} unclear transactions to classify",
+        )}
       />
       <p className="panel-note">
-        They count in your bank balance, but not in business costs, until you
-        say what they are.
+        {t(
+          "They count in your bank balance, but not in business costs, until you say what they are.",
+        )}
       </p>
       {groups.slice(0, shown).map((group) => (
         <div className="classify-row" key={group.key}>
           <div>
             <strong>{group.supplier}</strong>
             <small>
-              {group.entries.length}{" "}
-              {group.entries.length === 1 ? "transaction" : "transactions"} ·{" "}
+              {plural(
+                group.entries.length,
+                "{count} transaction",
+                "{count} transactions",
+              )}{" "}
+              ·{" "}
               <Figure
                 amount={group.total}
                 currency={workspace.company?.currency}
                 explanation={sumOf(
                   group.supplier,
-                  "The sum of the unclear transactions from this supplier.",
+                  t("The sum of the unclear transactions from this supplier."),
                   group.entries,
                 )}
               />
             </small>
           </div>
           <Select
-            label={`Category for ${group.supplier}`}
+            label={t("Category for {supplier}", { supplier: group.supplier })}
             value={categories[group.key] || group.entries[0].category}
             onValueChange={(value) =>
               setCategories((c) => ({ ...c, [group.key]: value }))
@@ -85,10 +99,10 @@ export function ClassifyPanel() {
                 size="sm"
                 variant="outline"
                 disabled={busy === group.key}
-                aria-label={`${group.supplier}: ${o.label}`}
+                aria-label={`${group.supplier}: ${t(o.label)}`}
                 onClick={() => classify(group, o.value)}
               >
-                {o.value === "transfer" ? "Transfer" : o.label}
+                {o.value === "transfer" ? t("Transfer") : t(o.label)}
               </Button>
             ))}
           </div>
@@ -100,7 +114,7 @@ export function ClassifyPanel() {
           size="sm"
           onClick={() => setShown(shown + PAGE * 3)}
         >
-          Show {groups.length - shown} more suppliers
+          {t("Show {count} more suppliers", { count: groups.length - shown })}
         </Button>
       )}
     </section>
@@ -108,35 +122,39 @@ export function ClassifyPanel() {
 }
 
 export function RulesPanel() {
+  useI18n();
   const { workspace, canEdit } = useWorkspace(),
     send = useCompanyApi();
   if (!workspace.rules.length) return null;
   return (
-    <section className="panel classify-panel" aria-label="Supplier rules">
-      <PanelHeading title="Supplier rules" />
+    <section className="panel classify-panel" aria-label={t("Supplier rules")}>
+      <PanelHeading title={t("Supplier rules")} />
       {workspace.rules.map((rule) => (
         <div className="statement-row" key={rule.id}>
           <span>
             {rule.supplier}
             <small>
-              Always{" "}
-              {SCOPE_OPTIONS.find(
-                (o) => o.value === rule.scope,
-              )!.label.toLowerCase()}{" "}
-              · {rule.category}
+              {t("Always {label} · {group}", {
+                label: t(
+                  SCOPE_OPTIONS.find((o) => o.value === rule.scope)!.label,
+                ).toLowerCase(),
+                group: t(rule.category),
+              })}
             </small>
           </span>
           {canEdit && (
             <Button
               variant="ghost"
               size="icon"
-              aria-label={`Delete the rule for ${rule.supplier}`}
+              aria-label={t("Delete the rule for {supplier}", {
+                supplier: rule.supplier,
+              })}
               onClick={() =>
                 send(
                   "DELETE",
                   `rules/${rule.id}`,
                   undefined,
-                  "Rule deleted. Past transactions stay as they are.",
+                  t("Rule deleted. Past transactions stay as they are."),
                 ).catch(showError)
               }
             >

@@ -1,3 +1,4 @@
+import { t, useI18n, plural } from "@/lib/i18n/react";
 import { invoiceFinancialColumns } from "./invoice-columns";
 import { CashFlowChart } from "./cash-flow-chart";
 import { DataTable } from "./ui/data-table";
@@ -43,12 +44,13 @@ import {
 } from "./common";
 import { isOutstandingInvoice } from "@/lib/invoices";
 import { Button } from "./ui/button";
-import { PeriodPicker, usePeriod } from "./period-picker";
+import { PeriodPicker, periodLabel, usePeriod } from "./period-picker";
 import { Select } from "./ui/select";
 
 const DUE_SOON_DAYS = 14;
 
 export function Overview() {
+  useI18n();
   const { workspace, createEntry, openEntry, saveEntry, exportData, canEdit } =
       useWorkspace(),
     { entries, company } = workspace,
@@ -89,64 +91,75 @@ export function Overview() {
     note: string;
   }[] = [
     {
-      label: "Cash in the bank",
+      label: t("Cash in the bank"),
       amount: position.confirmed,
       icon: Landmark,
       explanation: explain.cash,
       note: position.confirmedOn
-        ? `Confirmed for ${longDate(position.confirmedOn)}`
+        ? t("Confirmed for {date}", { date: longDate(position.confirmedOn) })
         : explain.cash.note!,
     },
     {
-      label: "Free to spend",
+      label: t("Free to spend"),
       amount: free.amount,
       icon: Wallet,
       explanation: explain.free,
       note:
         free.amount === null
           ? explain.free.note!
-          : `Estimate. ${money(free.protected, currency)} is protected.${
-              free.missing.length
-                ? ` Not included: ${free.missing.join(", and ")}.`
-                : ""
-            }`,
+          : [
+              t("Estimate. {amount} is protected.", {
+                amount: money(free.protected, currency),
+              }),
+              free.missing.length &&
+                t("Not included: {value}.", {
+                  value: free.missing.map((m) => t(m)).join(t(", and ")),
+                }),
+            ]
+              .filter(Boolean)
+              .join(" "),
     },
     {
-      label: "Lowest point in 90 days",
+      label: t("Lowest point in 90 days"),
       amount: forecast?.lowest.balance ?? null,
       icon: TrendingDown,
       explanation: explain.lowest,
       note: forecast
-        ? `Estimate. ${lowestPointReason(view, today())}.`
+        ? t("Estimate. {value}.", { value: lowestPointReason(view, today()) })
         : explain.lowest.note!,
     },
     {
-      label: "Monthly recurring revenue",
+      label: t("Monthly recurring revenue"),
       amount: workspace.plans.length ? view.revenue.amount : null,
       icon: Repeat,
       explanation: explain.mrr,
       note: workspace.plans.length
-        ? `${view.revenue.customers} paying ${view.revenue.customers === 1 ? "customer" : "customers"}. ${money(view.movement[0].start, currency)} at the start of the month.`
+        ? plural(
+            view.revenue.customers,
+            "{count} paying customer. {amount} at the start of the month.",
+            "{count} paying customers. {amount} at the start of the month.",
+            { amount: money(view.movement[0].start, currency) },
+          )
         : explain.mrr.note!,
     },
   ];
   return (
     <>
       <PageHeader
-        title="Overview"
+        title={t("Overview")}
         actions={
           <>
             <PeriodPicker period={period} onChange={setPeriod} />
             <Button variant="outline" onClick={() => setBrief(true)}>
               <ScrollText size={15} />
-              CFO brief
+              {t("CFO brief")}
             </Button>
             <Button
               variant="outline"
               onClick={() => exportData("all", period.from, period.to)}
             >
               <Download size={15} />
-              Export
+              {t("Export")}
             </Button>
           </>
         }
@@ -155,13 +168,20 @@ export function Overview() {
       {differences.map((r) => (
         <div className="notice" role="status" key={r.account.id}>
           <strong>
-            {money(Math.abs(r.difference!), currency)} is unexplained in{" "}
-            {r.account.name}
+            {t("{amount} is unexplained in {name}", {
+              amount: money(Math.abs(r.difference!), currency),
+              name: r.account.name,
+            })}
           </strong>
           <p>
-            The bank showed {money(r.check!.balance, currency)} on{" "}
-            {longDate(r.check!.date)}. Your transactions add up to{" "}
-            {money(r.expected, currency)}. Likely causes:
+            {t(
+              "The bank showed {amount} on {date}. Your transactions add up to {amount2}. Likely causes:",
+              {
+                amount: money(r.check!.balance, currency),
+                date: longDate(r.check!.date),
+                amount2: money(r.expected, currency),
+              },
+            )}
           </p>
           <ul>
             {likelyCauses(r, entries).map((cause) => (
@@ -169,7 +189,7 @@ export function Overview() {
             ))}
           </ul>
           <Link className="text-link" to="/$page" params={{ page: "cash" }}>
-            Compare on the Cash page
+            {t("Compare on the Cash page")}
           </Link>
         </div>
       ))}
@@ -192,16 +212,16 @@ export function Overview() {
         ))}
       </div>
       <div className="overview-equal-grid">
-        <section className="panel" aria-label="Bills due in 14 days">
+        <section className="panel" aria-label={t("Bills due in 14 days")}>
           <PanelHeading
-            title={`Due in the next ${DUE_SOON_DAYS} days`}
+            title={t("Due in the next {days} days", { days: DUE_SOON_DAYS })}
             action={
               <Link
                 className="text-link"
                 to="/$page"
                 params={{ page: "upcoming" }}
               >
-                All upcoming
+                {t("All upcoming")}
                 <ArrowUpRight size={14} />
               </Link>
             }
@@ -221,7 +241,7 @@ export function Overview() {
             ))}
             {due.length > 0 ? (
               <div className="statement-total">
-                <span>Total</span>
+                <span>{t("Total")}</span>
                 <strong>
                   {money(-due.reduce((s, i) => s + i.amount, 0), currency)}
                 </strong>
@@ -229,13 +249,17 @@ export function Overview() {
             ) : (
               <p className="field-hint">
                 {view.bills.length
-                  ? "No known bill is due before then."
-                  : "Not enough data. Confirm your recurring bills to see what is due."}
+                  ? t("No known bill is due before then.")
+                  : t(
+                      "Not enough data. Confirm your recurring bills to see what is due.",
+                    )}
               </p>
             )}
             {coming > 0 && (
               <p className="field-hint">
-                {money(coming, currency)} is expected in by then.
+                {t("{amount} is expected in by then.", {
+                  amount: money(coming, currency),
+                })}
               </p>
             )}
             {filings.map((d) => (
@@ -245,17 +269,19 @@ export function Overview() {
                   to="/$page"
                   params={{ page: "deadlines" }}
                 >
-                  {d.title}
-                </Link>{" "}
-                {d.date < today() ? "was due on" : "is due on"}{" "}
-                {shortDate(d.date)}
-                {d.status === "to confirm" ? ", date to confirm" : ""}.
+                  {t(d.title)}
+                </Link>
+                {": "}
+                {d.date < today()
+                  ? t("was due on {date}", { date: shortDate(d.date) })
+                  : t("is due on {date}", { date: shortDate(d.date) })}
+                {d.status === "to confirm" ? t(", date to confirm") : ""}.
               </p>
             ))}
           </div>
         </section>
-        <section className="panel" aria-label="This week">
-          <PanelHeading title="What to do this week" />
+        <section className="panel" aria-label={t("This week")}>
+          <PanelHeading title={t("What to do this week")} />
           <ol className="action-list">
             {view.actions.map(({ id, title, reason, target }) => (
               <li key={id}>
@@ -276,7 +302,9 @@ export function Overview() {
             <p className="panel-note">
               {position.confirmed === null
                 ? explain.cash.note
-                : "Nothing needs you this week, as far as these records show."}
+                : t(
+                    "Nothing needs you this week, as far as these records show.",
+                  )}
             </p>
           )}
         </section>
@@ -285,29 +313,33 @@ export function Overview() {
         currency={currency}
         items={[
           {
-            label: `Business income · ${period.label}`,
+            label: t("Business income · {label}", {
+              label: periodLabel(period),
+            }),
             amount: current.income,
             explanation: sumOf(
-              "Business income",
-              "The sum of business transactions with money coming in.",
+              t("Business income"),
+              t("The sum of business transactions with money coming in."),
               current.business.moneyIn,
             ),
           },
           {
-            label: `Business costs · ${period.label}`,
+            label: t("Business costs · {label}", {
+              label: periodLabel(period),
+            }),
             amount: current.expenses,
             explanation: sumOf(
-              "Business costs",
-              "The sum of business transactions with money going out.",
+              t("Business costs"),
+              t("The sum of business transactions with money going out."),
               current.business.moneyOut,
             ),
           },
           {
-            label: "Unpaid client invoices",
+            label: t("Unpaid client invoices"),
             amount: outstanding.reduce((s, e) => s + e.amount, 0),
             explanation: sumOf(
-              "Unpaid client invoices",
-              "The sum of sent invoices that are not paid, including VAT.",
+              t("Unpaid client invoices"),
+              t("The sum of sent invoices that are not paid, including VAT."),
               outstanding,
             ),
           },
@@ -316,17 +348,17 @@ export function Overview() {
       <div className="overview-top-grid">
         <section className="panel cashflow-panel">
           <PanelHeading
-            title="Business income and costs"
+            title={t("Business income and costs")}
             action={
               <Select
                 className="compact-select"
-                label="Cash flow chart period"
+                label={t("Cash flow chart period")}
                 value={months}
                 onValueChange={setMonths}
                 options={[
-                  { value: "6", label: "Last 6 months" },
-                  { value: "3", label: "Last 3 months" },
-                  { value: "12", label: "Last 12 months" },
+                  { value: "6", label: t("Last 6 months") },
+                  { value: "3", label: t("Last 3 months") },
+                  { value: "12", label: t("Last 12 months") },
                 ]}
               />
             }
@@ -334,11 +366,11 @@ export function Overview() {
           <div className="chart-meta">
             <span>
               <i className="legend-dot green" />
-              Income
+              {t("Income")}
             </span>
             <span>
               <i className="legend-dot gray" />
-              Expenses
+              {t("Expenses")}
             </span>
             <span className="chart-currency">{company?.currency}</span>
           </div>
@@ -350,22 +382,22 @@ export function Overview() {
           <div className="chart-footer">
             <span>
               <span className="live-dot" />
-              Months without transactions are blank
+              {t("Months without transactions are blank")}
             </span>
             <Link to="/$page" params={{ page: "reports" }}>
-              View reports
+              {t("View reports")}
               <ArrowUpRight size={13} />
             </Link>
           </div>
         </section>
         <section className="panel upcoming-panel">
           <PanelHeading
-            title="Coming up"
+            title={t("Coming up")}
             action={
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Add reminder"
+                aria-label={t("Add reminder")}
                 disabled={!canEdit}
                 onClick={() => createEntry("event")}
               >
@@ -388,14 +420,14 @@ export function Overview() {
                 >
                   <strong>{event.title}</strong>
                   <span>
-                    {event.category} <i>·</i>{" "}
-                    {String(event.data.time || "All day")}
+                    {t(event.category)} <i>·</i>{" "}
+                    {String(event.data.time || t("All day"))}
                   </span>
                 </button>
                 <CheckButton
                   disabled={!canEdit}
                   checked={false}
-                  label={`Complete ${event.title}`}
+                  label={t("Complete {value0}", { value0: event.title })}
                   onClick={() =>
                     saveEntry({ ...event, status: "done" }, event.id).catch(
                       (e) => toast.error(e.message, { duration: Infinity }),
@@ -406,8 +438,8 @@ export function Overview() {
             ))}
             {!events.length && (
               <Empty
-                title="No reminders"
-                description="Add a reminder for your next important date."
+                title={t("No reminders")}
+                description={t("Add a reminder for your next important date.")}
               />
             )}
           </div>
@@ -416,7 +448,7 @@ export function Overview() {
             to="/$page"
             params={{ page: "calendar" }}
           >
-            Open calendar
+            {t("Open calendar")}
             <ArrowRight size={14} />
           </Link>
         </section>
@@ -424,14 +456,14 @@ export function Overview() {
       <div className="overview-middle-grid">
         <section className="panel invoices-panel">
           <PanelHeading
-            title="Unpaid client invoices"
+            title={t("Unpaid client invoices")}
             action={
               <Link
                 className="text-link"
                 to="/$page"
                 params={{ page: "invoices" }}
               >
-                View all
+                {t("View all")}
                 <ArrowUpRight size={14} />
               </Link>
             }
@@ -446,7 +478,7 @@ export function Overview() {
               columns={[
                 {
                   id: "invoice",
-                  header: "Client / Invoice",
+                  header: t("Client / Invoice"),
                   cell: (invoice) => (
                     <button
                       className="client-cell"
@@ -468,7 +500,9 @@ export function Overview() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Open invoice ${invoice.data.number}`}
+                      aria-label={t("Open invoice {value0}", {
+                        value0: invoice.data.number,
+                      })}
                       onClick={() => openEntry(invoice)}
                     >
                       <ChevronRight size={15} />
@@ -479,22 +513,22 @@ export function Overview() {
             />
             {!outstanding.length && (
               <Empty
-                title="No unpaid invoices"
-                description="Sent invoices stay here until they are paid."
+                title={t("No unpaid invoices")}
+                description={t("Sent invoices stay here until they are paid.")}
               />
             )}
           </>
         </section>
         <section className="panel expense-panel">
-          <PanelHeading title="Business costs by category" />
+          <PanelHeading title={t("Business costs by category")} />
           <div className="expense-total">
             {money(current.expenses, company?.currency)}
-            <span>{period.label.toLowerCase()}</span>
+            <span>{periodLabel(period).toLocaleLowerCase()}</span>
           </div>
           <div className="expense-bar" aria-hidden="true">
             {expenses.slice(0, 5).map((e, i) => (
               <span
-                key={e.name}
+                key={t(e.name)}
                 style={{
                   width: `${(e.amount / current.expenses) * 100}%`,
                   background: colors[i],
@@ -504,29 +538,29 @@ export function Overview() {
           </div>
           <div className="expense-breakdown">
             {expenses.slice(0, 4).map((e, i) => (
-              <div key={e.name}>
+              <div key={t(e.name)}>
                 <span>
                   <i style={{ background: colors[i] }} />
-                  {e.name}
+                  {t(e.name)}
                 </span>
                 <strong>{money(e.amount, company?.currency)}</strong>
               </div>
             ))}
             {!expenses.length && (
-              <p className="muted">No expenses in this period.</p>
+              <p className="muted">{t("No expenses in this period.")}</p>
             )}
           </div>
         </section>
       </div>
       <section className="recent-documents">
         <div className="section-heading">
-          <h2>Recently added documents</h2>
+          <h2>{t("Recently added documents")}</h2>
           <Link
             className="text-link"
             to="/$page"
             params={{ page: "documents" }}
           >
-            All documents
+            {t("All documents")}
             <ArrowUpRight size={14} />
           </Link>
         </div>
@@ -541,14 +575,14 @@ export function Overview() {
               <span>
                 <strong>{doc.title}</strong>
                 <small>
-                  {doc.category} <i>·</i> {shortDate(doc.date, "dd MMM")}
+                  {t(doc.category)} <i>·</i> {shortDate(doc.date, "dd MMM")}
                 </small>
               </span>
               <Download size={15} />
             </button>
           ))}
           {!docs.length && (
-            <div className="muted no-documents">No documents yet.</div>
+            <div className="muted no-documents">{t("No documents yet.")}</div>
           )}
         </div>
       </section>

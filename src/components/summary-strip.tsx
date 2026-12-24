@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import type { LucideIcon } from "lucide-react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
@@ -23,13 +24,14 @@ export function SummaryStrip({
 }: { items: SummaryItem[]; currency?: string } & VariantProps<
   typeof summaryVariants
 >) {
+  useI18n();
   return (
     <div className={cn(summaryVariants({ columns }))}>
       {items.map(({ label, amount, explanation, icon: Icon, tone }) => (
         <div key={label}>
           <span>
             {Icon && <Icon size={16} />}
-            {label}
+            {t(label)}
           </span>
           <strong className={tone}>
             <Figure

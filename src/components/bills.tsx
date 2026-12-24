@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import { useState } from "react";
 import { Plus, Repeat } from "lucide-react";
 import { sumOf } from "@/lib/cash-view";
@@ -14,6 +15,7 @@ import { Button } from "./ui/button";
 import { DataTable } from "./ui/data-table";
 
 export function Bills() {
+  useI18n();
   const { workspace, canEdit } = useWorkspace(),
     { bills, income, ended, proposals } = useCash(),
     send = useCompanyApi(),
@@ -25,12 +27,14 @@ export function Bills() {
     explanation: {
       ...sumOf(
         label,
-        "Monthly payments + yearly payments ÷ 12 + quarterly payments ÷ 3. The total is rounded once.",
+        t(
+          "Monthly payments + yearly payments ÷ 12 + quarterly payments ÷ 3. The total is rounded once.",
+        ),
         [],
         items.map(({ bill }) => ({
           label: bill.supplier,
           amount: monthlyCost([bill]),
-          note: `${money(bill.amount, currency)} ${bill.frequency}`,
+          note: `${money(bill.amount, currency)} ${t(bill.frequency)}`,
         })),
       ),
       basis: "estimate" as const,
@@ -42,11 +46,11 @@ export function Bills() {
   return (
     <>
       <PageHeader
-        title="Repeating payments"
+        title={t("Repeating payments")}
         actions={
           <Button disabled={!canEdit} onClick={() => setEditing({})}>
             <Plus size={16} />
-            Add repeating payment
+            {t("Add repeating payment")}
           </Button>
         }
       />
@@ -54,29 +58,32 @@ export function Bills() {
         columns="four"
         currency={currency}
         items={[
-          { ...monthly("Coming in, a month", income), tone: "income" },
-          monthly("Going out, a month", bills),
-          monthly("Essential bills", bySize("essential")),
-          monthly("Optional bills", bySize("optional")),
+          { ...monthly(t("Coming in, a month"), income), tone: "income" },
+          monthly(t("Going out, a month"), bills),
+          monthly(t("Essential bills"), bySize("essential")),
+          monthly(t("Optional bills"), bySize("optional")),
         ]}
       />
       {personal.length > 0 && (
         <p className="page-note">
-          Going out includes{" "}
-          {money(monthlyCost(personal.map((b) => b.bill)), currency)} a month of
-          personal bills paid by the company. They count in the forecast, not in
-          business costs.
+          {t(
+            "Going out includes {amount} a month of personal bills paid by the company. They count in the forecast, not in business costs.",
+            {
+              amount: money(monthlyCost(personal.map((b) => b.bill)), currency),
+            },
+          )}
         </p>
       )}
       {proposals.length > 0 && (
         <section
           className="panel classify-panel"
-          aria-label="Repeating payments found in your transactions"
+          aria-label={t("Repeating payments found in your transactions")}
         >
-          <PanelHeading title="Found in your transactions" />
+          <PanelHeading title={t("Found in your transactions")} />
           <p className="panel-note">
-            These payments repeat. Confirm the ones you expect again, so the
-            forecast can count them.
+            {t(
+              "These payments repeat. Confirm the ones you expect again, so the forecast can count them.",
+            )}
           </p>
           {proposals.map((p) => {
             const { transactions, isNew, match: _match, ...values } = p;
@@ -88,11 +95,18 @@ export function Bills() {
                 <div>
                   <strong>{p.supplier}</strong>
                   <small>
-                    {p.direction === "in" ? "Money in" : "Money out"} ·{" "}
-                    {money(p.amount, currency)} {p.frequency} · next around{" "}
-                    {shortDate(p.nextDate)} · seen {transactions.length} times
+                    {p.direction === "in" ? t("Money in") : t("Money out")}{" "}
+                    {t(
+                      "· {amount} {frequency} · next around {date} · seen {count} times",
+                      {
+                        amount: money(p.amount, currency),
+                        frequency: t(p.frequency),
+                        date: shortDate(p.nextDate),
+                        count: transactions.length,
+                      },
+                    )}
                     {isNew && p.direction === "out"
-                      ? " · New subscription"
+                      ? t(" · New subscription")
                       : ""}
                   </small>
                 </div>
@@ -100,15 +114,19 @@ export function Bills() {
                   <div className="classify-actions">
                     <Button
                       size="sm"
-                      aria-label={`Confirm ${p.supplier}`}
+                      aria-label={t("Confirm {supplier}", {
+                        supplier: p.supplier,
+                      })}
                       onClick={() => setEditing(values)}
                     >
-                      Confirm
+                      {t("Confirm")}
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
-                      aria-label={`${p.supplier} does not repeat`}
+                      aria-label={t("{supplier} does not repeat", {
+                        supplier: p.supplier,
+                      })}
                       onClick={() =>
                         send(
                           "POST",
@@ -118,11 +136,11 @@ export function Bills() {
                             importance: "optional",
                             status: "dismissed",
                           },
-                          "It will not be suggested again.",
+                          t("It will not be suggested again."),
                         ).catch(showError)
                       }
                     >
-                      Does not repeat
+                      {t("Does not repeat")}
                     </Button>
                   </div>
                 )}
@@ -133,38 +151,43 @@ export function Bills() {
       )}
       <section
         className="panel full-table-panel cash-section"
-        aria-label="Money coming in"
+        aria-label={t("Money coming in")}
       >
-        <PanelHeading title="Money coming in" />
+        <PanelHeading title={t("Money coming in")} />
         <RepeatingTable
           rows={income}
           onEdit={setEditing}
-          empty="No repeating income. Open a transaction and set it to repeat, or add one here."
+          empty={t(
+            "No repeating income. Open a transaction and set it to repeat, or add one here.",
+          )}
         />
       </section>
       <section
         className="panel full-table-panel cash-section"
-        aria-label="Money going out"
+        aria-label={t("Money going out")}
       >
-        <PanelHeading title="Money going out" />
+        <PanelHeading title={t("Money going out")} />
         <RepeatingTable
           rows={bills}
           onEdit={setEditing}
-          empty="Without your bills, the forecast cannot see what has to be paid next."
+          empty={t(
+            "Without your bills, the forecast cannot see what has to be paid next.",
+          )}
         />
       </section>
       {ended.length > 0 && (
-        <section className="panel cash-section" aria-label="Ended">
-          <PanelHeading title="Ended" />
+        <section className="panel cash-section" aria-label={t("Ended")}>
+          <PanelHeading title={t("Ended")} />
           {ended.map((bill) => (
             <div className="classify-row" key={bill.id}>
               <div>
                 <strong>{bill.supplier}</strong>
                 <small>
-                  {bill.direction === "in" ? "Money in" : "Money out"} ·{" "}
-                  {money(bill.amount, currency)} {bill.frequency}
+                  {bill.direction === "in" ? t("Money in") : t("Money out")} ·{" "}
+                  {money(bill.amount, currency)} {t(bill.frequency)}
                   {bill.status === "confirmed" && bill.endDate
-                    ? ` · Last date ${shortDate(bill.endDate)}`
+                    ? " " +
+                      t("· Last date {date}", { date: shortDate(bill.endDate) })
                     : ""}
                 </small>
               </div>
@@ -172,10 +195,12 @@ export function Bills() {
                 <Button
                   size="sm"
                   variant="outline"
-                  aria-label={`Start ${bill.supplier} again`}
+                  aria-label={t("Start {supplier} again", {
+                    supplier: bill.supplier,
+                  })}
                   onClick={() => setEditing({ ...bill, endDate: null })}
                 >
-                  Start again
+                  {t("Start again")}
                 </Button>
               )}
             </div>
@@ -198,13 +223,14 @@ function RepeatingTable({
   onEdit: (item: RecurringBill) => void;
   empty: string;
 }) {
+  useI18n();
   const { workspace, canEdit } = useWorkspace(),
     currency = workspace.company?.currency;
   if (!rows.length)
     return (
       <Empty
         icon={<Repeat size={24} />}
-        title="Nothing repeats yet"
+        title={t("Nothing repeats yet")}
         description={empty}
       />
     );
@@ -215,7 +241,7 @@ function RepeatingTable({
       columns={[
         {
           id: "name",
-          header: "Name",
+          header: t("Name"),
           cell: ({ bill, missed, increase }) => (
             <span className="cell-stack">
               <button
@@ -227,23 +253,30 @@ function RepeatingTable({
               </button>
               {increase && (
                 <small className="danger">
-                  Price up from{" "}
-                  {money(increase.from, increase.currency || currency)} to{" "}
-                  {money(increase.to, increase.currency || currency)} on{" "}
-                  {shortDate(increase.date)}
+                  {t("Price up from {amount} to {amount2} on {date}", {
+                    amount: money(increase.from, increase.currency || currency),
+                    amount2: money(increase.to, increase.currency || currency),
+                    date: shortDate(increase.date),
+                  })}
                 </small>
               )}
               {missed && (
                 <small className="danger">
-                  No {bill.direction === "in" ? "payment" : "charge"} found for{" "}
-                  {shortDate(missed)}
+                  {bill.direction === "in"
+                    ? t("No payment found for {date}", {
+                        date: shortDate(missed),
+                      })
+                    : t("No charge found for {date}", {
+                        date: shortDate(missed),
+                      })}
                 </small>
               )}
               <small>
                 {[
-                  bill.direction === "out" && capital(bill.importance),
-                  bill.scope === "personal" && "Personal",
-                  bill.project && `Project: ${bill.project}`,
+                  bill.direction === "out" && t(capital(bill.importance)),
+                  bill.scope === "personal" && t("Personal"),
+                  bill.project &&
+                    t("Project: {project}", { project: bill.project }),
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -253,25 +286,29 @@ function RepeatingTable({
         },
         {
           id: "amount",
-          header: "Amount",
+          header: t("Amount"),
           cell: ({ bill }) =>
-            `${money(bill.amount, currency)} ${bill.frequency}`,
+            `${money(bill.amount, currency)} ${t(bill.frequency)}`,
           align: "right",
           cellClassName: "right",
         },
         {
           id: "next",
-          header: "Next",
+          header: t("Next"),
           cell: ({ bill, nextDue }) => (
             <span className="cell-stack">
               {nextDue && shortDate(nextDue)}
-              {bill.endDate && <small>Until {shortDate(bill.endDate)}</small>}
+              {bill.endDate && (
+                <small>
+                  {t("Until {date}", { date: shortDate(bill.endDate) })}
+                </small>
+              )}
             </span>
           ),
         },
         {
           id: "last",
-          header: "Last payment",
+          header: t("Last payment"),
           cell: ({ charges }) => {
             const last = charges.at(-1);
             return last ? (
@@ -280,13 +317,13 @@ function RepeatingTable({
                 <small>{money(Math.abs(last.amount), currency)}</small>
               </span>
             ) : (
-              "None yet"
+              t("None yet")
             );
           },
         },
         {
           id: "monthly",
-          header: "A month",
+          header: t("A month"),
           cell: ({ bill }) => money(monthlyCost([bill]), currency),
           align: "right",
           cellClassName: "right",

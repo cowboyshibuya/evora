@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import {
   Area,
   AreaChart,
@@ -21,12 +22,22 @@ export function ForecastChart({
   forecast: Forecast;
   currency?: string;
 }) {
+  useI18n();
   const { days, lowest } = forecast;
   return (
     <div
       className="cashflow-chart"
       role="img"
-      aria-label={`Projected balance for ${days.length - 1} days. It starts at ${money(days[0].balance, currency)}, is lowest at ${money(lowest.balance, currency)} on ${longDate(lowest.date)} and ends at ${money(days.at(-1)!.balance, currency)}.`}
+      aria-label={t(
+        "Projected balance for {count} days. It starts at {amount}, is lowest at {amount2} on {date} and ends at {amount3}.",
+        {
+          count: days.length - 1,
+          amount: money(days[0].balance, currency),
+          amount2: money(lowest.balance, currency),
+          date: longDate(lowest.date),
+          amount3: money(days.at(-1)!.balance, currency),
+        },
+      )}
     >
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart
@@ -58,7 +69,7 @@ export function ForecastChart({
             labelFormatter={(date) => longDate(String(date))}
             formatter={(value) => [
               money(Math.round(Number(value) * 100), currency),
-              "Projected balance",
+              t("Projected balance"),
             ]}
           />
           <ReferenceLine y={0} stroke="var(--destructive)" />

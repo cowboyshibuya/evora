@@ -1,3 +1,4 @@
+import { clientLocale, dateLocale } from "./i18n";
 import {
   addMonths,
   eachMonthOfInterval,
@@ -59,7 +60,7 @@ export function monthlySeries(records: Entry[], months = 6) {
     // A month without transactions is unknown, which is not the same as €0.
     const known = summary.count > 0;
     return {
-      month: format(date, "MMM"),
+      month: format(date, "MMM", { locale: dateLocale(clientLocale()) }),
       income: known ? summary.income / 100 : null,
       expenses: known ? summary.expenses / 100 : null,
     };

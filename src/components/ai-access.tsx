@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import { useState } from "react";
 import { Copy, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -13,6 +14,7 @@ import { Field, Input } from "./ui/input";
 
 /** Tokens for the read-only MCP server. */
 export function AiAccess() {
+  useI18n();
   const { workspace } = useWorkspace(),
     send = useCompanyApi(),
     admin = canManageCompany(workspace.company?.role),
@@ -21,59 +23,62 @@ export function AiAccess() {
     [token, setToken] = useState("");
   const address = `${window.location.origin}/api/mcp`;
   return (
-    <section className="panel settings-panel" aria-label="AI access">
+    <section className="panel settings-panel" aria-label={t("AI access")}>
       <PanelHeading
-        title="AI access"
+        title={t("AI access")}
         action={
           admin && (
             <Button size="sm" onClick={() => setAdding(true)}>
               <Plus size={14} />
-              Create token
+              {t("Create token")}
             </Button>
           )
         }
       />
       <p className="panel-note">
-        Off until you create a token. A token lets one AI assistant read this
-        company’s CFO brief, forecast, transactions, bills and customer plans
-        through MCP. It cannot change anything, and it cannot read documents,
-        notes, contacts or your Stripe key. What it reads goes to that
-        assistant’s provider.
+        {t(
+          "Off until you create a token. A token lets one AI assistant read this company’s CFO brief, forecast, transactions, bills and customer plans through MCP. It cannot change anything, and it cannot read documents, notes, contacts or your Stripe key. What it reads goes to that assistant’s provider.",
+        )}
       </p>
-      {workspace.tokens.map((t) => (
-        <div className="classify-row" key={t.id}>
+      {workspace.tokens.map((token) => (
+        <div className="classify-row" key={token.id}>
           <div>
-            <strong>{t.name}</strong>
+            <strong>{token.name}</strong>
             <small>
-              Ends in {t.hint}. Created {longDate(t.createdAt.slice(0, 10))}.{" "}
-              {t.lastUsedAt
-                ? `Last used ${longDate(t.lastUsedAt.slice(0, 10))}.`
-                : "Never used."}
+              {t("Ends in {hint}. Created {date}. ", {
+                hint: token.hint,
+                date: longDate(token.createdAt.slice(0, 10)),
+              })}
+              {token.lastUsedAt
+                ? t("Last used {date}.", {
+                    date: longDate(token.lastUsedAt.slice(0, 10)),
+                  })
+                : t("Never used.")}
             </small>
           </div>
           {admin && (
             <Button
               size="sm"
               variant="outline"
-              aria-label={`Revoke ${t.name}`}
+              aria-label={t("Revoke {name}", { name: token.name })}
               onClick={() =>
                 send(
                   "DELETE",
-                  `tokens/${t.id}`,
+                  `tokens/${token.id}`,
                   undefined,
-                  "Token revoked. It no longer works.",
+                  t("Token revoked. It no longer works."),
                 ).catch(showError)
               }
             >
-              Revoke
+              {t("Revoke")}
             </Button>
           )}
         </div>
       ))}
       {adding && (
         <FormDialog
-          title="Create token"
-          submitLabel="Create token"
+          title={t("Create token")}
+          submitLabel={t("Create token")}
           onClose={() => setAdding(false)}
           onSubmit={async () => {
             const result = await send<{ token: string }>("POST", "tokens", {
@@ -83,7 +88,7 @@ export function AiAccess() {
             setToken(result.token);
           }}
         >
-          <Field label="Name" hint="Which assistant will use it?">
+          <Field label={t("Name")} hint={t("Which assistant will use it?")}>
             <Input
               required
               maxLength={80}
@@ -97,19 +102,21 @@ export function AiAccess() {
         <Dialog
           open
           onOpenChange={(open) => !open && setToken("")}
-          title="Copy your token now"
-          description="It is shown once."
+          title={t("Copy your token now")}
+          description={t("It is shown once.")}
         >
           <div className="dialog-body">
-            <p>It is shown once. Evora keeps only a fingerprint of it.</p>
-            <Field label="Server address">
+            <p>
+              {t("It is shown once. Evora keeps only a fingerprint of it.")}
+            </p>
+            <Field label={t("Server address")}>
               <Input
                 readOnly
                 value={address}
                 onFocus={(e) => e.target.select()}
               />
             </Field>
-            <Field label="Token, sent as “Authorization: Bearer”">
+            <Field label={t("Token, sent as “Authorization: Bearer”")}>
               <Input
                 readOnly
                 value={token}
@@ -120,13 +127,13 @@ export function AiAccess() {
               variant="outline"
               onClick={() =>
                 navigator.clipboard.writeText(token).then(
-                  () => toast.success("Token copied."),
-                  () => toast.error("Unable to copy. Select it instead."),
+                  () => toast.success(t("Token copied.")),
+                  () => toast.error(t("Unable to copy. Select it instead.")),
                 )
               }
             >
               <Copy size={15} />
-              Copy token
+              {t("Copy token")}
             </Button>
           </div>
         </Dialog>

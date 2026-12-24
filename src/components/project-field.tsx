@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import { useId } from "react";
 import { projectNames } from "@/lib/upcoming";
 import { useWorkspace } from "@/lib/workspace-context";
@@ -11,14 +12,15 @@ export function ProjectField({
   value: string;
   onChange: (value: string) => void;
 }) {
+  useI18n();
   const { workspace } = useWorkspace(),
     list = useId();
   return (
-    <Field label="Project (optional)">
+    <Field label={t("Project (optional)")}>
       <Input
         list={list}
         maxLength={100}
-        placeholder="e.g. Website redesign"
+        placeholder={t("e.g. Website redesign")}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />

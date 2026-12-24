@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import { useState } from "react";
 import { minorToInput, parseTyped } from "@/lib/money";
 import type { ForecastItem } from "@/lib/forecast";
@@ -23,6 +24,7 @@ const CERTAINTY = {
 
 /** Future money, each line opening the record behind it. */
 export function ExpectedTable({ items }: { items: ForecastItem[] }) {
+  useI18n();
   const { workspace, openEntry, createEntry, canEdit } = useWorkspace(),
     { bills, income } = useCash(),
     currency = workspace.company?.currency,
@@ -85,8 +87,10 @@ export function ExpectedTable({ items }: { items: ForecastItem[] }) {
   if (!items.length)
     return (
       <Empty
-        title="No future items yet"
-        description="Set a transaction to repeat, add unpaid invoices, or add money you expect."
+        title={t("No future items yet")}
+        description={t(
+          "Set a transaction to repeat, add unpaid invoices, or add money you expect.",
+        )}
       />
     );
   return (
@@ -97,12 +101,12 @@ export function ExpectedTable({ items }: { items: ForecastItem[] }) {
         columns={[
           {
             id: "date",
-            header: "Date",
+            header: t("Date"),
             cell: (i) => shortDate(i.date, "d MMM"),
           },
           {
             id: "amount",
-            header: "Amount",
+            header: t("Amount"),
             cell: (i) =>
               `${i.amount > 0 ? "+" : "−"}${money(Math.abs(i.amount), currency)}`,
             align: "right",
@@ -110,7 +114,7 @@ export function ExpectedTable({ items }: { items: ForecastItem[] }) {
           },
           {
             id: "title",
-            header: "Item",
+            header: t("Item"),
             cell: (i) => {
               const open = source(i)?.open,
                 bill =
@@ -125,8 +129,12 @@ export function ExpectedTable({ items }: { items: ForecastItem[] }) {
                   ) : (
                     i.title
                   )}
-                  {bill && <small>Repeats {bill.frequency}</small>}
-                  {i.project && <small>Project: {i.project}</small>}
+                  {bill && <small>{t(`Repeats ${bill.frequency}`)}</small>}
+                  {i.project && (
+                    <small>
+                      {t("Project: {project}", { project: i.project })}
+                    </small>
+                  )}
                   {i.note && <small>{i.note}</small>}
                 </span>
               );
@@ -134,9 +142,11 @@ export function ExpectedTable({ items }: { items: ForecastItem[] }) {
           },
           {
             id: "certainty",
-            header: "How sure",
+            header: t("How sure"),
             cell: (i) => (
-              <span className="category-badge">{CERTAINTY[i.certainty]}</span>
+              <span className="category-badge">
+                {t(CERTAINTY[i.certainty])}
+              </span>
             ),
           },
           {
@@ -149,10 +159,10 @@ export function ExpectedTable({ items }: { items: ForecastItem[] }) {
                   <Button
                     size="sm"
                     variant="outline"
-                    aria-label={`${i.amount > 0 ? "Mark as received" : "Mark as paid"}: ${i.title}, ${shortDate(i.date)}`}
+                    aria-label={`${i.amount > 0 ? t("Mark as received") : t("Mark as paid")}: ${i.title}, ${shortDate(i.date)}`}
                     onClick={record}
                   >
-                    {i.amount > 0 ? "Mark as received" : "Mark as paid"}
+                    {i.amount > 0 ? t("Mark as received") : t("Mark as paid")}
                   </Button>
                 )
               );
@@ -180,6 +190,7 @@ export function PlannedForm({
   item?: PlannedItem;
   onClose: () => void;
 }) {
+  useI18n();
   const { workspace } = useWorkspace(),
     send = useCompanyApi(),
     currency = workspace.company?.currency;
@@ -197,8 +208,8 @@ export function PlannedForm({
   const other = type === "other";
   return (
     <FormDialog
-      title={item ? "Edit expected money" : "Add expected money"}
-      submitLabel={item ? "Save changes" : "Add to forecast"}
+      title={item ? t("Edit expected money") : t("Add expected money")}
+      submitLabel={item ? t("Save changes") : t("Add to forecast")}
       onClose={onClose}
       onSubmit={() =>
         send(
@@ -214,23 +225,23 @@ export function PlannedForm({
             project,
             certainty: type === "refund" ? "possible" : certainty,
           },
-          "Forecast updated.",
+          t("Forecast updated."),
         )
       }
     >
-      <Field label="What is it?">
+      <Field label={t("What is it?")}>
         <Select
-          label="Type of expected money"
+          label={t("Type of expected money")}
           value={type}
           onValueChange={setType}
           options={[
-            { value: "other", label: "Income or a cost" },
-            { value: "payout", label: "A payout, such as Stripe" },
-            { value: "refund", label: "A refund you asked for" },
+            { value: "other", label: t("Income or a cost") },
+            { value: "payout", label: t("A payout, such as Stripe") },
+            { value: "refund", label: t("A refund you asked for") },
           ]}
         />
       </Field>
-      <Field label="Description">
+      <Field label={t("Description")}>
         <Input
           required
           maxLength={240}
@@ -239,7 +250,7 @@ export function PlannedForm({
         />
       </Field>
       <div className="form-grid">
-        <Field label={`Amount (${currency})`}>
+        <Field label={t("Amount ({currency})", { currency })}>
           <Input
             required
             inputMode="decimal"
@@ -248,7 +259,7 @@ export function PlannedForm({
             onChange={(e) => setAmount(e.target.value)}
           />
         </Field>
-        <Field label="Date">
+        <Field label={t("Date")}>
           <Input
             required
             type="date"
@@ -259,27 +270,28 @@ export function PlannedForm({
       </div>
       {type === "refund" ? (
         <p className="field-hint">
-          A refund stays “possible” until the money arrives, so it does not
-          change the main forecast.
+          {t(
+            "A refund stays “possible” until the money arrives, so it does not change the main forecast.",
+          )}
         </p>
       ) : (
         <div className="form-grid">
           {other && (
-            <Field label="Direction">
+            <Field label={t("Direction")}>
               <Select
-                label="Direction"
+                label={t("Direction")}
                 value={direction}
                 onValueChange={setDirection}
                 options={[
-                  { value: "in", label: "Money in" },
-                  { value: "out", label: "Money out" },
+                  { value: "in", label: t("Money in") },
+                  { value: "out", label: t("Money out") },
                 ]}
               />
             </Field>
           )}
-          <Field label="How sure are you?">
+          <Field label={t("How sure are you?")}>
             <Select
-              label="How sure are you?"
+              label={t("How sure are you?")}
               value={certainty}
               onValueChange={setCertainty}
               options={Object.entries(CERTAINTY).map(([value, label]) => ({
@@ -300,11 +312,11 @@ export function PlannedForm({
               "DELETE",
               `planned/${item.id}`,
               undefined,
-              "Removed from the forecast.",
+              t("Removed from the forecast."),
             ).then(onClose, showError)
           }
         >
-          Remove, it is not happening
+          {t("Remove, it is not happening")}
         </Button>
       )}
     </FormDialog>

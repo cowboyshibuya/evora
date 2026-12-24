@@ -1,3 +1,5 @@
+import { errorMessage } from "@/lib/i18n";
+import { t, useI18n } from "@/lib/i18n/react";
 import {
   CURRENCIES,
   FISCAL_MONTH_OPTIONS,
@@ -23,6 +25,7 @@ export function CompanyDialog({
   onCreated: (id: string) => void;
   required?: boolean;
 }) {
+  useI18n();
   const [step, setStep] = useState(1),
     [name, setName] = useState(""),
     [industry, setIndustry] = useState("Design & technology"),
@@ -55,7 +58,9 @@ export function CompanyDialog({
           logo || undefined,
         ),
       });
-      toast.success(`${name} is ready. Welcome to your workspace.`);
+      toast.success(
+        t("{value0} is ready. Welcome to your workspace.", { value0: name }),
+      );
       onCreated(result.id);
     } catch (e) {
       setError((e as Error).message);
@@ -67,18 +72,20 @@ export function CompanyDialog({
     <Dialog
       open
       onOpenChange={(open) => !open && !required && onClose()}
-      title={required ? "A home for your company" : "Add a company"}
-      description="Keep everything together. Keep each company separate."
+      title={required ? t("A home for your company") : t("Add a company")}
+      description={t("Keep everything together. Keep each company separate.")}
     >
       <form onSubmit={submit}>
         <div className="dialog-body">
           <div className="onboarding-steps">
             <span className={step >= 1 ? "active" : ""}>
-              <i>{step > 1 ? <Check size={12} /> : "1"}</i>Company details
+              <i>{step > 1 ? <Check size={12} /> : "1"}</i>
+              {t("Company details")}
             </span>
             <div />
             <span className={step === 2 ? "active" : ""}>
-              <i>2</i>Make it yours
+              <i>2</i>
+              {t("Make it yours")}
             </span>
           </div>
           {step === 1 ? (
@@ -89,35 +96,35 @@ export function CompanyDialog({
                 onChange={setLogo}
                 disabled={busy}
               />
-              <Field label="Company name">
+              <Field label={t("Company name")}>
                 <Input
                   autoFocus
                   required
                   minLength={2}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Studio North"
+                  placeholder={t("e.g. Studio North")}
                 />
               </Field>
-              <Field label="Industry">
+              <Field label={t("Industry")}>
                 <Select
-                  label="Company industry"
+                  label={t("Company industry")}
                   value={industry}
                   onValueChange={setIndustry}
                   options={COMPANY_INDUSTRIES}
                 />
               </Field>
               <div className="form-grid">
-                <Field label="Country">
+                <Field label={t("Country")}>
                   <Input
                     required
                     value={country}
                     onChange={(e) => setCountry(e.target.value)}
                   />
                 </Field>
-                <Field label="Currency">
+                <Field label={t("Currency")}>
                   <Select
-                    label="Company currency"
+                    label={t("Company currency")}
                     value={currency}
                     onValueChange={setCurrency}
                     options={CURRENCIES}
@@ -128,26 +135,26 @@ export function CompanyDialog({
           ) : (
             <>
               <Field
-                label="Company email"
-                hint="Used on your invoices. You can add it later."
+                label={t("Company email")}
+                hint={t("Used on your invoices. You can add it later.")}
               >
                 <Input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="hello@yourcompany.com"
+                  placeholder={t("hello@yourcompany.com")}
                 />
               </Field>
-              <Field label="VAT or tax number">
+              <Field label={t("VAT or tax number")}>
                 <Input
                   value={taxId}
                   onChange={(e) => setTaxId(e.target.value)}
-                  placeholder="e.g. BE 0123.456.789"
+                  placeholder={t("e.g. BE 0123.456.789")}
                 />
               </Field>
-              <Field label="Financial year starts in">
+              <Field label={t("Financial year starts in")}>
                 <Select
-                  label="Financial year start"
+                  label={t("Financial year start")}
                   value={fiscalMonth}
                   onValueChange={setFiscalMonth}
                   options={FISCAL_MONTH_OPTIONS}
@@ -167,19 +174,19 @@ export function CompanyDialog({
           )}
           {error && (
             <p className="form-error" role="alert">
-              {error}
+              {errorMessage(error)}
             </p>
           )}
         </div>
         <div className="dialog-footer">
           {step === 2 ? (
             <Button type="button" variant="outline" onClick={() => setStep(1)}>
-              Back
+              {t("Back")}
             </Button>
           ) : (
             !required && (
               <Button type="button" variant="outline" onClick={onClose}>
-                Cancel
+                {t("Cancel")}
               </Button>
             )
           )}
@@ -189,7 +196,7 @@ export function CompanyDialog({
             ) : step === 2 ? (
               <Check size={16} />
             ) : null}
-            {step === 1 ? "Continue" : "Create company"}
+            {step === 1 ? t("Continue") : t("Create company")}
             {step === 1 && <ChevronRight size={15} />}
           </Button>
         </div>

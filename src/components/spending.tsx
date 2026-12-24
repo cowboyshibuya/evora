@@ -1,3 +1,4 @@
+import { t, useI18n, plural } from "@/lib/i18n/react";
 import { useState } from "react";
 import { startOfMonth, format, parseISO } from "date-fns";
 import { longDate } from "@/lib/cash-view";
@@ -25,6 +26,7 @@ import { Field, Input } from "./ui/input";
 import { Select } from "./ui/select";
 
 export function Spending() {
+  useI18n();
   const { workspace, canEdit, openEntry } = useWorkspace(),
     { free, explain, ruleContext } = useCash(),
     { company } = workspace,
@@ -39,14 +41,14 @@ export function Spending() {
     );
   return (
     <>
-      <PageHeader title="Spending" />
+      <PageHeader title={t("Spending")} />
       <div className="cash-grid">
         <AffordPanel />
-        <section className="panel" aria-label="Free to spend">
-          <PanelHeading title="Free to spend" />
+        <section className="panel" aria-label={t("Free to spend")}>
+          <PanelHeading title={t("Free to spend")} />
           <div className="statement-body">
             <div className="statement-row">
-              <span>Cash in the bank</span>
+              <span>{t("Cash in the bank")}</span>
               <strong>
                 <Figure
                   amount={explain.free.lines[0]?.amount ?? null}
@@ -57,8 +59,8 @@ export function Spending() {
             </div>
             <div className="statement-row">
               <span>
-                Money you’ve been paid for work you still owe
-                <small>Deferred revenue</small>
+                {t("Money you’ve been paid for work you still owe")}
+                <small>{t("Deferred revenue")}</small>
               </span>
               <strong>
                 <Figure
@@ -69,26 +71,28 @@ export function Spending() {
               </strong>
             </div>
             <div className="statement-row">
-              <span>Set aside for yearly bills</span>
+              <span>{t("Set aside for yearly bills")}</span>
               <strong>{money(-free.reserved, currency)}</strong>
             </div>
             <div className="statement-row">
               <span>
-                Tax set aside
+                {t("Tax set aside")}
                 <small>
                   {company?.taxReserveDate
-                    ? `Entered on ${longDate(company.taxReserveDate)}`
-                    : "Your accountant can tell you how much"}
+                    ? t("Entered on {date}", {
+                        date: longDate(company.taxReserveDate),
+                      })
+                    : t("Your accountant can tell you how much")}
                 </small>
               </span>
               <strong>
                 {free.tax === null
-                  ? "Not enough data"
+                  ? t("Not enough data")
                   : money(-free.tax, currency)}
               </strong>
             </div>
             <div className="statement-total">
-              <span>Free to spend</span>
+              <span>{t("Free to spend")}</span>
               <strong>
                 <Figure
                   amount={free.amount}
@@ -103,15 +107,15 @@ export function Spending() {
                 variant="outline"
                 onClick={() => setForm("tax")}
               >
-                {free.tax === null ? "Enter tax set aside" : "Change tax"}
+                {free.tax === null ? t("Enter tax set aside") : t("Change tax")}
               </Button>
             )}
           </div>
         </section>
       </div>
-      <section className="panel cash-section" aria-label="Spending rules">
+      <section className="panel cash-section" aria-label={t("Spending rules")}>
         <PanelHeading
-          title="Spending rules"
+          title={t("Spending rules")}
           action={
             canEdit && (
               <Button
@@ -119,13 +123,13 @@ export function Spending() {
                 variant="outline"
                 onClick={() => setForm("rules")}
               >
-                Edit rules
+                {t("Edit rules")}
               </Button>
             )
           }
         />
         <p className="panel-note">
-          Rules warn you and keep a record. They never stop a payment.
+          {t("Rules warn you and keep a record. They never stop a payment.")}
         </p>
         {(Object.keys(RULE_TEXT) as RuleKind[]).map((kind) => {
           const found = broken.filter((b) => b.rule === kind);
@@ -135,10 +139,16 @@ export function Spending() {
                 <strong>{RULE_TEXT[kind](rules, currency || "EUR")}</strong>
                 <small>
                   {!rules[kind].on
-                    ? "Off"
+                    ? t("Off")
                     : found.length
-                      ? `Broken ${found.length} ${found.length === 1 ? "time" : "times"} this month`
-                      : "Not broken this month, as far as these records show"}
+                      ? plural(
+                          found.length,
+                          "Broken {count} time this month",
+                          "Broken {count} times this month",
+                        )
+                      : t(
+                          "Not broken this month, as far as these records show",
+                        )}
                 </small>
                 {found.map((b) => (
                   <small key={b.entry.id}>
@@ -146,8 +156,11 @@ export function Spending() {
                       className="text-link"
                       onClick={() => openEntry(b.entry)}
                     >
-                      {b.entry.title}, {money(-b.entry.amount, currency)} on{" "}
-                      {shortDate(b.entry.date)}
+                      {t("{title}, {amount} on {date}", {
+                        title: b.entry.title,
+                        amount: money(-b.entry.amount, currency),
+                        date: shortDate(b.entry.date),
+                      })}
                     </button>{" "}
                     {b.reason}
                   </small>
@@ -170,6 +183,7 @@ const ANSWERS: Record<Affordability["answer"], string> = {
 };
 
 function AffordPanel() {
+  useI18n();
   const { workspace } = useWorkspace(),
     { free, forecast, position, ruleContext, explain } = useCash(),
     currency = workspace.company?.currency || "EUR";
@@ -190,10 +204,12 @@ function AffordPanel() {
         })
       : null;
   return (
-    <section className="panel" aria-label="Can I afford this?">
-      <PanelHeading title="Can I afford this?" />
+    <section className="panel" aria-label={t("Can I afford this?")}>
+      <PanelHeading title={t("Can I afford this?")} />
       {!ready ? (
-        <p className="panel-note">Not enough data. {explain.cash.note}</p>
+        <p className="panel-note">
+          {t("Not enough data. {note}", { note: explain.cash.note })}
+        </p>
       ) : (
         <form
           className="statement-body stacked-form"
@@ -201,7 +217,7 @@ function AffordPanel() {
             e.preventDefault();
             try {
               const value = parseTyped(amount, currency);
-              if (value <= 0) throw new Error("Enter an amount above zero.");
+              if (value <= 0) throw new Error(t("Enter an amount above zero."));
               setError("");
               setAsked({ amount: value, repeats, kind });
             } catch (error) {
@@ -211,7 +227,7 @@ function AffordPanel() {
           }}
         >
           <div className="form-grid">
-            <Field label={`Price (${currency})`}>
+            <Field label={t("Price ({currency})", { currency })}>
               <Input
                 required
                 inputMode="decimal"
@@ -220,29 +236,29 @@ function AffordPanel() {
                 onChange={(e) => setAmount(e.target.value)}
               />
             </Field>
-            <Field label="Paid">
+            <Field label={t("Paid")}>
               <Select
-                label="Paid"
+                label={t("Paid")}
                 value={repeats}
                 onValueChange={(v) => setRepeats(v as Purchase["repeats"])}
                 options={[
-                  { value: "once", label: "Once" },
-                  { value: "monthly", label: "Every month" },
-                  { value: "yearly", label: "Every year" },
+                  { value: "once", label: t("Once") },
+                  { value: "monthly", label: t("Every month") },
+                  { value: "yearly", label: t("Every year") },
                 ]}
               />
             </Field>
           </div>
-          <Field label="What is it?">
+          <Field label={t("What is it?")}>
             <Select
-              label="What is it?"
+              label={t("What is it?")}
               value={kind}
               onValueChange={(v) => setKind(v as Purchase["kind"])}
               options={[
-                { value: "optional", label: "Optional, it could wait" },
-                { value: "training", label: "Training" },
-                { value: "salary", label: "Salary for myself" },
-                { value: "other", label: "Something the company needs" },
+                { value: "optional", label: t("Optional, it could wait") },
+                { value: "training", label: t("Training") },
+                { value: "salary", label: t("Salary for myself") },
+                { value: "other", label: t("Something the company needs") },
               ]}
             />
           </Field>
@@ -251,32 +267,38 @@ function AffordPanel() {
               {error}
             </p>
           )}
-          <Button type="submit">Check</Button>
+          <Button type="submit">{t("Check")}</Button>
           <div role="status">
             {result && (
               <>
                 <p className="forecast-headline">
-                  {ANSWERS[result.answer]}
-                  {result.until ? ` until ${longDate(result.until)}` : ""}
+                  {result.until
+                    ? t("Wait until {date}", { date: longDate(result.until) })
+                    : t(ANSWERS[result.answer])}
                 </p>
                 <p>{result.reason}</p>
                 {result.broken.map((b) => (
                   <p className="field-hint" key={b.rule}>
-                    Breaks your rule “
-                    {RULE_TEXT[b.rule](ruleContext.rules, currency)}”.{" "}
-                    {b.reason}
+                    {t("Breaks your rule “{value}”. {reason}", {
+                      value: RULE_TEXT[b.rule](ruleContext.rules, currency),
+                      reason: b.reason,
+                    })}
                   </p>
                 ))}
                 {(
                   [
-                    ["Free to spend now", result.free.before],
-                    ["Free to spend after", result.free.after],
+                    [t("Free to spend now"), result.free.before],
+                    [t("Free to spend after"), result.free.after],
                     [
-                      `Lowest point now, ${shortDate(result.lowest.before.date)}`,
+                      t("Lowest point now, {date}", {
+                        date: shortDate(result.lowest.before.date),
+                      }),
                       result.lowest.before.balance,
                     ],
                     [
-                      `Lowest point after, ${shortDate(result.lowest.after.date)}`,
+                      t("Lowest point after, {date}", {
+                        date: shortDate(result.lowest.after.date),
+                      }),
                       result.lowest.after.balance,
                     ],
                   ] as const
@@ -287,9 +309,12 @@ function AffordPanel() {
                   </div>
                 ))}
                 <p className="field-hint">
-                  Estimate, from what is known today.
+                  {t("Estimate, from what is known today.")}
                   {free.missing.length
-                    ? ` Not included: ${free.missing.join(", and ")}.`
+                    ? " " +
+                      t("Not included: {value}.", {
+                        value: free.missing.join(t(", and ")),
+                      })
                     : ""}
                 </p>
               </>
@@ -302,6 +327,7 @@ function AffordPanel() {
 }
 
 function TaxForm({ onClose }: { onClose: () => void }) {
+  useI18n();
   const { workspace } = useWorkspace(),
     send = useCompanyApi(),
     { currency, taxReserve } = workspace.company!;
@@ -310,8 +336,8 @@ function TaxForm({ onClose }: { onClose: () => void }) {
   );
   return (
     <FormDialog
-      title="Tax set aside"
-      submitLabel="Save"
+      title={t("Tax set aside")}
+      submitLabel={t("Save")}
       onClose={onClose}
       onSubmit={() =>
         send(
@@ -321,13 +347,18 @@ function TaxForm({ onClose }: { onClose: () => void }) {
             amount: amount.trim() ? parseTyped(amount, currency) : null,
             date: today(),
           },
-          "Free to spend is up to date.",
+          t("Free to spend is up to date."),
         )
       }
     >
       <Field
-        label={`VAT and corporation tax you owe or expect to owe (${currency})`}
-        hint="Enter 0 only if you know nothing is owed. Leave it empty if you do not know."
+        label={t(
+          "VAT and corporation tax you owe or expect to owe ({currency})",
+          { currency },
+        )}
+        hint={t(
+          "Enter 0 only if you know nothing is owed. Leave it empty if you do not know.",
+        )}
       >
         <Input
           inputMode="decimal"
@@ -340,6 +371,7 @@ function TaxForm({ onClose }: { onClose: () => void }) {
 }
 
 function RulesForm({ onClose }: { onClose: () => void }) {
+  useI18n();
   const { workspace } = useWorkspace(),
     send = useCompanyApi(),
     currency = workspace.company!.currency,
@@ -383,8 +415,8 @@ function RulesForm({ onClose }: { onClose: () => void }) {
   );
   return (
     <FormDialog
-      title="Spending rules"
-      submitLabel="Save rules"
+      title={t("Spending rules")}
+      submitLabel={t("Save rules")}
       onClose={onClose}
       onSubmit={() =>
         send(
@@ -400,17 +432,19 @@ function RulesForm({ onClose }: { onClose: () => void }) {
             },
             personal: { on: on.personal },
           } satisfies SpendingRules,
-          "Rules saved.",
+          t("Rules saved."),
         )
       }
     >
-      {toggle("payout", "No optional purchase just after a payout")}
-      {number("Days to wait after a payout", days, setDays)}
-      {toggle("training", "No training purchase until there is a reserve")}
-      {number("Months of costs the reserve must cover", reserve, setReserve)}
-      {toggle("salary", "No salary until recurring revenue is steady")}
+      {toggle("payout", t("No optional purchase just after a payout"))}
+      {number(t("Days to wait after a payout"), days, setDays)}
+      {toggle("training", t("No training purchase until there is a reserve"))}
+      {number(t("Months of costs the reserve must cover"), reserve, setReserve)}
+      {toggle("salary", t("No salary until recurring revenue is steady"))}
       <div className="form-grid">
-        <Field label={`Recurring revenue a month (${currency})`}>
+        <Field
+          label={t("Recurring revenue a month ({currency})", { currency })}
+        >
           <Input
             required
             inputMode="decimal"
@@ -418,9 +452,9 @@ function RulesForm({ onClose }: { onClose: () => void }) {
             onChange={(e) => setRevenue(e.target.value)}
           />
         </Field>
-        {number("Months it must hold", held, setHeld)}
+        {number(t("Months it must hold"), held, setHeld)}
       </div>
-      {toggle("personal", "No personal spending on the company account")}
+      {toggle("personal", t("No personal spending on the company account"))}
     </FormDialog>
   );
 }

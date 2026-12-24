@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { addDays, addMonths, format, parseISO, startOfMonth } from "date-fns";
 import type {
   BankAccount,
@@ -39,12 +40,19 @@ export const RULE_TEXT: Record<
   (rules: SpendingRules, currency: string) => string
 > = {
   payout: (r) =>
-    `No optional purchase for ${r.payout.days} days after a payout`,
+    t("No optional purchase for {days} days after a payout", {
+      days: r.payout.days,
+    }),
   training: (r) =>
-    `No training purchase until cash covers ${r.training.months} months of costs`,
+    t("No training purchase until cash covers {months} months of costs", {
+      months: r.training.months,
+    }),
   salary: (r, currency) =>
-    `No salary until monthly recurring revenue has stayed at ${money(r.salary.amount, currency)} for ${r.salary.months} months`,
-  personal: () => "No personal spending on the company account",
+    t(
+      "No salary until monthly recurring revenue has stayed at {amount} for {months} months",
+      { amount: money(r.salary.amount, currency), months: r.salary.months },
+    ),
+  personal: () => t("No personal spending on the company account"),
 };
 
 export type PurchaseKind = "optional" | "training" | "salary" | "other";
@@ -117,7 +125,10 @@ export function rulesBroken(
     if (last)
       broken.push({
         rule: "payout",
-        reason: `A payout arrived on ${shortDate(last)}, less than ${rules.payout.days} days before.`,
+        reason: t("A payout arrived on {date}, less than {days} days before.", {
+          date: shortDate(last),
+          days: rules.payout.days,
+        }),
         until: shift(last, rules.payout.days),
       });
   }
@@ -126,7 +137,10 @@ export function rulesBroken(
     if (months !== null && months < rules.training.months)
       broken.push({
         rule: "training",
-        reason: `Cash covered ${months} months of costs, not ${rules.training.months}.`,
+        reason: t("Cash covered {months} months of costs, not {months2}.", {
+          months,
+          months2: rules.training.months,
+        }),
       });
   }
   if (
@@ -142,7 +156,13 @@ export function rulesBroken(
   )
     broken.push({
       rule: "salary",
-      reason: `Monthly recurring revenue had not stayed at ${money(rules.salary.amount, currency)} for ${rules.salary.months} months.`,
+      reason: t(
+        "Monthly recurring revenue had not stayed at {amount} for {months} months.",
+        {
+          amount: money(rules.salary.amount, currency),
+          months: rules.salary.months,
+        },
+      ),
     });
   return broken;
 }
@@ -171,7 +191,7 @@ export function brokenRules(context: RuleContext, from: string, to: string) {
               {
                 entry,
                 rule: "personal",
-                reason: "This is personal spending on a company account.",
+                reason: t("This is personal spending on a company account."),
               },
             ]
           : [];
@@ -280,14 +300,22 @@ export function canAfford(
     return {
       ...figures,
       answer: "yes",
-      reason: `You keep ${money(figures.free.after, currency)} free, and the balance stays above zero for ${days.length - 1} days.`,
+      reason: t(
+        "You keep {amount} free, and the balance stays above zero for {count} days.",
+        { amount: money(figures.free.after, currency), count: days.length - 1 },
+      ),
     };
   const shortfall =
     figures.free.after < 0
-      ? `It would take ${money(-figures.free.after, currency)} from money that is already spoken for.`
+      ? t("It would take {amount} from money that is already spoken for.", {
+          amount: money(-figures.free.after, currency),
+        })
       : now.balance < 0
-        ? `The account would reach ${money(now.balance, currency)} on ${shortDate(now.date)}.`
-        : broken[0]?.reason || "Bills due today leave too little for it.";
+        ? t("The account would reach {amount} on {date}.", {
+            amount: money(now.balance, currency),
+            date: shortDate(now.date),
+          })
+        : broken[0]?.reason || t("Bills due today leave too little for it.");
   if (first && !open)
     return { ...figures, answer: "wait", until: first.date, reason: shortfall };
   return {
@@ -295,7 +323,10 @@ export function canAfford(
     answer: "no",
     reason:
       figures.free.after < 0 || now.balance < 0
-        ? `${shortfall} No day in the next ${days.length - 1} days changes that, from what is known now.`
+        ? t(
+            "{shortfall} No day in the next {count} days changes that, from what is known now.",
+            { shortfall, count: days.length - 1 },
+          )
         : (open?.reason ?? shortfall),
   };
 }

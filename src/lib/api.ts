@@ -1,3 +1,4 @@
+import { clientLocale, intlLocale } from "./i18n";
 export async function api<T = { ok: boolean; id?: string }>(
   path: string,
   options?: RequestInit,
@@ -8,6 +9,7 @@ export async function api<T = { ok: boolean; id?: string }>(
   const response = await fetch(url, {
     ...options,
     headers: {
+      "Accept-Language": intlLocale(clientLocale()),
       ...(options?.body instanceof FormData
         ? {}
         : { "Content-Type": "application/json" }),

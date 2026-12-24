@@ -338,7 +338,8 @@ test("calendar day quick-add carries dates, preserves event clicks and works on 
 }) => {
   await openDemo(page, "/calendar");
   const day = page.getByRole("button", { name: dayLabel, exact: true });
-  await day.hover();
+  // Hover the empty corner: the day's center can contain a seeded invoice.
+  await day.hover({ position: { x: 8, y: 8 } });
   await expect(day.locator(".calendar-day-plus")).toHaveCSS("opacity", "1");
   await day.click({ position: { x: 8, y: 8 } });
   await page.getByRole("menuitem", { name: /Create invoice/ }).click();

@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import { SearchInput } from "./ui/search-input";
 import { DataTable } from "./ui/data-table";
 import { useState } from "react";
@@ -16,6 +17,7 @@ import { Button } from "./ui/button";
 import { Empty, FileIcon, PageHeader, RecordMenu } from "./common";
 
 export function Documents() {
+  useI18n();
   const {
       workspace,
       openEntry,
@@ -57,16 +59,16 @@ export function Documents() {
   return (
     <>
       <PageHeader
-        title="Documents"
+        title={t("Documents")}
         actions={
           <>
             <Button variant="outline" onClick={() => exportData("document")}>
               <Download size={15} />
-              Export documents
+              {t("Export documents")}
             </Button>
             <Button disabled={!canEdit} onClick={chooseFiles}>
               <Plus size={16} />
-              Upload document
+              {t("Upload document")}
             </Button>
           </>
         }
@@ -80,8 +82,10 @@ export function Documents() {
             <FolderOpen size={22} />
           </span>
           <span>
-            <strong>All documents</strong>
-            <small>{documents.length} files</small>
+            <strong>{t("All documents")}</strong>
+            <small>
+              {documents.length} {t("files")}
+            </small>
           </span>
         </button>
         {folders.slice(0, 4).map((name) => (
@@ -94,9 +98,10 @@ export function Documents() {
               <Folder size={22} />
             </span>
             <span>
-              <strong>{name}</strong>
+              <strong>{t(name)}</strong>
               <small>
-                {documents.filter((d) => d.category === name).length} files
+                {documents.filter((d) => d.category === name).length}{" "}
+                {t("files")}
               </small>
             </span>
           </button>
@@ -116,23 +121,25 @@ export function Documents() {
         </span>
         <div>
           <strong>
-            Drop your documents here, or{" "}
+            {t("Drop your documents here, or")}{" "}
             <button disabled={!canEdit} onClick={chooseFiles}>
-              browse files
+              {t("browse files")}
             </button>
           </strong>
-          <p>PDFs, spreadsheets, images, and more. Up to 20 MB per file.</p>
+          <p>
+            {t("PDFs, spreadsheets, images, and more. Up to 20 MB per file.")}
+          </p>
         </div>
       </div>
       <div className="section-heading documents-heading">
         <h2>
-          {folder === "all" ? "All documents" : folder}
+          {folder === "all" ? t("All documents") : folder}
           <span className="tab-count">{filtered.length}</span>
         </h2>
         <div className="document-controls">
           <SearchInput
-            label="Search documents"
-            placeholder="Search documents…"
+            label={t("Search documents")}
+            placeholder={t("Search documents…")}
             value={query}
             onValueChange={setQuery}
           />
@@ -140,7 +147,7 @@ export function Documents() {
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Grid view"
+              aria-label={t("Grid view")}
               aria-pressed={view === "grid"}
               className={view === "grid" ? "active" : ""}
               onClick={() => setView("grid")}
@@ -150,7 +157,7 @@ export function Documents() {
             <Button
               variant="ghost"
               size="icon"
-              aria-label="List view"
+              aria-label={t("List view")}
               aria-pressed={view === "list"}
               className={view === "list" ? "active" : ""}
               onClick={() => setView("list")}
@@ -165,7 +172,7 @@ export function Documents() {
           {filtered.map((doc) => (
             <article className="document-card" key={doc.id}>
               <div className="document-card-top">
-                <span className="category-badge">{doc.category}</span>
+                <span className="category-badge">{t(doc.category)}</span>
                 {canEdit && (
                   <RecordMenu
                     onEdit={() => editEntry(doc)}
@@ -176,7 +183,7 @@ export function Documents() {
               <button
                 className="document-preview"
                 onClick={() => openEntry(doc)}
-                aria-label={`Download ${doc.title}`}
+                aria-label={t("Download {value0}", { value0: doc.title })}
               >
                 <div className="paper-preview">
                   <div />
@@ -202,7 +209,7 @@ export function Documents() {
                   variant="ghost"
                   size="icon"
                   onClick={() => openEntry(doc)}
-                  aria-label={`Download ${doc.title}`}
+                  aria-label={t("Download {value0}", { value0: doc.title })}
                 >
                   <Download size={16} />
                 </Button>
@@ -218,7 +225,7 @@ export function Documents() {
           columns={[
             {
               id: "name",
-              header: "Name",
+              header: t("Name"),
               cell: (doc) => (
                 <button className="client-cell" onClick={() => openEntry(doc)}>
                   <FileIcon name={doc.title} />
@@ -228,17 +235,17 @@ export function Documents() {
             },
             {
               id: "folder",
-              header: "Folder",
+              header: t("Folder"),
               cell: (doc) => doc.category,
             },
             {
               id: "added",
-              header: "Added",
+              header: t("Added"),
               cell: (doc) => shortDate(doc.date),
             },
             {
               id: "size",
-              header: "Size",
+              header: t("Size"),
               cell: (doc) => readableSize(Number(doc.data.size)),
             },
             {
@@ -249,7 +256,7 @@ export function Documents() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label={`Download ${doc.title}`}
+                    aria-label={t("Download {value0}", { value0: doc.title })}
                     onClick={() => openEntry(doc)}
                   >
                     <Download size={15} />
@@ -270,14 +277,14 @@ export function Documents() {
         <Empty
           title={
             query
-              ? `No documents for “${query}”`
-              : "Make room for your documents"
+              ? t("No documents for “{value0}”", { value0: query })
+              : t("Make room for your documents")
           }
-          description="Upload a file to keep everything in one place."
+          description={t("Upload a file to keep everything in one place.")}
           action={
             <Button variant="outline" disabled={!canEdit} onClick={chooseFiles}>
               <Plus size={15} />
-              Upload a document
+              {t("Upload a document")}
             </Button>
           }
         />
