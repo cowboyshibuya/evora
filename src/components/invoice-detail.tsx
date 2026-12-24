@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import { DataTable } from "./ui/data-table";
 import { useState } from "react";
 import { Download, Loader2, Pencil, Check, Send } from "lucide-react";
@@ -25,6 +26,7 @@ export function InvoiceDetail({
   onClose: () => void;
   onEdit: () => void;
 }) {
+  useI18n();
   const { workspace, reload, saveEntry, canEdit } = useWorkspace(),
     [busy, setBusy] = useState(false);
   const company = workspace.company!,
@@ -37,9 +39,9 @@ export function InvoiceDetail({
         `${entry.data.number}.pdf`,
         "application/pdf",
       );
-      toast.success("Invoice downloaded.");
+      toast.success(t("Invoice downloaded."));
     } catch {
-      toast.error("Unable to generate the invoice. Please try again.", {
+      toast.error(t("Unable to generate the invoice. Please try again."), {
         duration: Infinity,
       });
     }
@@ -49,7 +51,7 @@ export function InvoiceDetail({
     try {
       await api(`entries/${entry.id}/pay`, { method: "POST" }, company.id);
       await reload();
-      toast.success("Payment recorded. Your accounts are up to date.");
+      toast.success(t("Payment recorded. Your accounts are up to date."));
       onClose();
     } catch (e) {
       toast.error((e as Error).message, { duration: Infinity });
@@ -86,7 +88,9 @@ export function InvoiceDetail({
           </div>
           <div>
             <span className="invoice-word">
-              {entry.data.direction === "payable" ? "Supplier bill" : "Invoice"}
+              {entry.data.direction === "payable"
+                ? t("Supplier bill")
+                : t("Invoice")}
             </span>
             <Status value={invoiceStatus(entry)} />
           </div>
@@ -94,17 +98,22 @@ export function InvoiceDetail({
         <div className="invoice-address">
           <div>
             <span className="field-hint">
-              {entry.data.direction === "payable" ? "Supplier" : "Bill to"}
+              {entry.data.direction === "payable"
+                ? t("Supplier")
+                : t("Bill to")}
             </span>
             <strong>{String(entry.data.client)}</strong>
             <span>{String(entry.data.clientEmail || "")}</span>
           </div>
           <div>
-            <span className="field-hint">Issued</span>
+            <span className="field-hint">{t("Issued")}</span>
             <strong>
               {shortDate(String(entry.data.issuedDate || entry.date))}
             </strong>
-            <span className="field-hint">Due {shortDate(entry.date)}</span>
+            <span className="field-hint">
+              {t("Due")}
+              {shortDate(entry.date)}
+            </span>
           </div>
         </div>
         <DataTable
@@ -114,17 +123,17 @@ export function InvoiceDetail({
           columns={[
             {
               id: "description",
-              header: "Description",
+              header: t("Description"),
               cell: (line) => line.description,
             },
             {
               id: "quantity",
-              header: "Qty",
+              header: t("Qty"),
               cell: (line) => line.quantity,
             },
             {
               id: "amount",
-              header: "Amount",
+              header: t("Amount"),
               cell: (line) => money(invoiceLineAmount(line), company.currency),
               align: "right",
               cellClassName: "right",
@@ -133,15 +142,18 @@ export function InvoiceDetail({
         />
         <div className="invoice-totals">
           <p>
-            <span>Subtotal</span>
+            <span>{t("Subtotal")}</span>
             {money(subtotal, company.currency)}
           </p>
           <p>
-            <span>VAT ({String(entry.data.taxRate)}%)</span>
+            <span>
+              {t("VAT (")}
+              {String(entry.data.taxRate)}%)
+            </span>
             {money(tax, company.currency)}
           </p>
           <strong>
-            <span>Amount due</span>
+            <span>{t("Amount due")}</span>
             {money(entry.amount, company.currency)}
           </strong>
         </div>
@@ -150,7 +162,7 @@ export function InvoiceDetail({
         )}
         {Boolean(entry.data.paymentDetails) && (
           <div className="payment-details">
-            <span className="field-hint">Payment details</span>
+            <span className="field-hint">{t("Payment details")}</span>
             <p>{String(entry.data.paymentDetails)}</p>
           </div>
         )}
@@ -158,10 +170,12 @@ export function InvoiceDetail({
           <div className="success-message">
             <Check size={17} />
             {entry.data.direction === "payable"
-              ? "Payment made"
-              : "Payment received"}
+              ? t("Payment made")
+              : t("Payment received")}
             {entry.data.paidAt
-              ? ` on ${shortDate(String(entry.data.paidAt).slice(0, 10))}`
+              ? t(" on {value0}", {
+                  value0: shortDate(String(entry.data.paidAt).slice(0, 10)),
+                })
               : ""}
             .
           </div>
@@ -170,13 +184,13 @@ export function InvoiceDetail({
       <div className="dialog-footer">
         <Button variant="outline" onClick={exportPdf}>
           <Download size={15} />
-          Download PDF
+          {t("Download PDF")}
         </Button>
         {canEdit && entry.status !== "paid" && (
           <>
             <Button variant="ghost" onClick={onEdit}>
               <Pencil size={15} />
-              Edit
+              {t("Edit")}
             </Button>
             <Button
               disabled={busy}
@@ -191,9 +205,9 @@ export function InvoiceDetail({
               )}
               {entry.status === "draft"
                 ? entry.data.direction === "payable"
-                  ? "Mark as received"
-                  : "Mark as sent"
-                : "Record payment"}
+                  ? t("Mark as received")
+                  : t("Mark as sent")
+                : t("Record payment")}
             </Button>
           </>
         )}

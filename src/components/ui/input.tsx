@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import {
   createContext,
   useContext,
@@ -50,6 +51,7 @@ export function Field({
   children: ReactNode;
   className?: string;
 }) {
+  useI18n();
   const id = useId();
   return (
     <FieldContext.Provider
@@ -57,12 +59,12 @@ export function Field({
     >
       <div className={cn("field", className)}>
         <label htmlFor={id} className="field-label">
-          {label}
+          {t(label)}
         </label>
         {children}
         {hint && (
           <span id={`${id}-hint`} className="field-hint">
-            {hint}
+            {t(hint)}
           </span>
         )}
       </div>

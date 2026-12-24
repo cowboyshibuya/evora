@@ -1,3 +1,5 @@
+import { shortDate } from "@/lib/utils";
+import { t, useI18n } from "@/lib/i18n/react";
 import { useState } from "react";
 import { CalendarDays, Check, ChevronDown } from "lucide-react";
 import {
@@ -15,6 +17,15 @@ import { Dropdown, DropdownItem, DropdownSeparator } from "./ui/dropdown-menu";
 import { Dialog } from "./ui/dialog";
 import { Field, Input } from "./ui/input";
 
+export function periodLabel(period: {
+  label: string;
+  from: string;
+  to: string;
+}) {
+  return period.label === "Custom period"
+    ? `${shortDate(period.from, "dd MMM")} – ${shortDate(period.to, "dd MMM yyyy")}`
+    : t(period.label);
+}
 export function usePeriod() {
   const [period, setPeriod] = useState({
     label: "This month",
@@ -30,6 +41,7 @@ export function PeriodPicker({
   period: { label: string; from: string; to: string };
   onChange: (value: { label: string; from: string; to: string }) => void;
 }) {
+  useI18n();
   const [custom, setCustom] = useState(false),
     [from, setFrom] = useState(period.from),
     [to, setTo] = useState(period.to),
@@ -54,14 +66,14 @@ export function PeriodPicker({
         trigger={
           <Button variant="outline" className="period-button">
             <CalendarDays size={15} />
-            {period.label}
+            {periodLabel(period)}
             <ChevronDown size={14} />
           </Button>
         }
       >
         {options.map((o) => (
           <DropdownItem
-            key={o.label}
+            key={t(o.label)}
             onSelect={() =>
               onChange({
                 label: o.label,
@@ -70,7 +82,7 @@ export function PeriodPicker({
               })
             }
           >
-            {o.label}
+            {t(o.label)}
             {period.label === o.label && (
               <Check size={14} className="ml-auto" />
             )}
@@ -79,19 +91,23 @@ export function PeriodPicker({
         <DropdownItem
           onSelect={() => onChange({ label: "All time", from: "", to: "" })}
         >
-          All time
+          {t("All time")}
         </DropdownItem>
         <DropdownSeparator />
         <DropdownItem onSelect={() => setCustom(true)}>
-          Custom period…
+          {t("Custom period…")}
         </DropdownItem>
       </Dropdown>
-      <Dialog open={custom} onOpenChange={setCustom} title="Choose a period">
+      <Dialog
+        open={custom}
+        onOpenChange={setCustom}
+        title={t("Choose a period")}
+      >
         <form
           onSubmit={(e) => {
             e.preventDefault();
             onChange({
-              label: `${format(new Date(from + "T12:00:00"), "dd MMM")} – ${format(new Date(to + "T12:00:00"), "dd MMM yyyy")}`,
+              label: "Custom period",
               from,
               to,
             });
@@ -99,7 +115,7 @@ export function PeriodPicker({
           }}
         >
           <div className="dialog-body form-grid">
-            <Field label="From">
+            <Field label={t("From")}>
               <Input
                 type="date"
                 required
@@ -107,7 +123,7 @@ export function PeriodPicker({
                 onChange={(e) => setFrom(e.target.value)}
               />
             </Field>
-            <Field label="To">
+            <Field label={t("To")}>
               <Input
                 type="date"
                 min={from}
@@ -123,9 +139,9 @@ export function PeriodPicker({
               variant="outline"
               onClick={() => setCustom(false)}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
-            <Button type="submit">Apply period</Button>
+            <Button type="submit">{t("Apply period")}</Button>
           </div>
         </form>
       </Dialog>

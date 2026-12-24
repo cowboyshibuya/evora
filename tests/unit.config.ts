@@ -5,7 +5,13 @@ import applicationTests from "../playwright.config.ts";
 export default defineConfig({
   ...applicationTests,
   testDir: ".",
-  testMatch: ["domain.spec.ts", "migrations.spec.ts", "deployment.spec.ts"],
+  testMatch: [
+    "domain.spec.ts",
+    "migrations.spec.ts",
+    "deployment.spec.ts",
+    "localization-unit.spec.ts",
+    "harness.spec.ts",
+  ],
   webServer: undefined,
   reporter: "list",
   outputDir: "../test-results/unit",

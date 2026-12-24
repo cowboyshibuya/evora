@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import { useState } from "react";
 import {
   Archive,
@@ -32,6 +33,7 @@ export function ExportDialog({
   initialFrom?: string;
   initialTo?: string;
 }) {
+  useI18n();
   const [format, setFormat] = useState("xlsx"),
     [kind, setKind] = useState(initialKind),
     [from, setFrom] = useState(initialFrom),
@@ -46,44 +48,44 @@ export function ExportDialog({
   const formats = [
     {
       value: "xlsx",
-      label: "Spreadsheet",
-      hint: "Excel · separate tabs",
+      label: t("Spreadsheet"),
+      hint: t("Excel · separate tabs"),
       icon: FileSpreadsheet,
     },
     {
       value: "csv",
-      label: "CSV",
-      hint: "Open in any sheet app",
+      label: t("CSV"),
+      hint: t("Open in any sheet app"),
       icon: FileSpreadsheet,
     },
     {
       value: "json",
-      label: "JSON",
-      hint: "Portable structured data",
+      label: t("JSON"),
+      hint: t("Portable structured data"),
       icon: FileJson,
     },
     {
       value: "zip",
-      label: "Complete archive",
-      hint: "Records, PDFs & files",
+      label: t("Complete archive"),
+      hint: t("Records, PDFs & files"),
       icon: Archive,
     },
     {
       value: "ics",
-      label: "Calendar",
-      hint: "Events & invoice due dates",
+      label: t("Calendar"),
+      hint: t("Events & invoice due dates"),
       icon: CalendarDays,
     },
   ];
   const run = async () => {
     if (from && to && from > to)
-      return toast.error("The end date must be after the start date.", {
+      return toast.error(t("The end date must be after the start date."), {
         duration: Infinity,
       });
     setBusy(true);
     try {
       await exportWorkspace(workspace, records, format);
-      toast.success("Your export is ready.");
+      toast.success(t("Your export is ready."));
       onClose();
     } catch (e) {
       toast.error((e as Error).message, { duration: Infinity });
@@ -95,8 +97,10 @@ export function ExportDialog({
     <Dialog
       open={open}
       onOpenChange={(o) => !o && onClose()}
-      title="Take your work with you"
-      description="Your company’s data belongs to you. Export exactly what you need."
+      title={t("Take your work with you")}
+      description={t(
+        "Your company’s data belongs to you. Export exactly what you need.",
+      )}
     >
       <div className="dialog-body">
         <div className="export-formats">
@@ -115,13 +119,13 @@ export function ExportDialog({
             </button>
           ))}
         </div>
-        <Field label="Include">
+        <Field label={t("Include")}>
           <Select
-            label="Records to export"
+            label={t("Records to export")}
             value={kind}
             onValueChange={setKind}
             options={[
-              { value: "all", label: "Everything in this company" },
+              { value: "all", label: t("Everything in this company") },
               ...(
                 [
                   "transaction",
@@ -139,14 +143,14 @@ export function ExportDialog({
           />
         </Field>
         <div className="form-grid">
-          <Field label="From" hint="Leave empty for all time">
+          <Field label={t("From")} hint={t("Leave empty for all time")}>
             <Input
               type="date"
               value={from}
               onChange={(e) => setFrom(e.target.value)}
             />
           </Field>
-          <Field label="To">
+          <Field label={t("To")}>
             <Input
               type="date"
               value={to}
@@ -155,12 +159,13 @@ export function ExportDialog({
           </Field>
         </div>
         <p className="export-summary">
-          {records.length} records selected · {workspace.company?.name}
+          {records.length} {t("records selected ·")}
+          {workspace.company?.name}
         </p>
       </div>
       <div className="dialog-footer">
         <Button variant="outline" onClick={onClose}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button disabled={busy} onClick={run}>
           {busy ? (
@@ -168,7 +173,7 @@ export function ExportDialog({
           ) : (
             <Download size={16} />
           )}
-          {busy ? "Preparing export…" : "Export data"}
+          {busy ? t("Preparing export…") : t("Export data")}
         </Button>
       </div>
     </Dialog>

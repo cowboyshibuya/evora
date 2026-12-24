@@ -1,3 +1,4 @@
+import { clientLocale, dateLocale } from "./i18n";
 import {
   addDays,
   addMonths,
@@ -42,7 +43,7 @@ export function monthlySeries(records: Entry[], months = 6) {
       format(endOfMonth(date), "yyyy-MM-dd"),
     );
     return {
-      month: format(date, "MMM"),
+      month: format(date, "MMM", { locale: dateLocale(clientLocale()) }),
       income: summary.income / 100,
       expenses: summary.expenses / 100,
       net: summary.net / 100,

@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import { invoiceFinancialColumns } from "./invoice-columns";
 import { SummaryStrip } from "./summary-strip";
 import { SearchInput } from "./ui/search-input";
@@ -13,6 +14,7 @@ import { Avatar, Empty, PageHeader, RecordMenu } from "./common";
 import { invoiceStatus, isOutstandingInvoice } from "@/lib/invoices";
 
 export function Invoices() {
+  useI18n();
   const {
       workspace,
       createEntry,
@@ -50,12 +52,12 @@ export function Invoices() {
   return (
     <>
       <PageHeader
-        title="Good work deserves to be paid."
+        title={t("Good work deserves to be paid.")}
         actions={
           <>
             <Button variant="outline" onClick={() => exportData("invoice")}>
               <Download size={15} />
-              Export
+              {t("Export")}
             </Button>
             <Button
               disabled={!canEdit}
@@ -70,7 +72,9 @@ export function Invoices() {
               }
             >
               <Plus size={16} />
-              {direction === "payable" ? "Add supplier bill" : "Create invoice"}
+              {direction === "payable"
+                ? t("Add supplier bill")
+                : t("Create invoice")}
             </Button>
           </>
         }
@@ -80,15 +84,16 @@ export function Invoices() {
         currency={workspace.company?.currency}
         items={[
           {
-            label: direction === "payable" ? "Total bills" : "Total invoiced",
+            label:
+              direction === "payable" ? t("Total bills") : t("Total invoiced"),
             amount: invoices
               .filter((e) => e.status !== "draft")
               .reduce((sum, e) => sum + e.amount, 0),
           },
-          { label: "Awaiting payment", amount: total("outstanding") },
-          { label: "Overdue", amount: total("overdue"), tone: "danger" },
+          { label: t("Awaiting payment"), amount: total("outstanding") },
+          { label: t("Overdue"), amount: total("overdue"), tone: "danger" },
           {
-            label: direction === "payable" ? "Paid to suppliers" : "Paid",
+            label: direction === "payable" ? t("Paid to suppliers") : t("Paid"),
             amount: total("paid"),
             tone: "income",
           },
@@ -99,15 +104,15 @@ export function Invoices() {
           <Tabs
             value={tab}
             onValueChange={setTab}
-            label="Invoice status"
+            label={t("Invoice status")}
             items={["all", "draft", "sent", "overdue", "paid"].map(
               (status) => ({
                 value: status,
                 label:
                   status === "all"
-                    ? "All invoices"
+                    ? t("All invoices")
                     : status === "sent"
-                      ? "Awaiting payment"
+                      ? t("Awaiting payment")
                       : status[0].toUpperCase() + status.slice(1),
                 count: invoices.filter(
                   (e) => status === "all" || invoiceStatus(e) === status,
@@ -118,31 +123,31 @@ export function Invoices() {
         </div>
         <TableToolbar>
           <SearchInput
-            label="Search invoices"
-            placeholder="Search by client or invoice number…"
+            label={t("Search invoices")}
+            placeholder={t("Search by client or invoice number…")}
             value={query}
             onValueChange={setQuery}
           />
           <Select
-            label="Invoice direction"
+            label={t("Invoice direction")}
             value={direction}
             onValueChange={setDirection}
             options={[
-              { value: "receivable", label: "Sales invoices" },
-              { value: "payable", label: "Supplier bills" },
+              { value: "receivable", label: t("Sales invoices") },
+              { value: "payable", label: t("Supplier bills") },
             ]}
           />
         </TableToolbar>
         <DataTable
           id="filter-results"
           role="tabpanel"
-          aria-label="Invoices"
+          aria-label={t("Invoices")}
           rows={filtered}
           rowKey={(entry) => entry.id}
           columns={[
             {
               id: "invoice",
-              header: "Invoice",
+              header: t("Invoice"),
               cell: (entry) => (
                 <button
                   className="invoice-number"
@@ -155,7 +160,7 @@ export function Invoices() {
             },
             {
               id: "party",
-              header: direction === "payable" ? "Supplier" : "Client",
+              header: direction === "payable" ? t("Supplier") : t("Client"),
               cell: (entry) => (
                 <span className="client-inline">
                   <Avatar name={String(entry.data.client)} tone="party" />
@@ -165,7 +170,7 @@ export function Invoices() {
             },
             {
               id: "issued",
-              header: "Issued",
+              header: t("Issued"),
               cell: (entry) =>
                 shortDate(
                   String(entry.data.issuedDate || entry.date),
@@ -191,10 +196,16 @@ export function Invoices() {
           <Empty
             title={
               query
-                ? `No invoices for “${query}”`
-                : `No ${tab === "all" ? "" : tab + " "}invoices yet`
+                ? t("No invoices for “{value0}”", { value0: query })
+                : t(
+                    tab === "payable"
+                      ? "No supplier invoices yet"
+                      : "No invoices yet",
+                  )
             }
-            description="Your next client project starts with a clear invoice."
+            description={t(
+              "Your next client project starts with a clear invoice.",
+            )}
             action={
               <Button
                 variant="outline"
@@ -202,13 +213,13 @@ export function Invoices() {
                 onClick={() => createEntry("invoice")}
               >
                 <Plus size={15} />
-                Create an invoice
+                {t("Create an invoice")}
               </Button>
             }
           />
         )}
-        <TableFooter actions={<span>All amounts include VAT</span>}>
-          {filtered.length} invoices
+        <TableFooter actions={<span>{t("All amounts include VAT")}</span>}>
+          {filtered.length} {t("invoices")}
         </TableFooter>
       </section>
     </>

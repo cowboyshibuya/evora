@@ -1,8 +1,14 @@
+import {
+  clientLocale,
+  translate,
+  type Locale,
+  type MessageValues,
+} from "./i18n";
 import { invoiceLineAmount, recordedInvoiceTotals } from "./invoices";
 import { companyLogoUrl } from "./company-logo";
 import { format } from "date-fns";
 import type { Company, Entry, InvoiceLine, Kind, Workspace } from "./types";
-import { money } from "./utils";
+import { money, shortDate } from "./utils";
 
 export function download(
   content: BlobPart | Uint8Array,
@@ -53,7 +59,10 @@ export function toCsv(records: Entry[]) {
     ].join("\r\n")
   );
 }
-export function calendarExport(records: Entry[]) {
+export function calendarExport(
+  records: Entry[],
+  locale: Locale = clientLocale(),
+) {
   const escape = (v: string) =>
     v
       .replaceAll("\\", "\\\\")
@@ -92,7 +101,7 @@ export function calendarExport(records: Entry[]) {
             .replace(/[-:]/g, "")
             .replace(/\.\d{3}Z$/, "Z")}`,
           `DTSTART;VALUE=DATE:${e.date.replaceAll("-", "")}`,
-          `SUMMARY:${escape(e.status === "done" ? `[Completed] ${e.title}` : e.title)}`,
+          `SUMMARY:${escape(e.status === "done" ? `[${translate("Completed", {}, locale)}] ${e.title}` : e.title)}`,
           `DESCRIPTION:${escape(String(e.data.description || e.data.notes || ""))}`,
           ...(e.status !== "done" && e.data.recurrence === "yearly"
             ? ["RRULE:FREQ=YEARLY"]
@@ -111,7 +120,10 @@ export async function exportWorkspace(
   workspace: Workspace,
   records: Entry[],
   output: string,
+  locale: Locale = clientLocale(),
 ) {
+  const tr = (message: string, values?: MessageValues) =>
+    translate(message, values, locale);
   const base = `${workspace.company!.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${format(new Date(), "yyyy-MM-dd")}`;
   if (output === "csv")
     return download(toCsv(records), `${base}.csv`, "text/csv;charset=utf-8");
@@ -131,16 +143,20 @@ export async function exportWorkspace(
       "application/json",
     );
   if (output === "ics")
-    return download(calendarExport(records), `${base}.ics`, "text/calendar");
+    return download(
+      calendarExport(records, locale),
+      `${base}.ics`,
+      "text/calendar",
+    );
   if (output === "xlsx") {
     const ExcelJS = await import("exceljs"),
       workbook = new ExcelJS.Workbook();
     workbook.creator = "Evora";
     workbook.created = new Date();
-    const details = workbook.addWorksheet("Company");
+    const details = workbook.addWorksheet(tr("Company"));
     details.columns = [
-      { header: "Field", key: "field", width: 24 },
-      { header: "Value", key: "value", width: 60 },
+      { header: tr("Field"), key: "field", width: 24 },
+      { header: tr("Value"), key: "value", width: 60 },
     ];
     details.addRows(
       Object.entries(workspace.company!).map(([field, value]) => ({
@@ -161,11 +177,11 @@ export async function exportWorkspace(
         for (const row of rows) delete (row as Record<string, unknown>).lines;
       if (!rows.length) continue;
       const sheet = workbook.addWorksheet(
-          kind[0].toUpperCase() + kind.slice(1) + "s",
+          tr(kind[0].toUpperCase() + kind.slice(1) + "s"),
         ),
         keys = [...new Set(rows.flatMap((r) => Object.keys(r)))];
       sheet.columns = keys.map((key) => ({
-        header: key,
+        header: tr(key),
         key,
         width: key === "Title" ? 42 : 24,
       }));
@@ -184,7 +200,7 @@ export async function exportWorkspace(
     }
     const selectedInvoices = records.filter((e) => e.kind === "invoice");
     if (selectedInvoices.length) {
-      const items = workbook.addWorksheet("Invoice items");
+      const items = workbook.addWorksheet(tr("Invoice items"));
       items.columns = [
         "Invoice number",
         "Client or supplier",
@@ -195,7 +211,7 @@ export async function exportWorkspace(
         "VAT rate",
         "Currency",
       ].map((key) => ({
-        header: key,
+        header: tr(key),
         key,
         width: key === "Description" ? 48 : 24,
       }));
@@ -229,7 +245,9 @@ export async function exportWorkspace(
     if (logoUrl) {
       const response = await fetch(logoUrl);
       if (!response.ok)
-        throw new Error("Unable to export the company logo. Please try again.");
+        throw new Error(
+          tr("Unable to export the company logo. Please try again."),
+        );
       const extension =
         response.headers.get("content-type") === "image/jpeg"
           ? "jpg"
@@ -241,10 +259,12 @@ export async function exportWorkspace(
     zip.file("team.json", JSON.stringify(workspace.members, null, 2));
     zip.file("records.json", JSON.stringify(records, null, 2));
     zip.file("records.csv", toCsv(records));
-    zip.file("calendar.ics", calendarExport(records));
+    zip.file("calendar.ics", calendarExport(records, locale));
     zip.file(
       "README.txt",
-      `Exported from Evora on ${new Date().toISOString()}.\nCompany: ${workspace.company!.name}\nAmounts in CSV/JSON use integer minor units (cents). Currency: ${workspace.company!.currency}.\nThe archive contains all selected records, notes and original documents.\n`,
+      locale === "fr"
+        ? `${tr("Archive readme")}\n${workspace.company!.name} · ${workspace.company!.currency}\n${new Date().toISOString()}\n`
+        : `Exported from Evora on ${new Date().toISOString()}.\nCompany: ${workspace.company!.name}\nAmounts in CSV/JSON use integer minor units (cents). Currency: ${workspace.company!.currency}.\nThe archive contains all selected records, notes and original documents.\n`,
     );
     for (const entry of records) {
       const filename = entry.title.replace(/[/\\:*?"<>|]/g, "_");
@@ -258,7 +278,11 @@ export async function exportWorkspace(
           `/api/entries/${entry.id}/download?company=${workspace.company!.id}`,
         );
         if (!response.ok)
-          throw new Error(`Unable to export ${entry.title}. Please try again.`);
+          throw new Error(
+            tr("Unable to export {name}. Please try again.", {
+              name: entry.title,
+            }),
+          );
         zip.file(
           `documents/${entry.id.slice(0, 6)}-${filename}`,
           await response.arrayBuffer(),
@@ -267,7 +291,7 @@ export async function exportWorkspace(
       if (entry.kind === "invoice")
         zip.file(
           `invoices/${String(entry.data.number).replace(/[/\\:*?"<>|]/g, "_")}-${entry.id.slice(0, 6)}.pdf`,
-          await invoicePdf(entry, workspace.company!),
+          await invoicePdf(entry, workspace.company!, locale),
         );
     }
     download(
@@ -277,7 +301,13 @@ export async function exportWorkspace(
     );
   }
 }
-export async function invoicePdf(entry: Entry, company: Company) {
+export async function invoicePdf(
+  entry: Entry,
+  company: Company,
+  locale: Locale = clientLocale(),
+) {
+  const tr = (message: string, values?: MessageValues) =>
+    translate(message, values, locale);
   const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib"),
     pdf = await PDFDocument.create();
   const font = await pdf.embedFont(StandardFonts.Helvetica),
@@ -287,7 +317,13 @@ export async function invoicePdf(entry: Entry, company: Company) {
   const supported = new Set(font.getCharacterSet());
   const clean = (value: unknown) =>
     Array.from(String(value ?? ""))
-      .map((c) => (c === "\n" || supported.has(c.codePointAt(0)!) ? c : "?"))
+      .map((c) =>
+        c === "\u202f" || c === "\u00a0"
+          ? " "
+          : c === "\n" || supported.has(c.codePointAt(0)!)
+            ? c
+            : "?",
+      )
       .join("");
   const wrap = (value: unknown, width: number, size = 11) => {
     const result: string[] = [];
@@ -326,7 +362,7 @@ export async function invoicePdf(entry: Entry, company: Company) {
   text(company.taxId, 50);
   y -= 55;
   text(
-    entry.data.direction === "payable" ? "BILL SUMMARY" : "INVOICE",
+    tr(entry.data.direction === "payable" ? "BILL SUMMARY" : "INVOICE"),
     50,
     20,
     true,
@@ -334,7 +370,7 @@ export async function invoicePdf(entry: Entry, company: Company) {
   text(entry.data.number, 360, 13, true);
   y -= 38;
   text(
-    `${entry.data.direction === "payable" ? "Supplier" : "Bill to"}: ${entry.data.client}`,
+    `${tr(entry.data.direction === "payable" ? "Supplier" : "Bill to")}: ${entry.data.client}`,
     50,
     12,
     true,
@@ -342,12 +378,24 @@ export async function invoicePdf(entry: Entry, company: Company) {
   y -= 20;
   text(entry.data.clientEmail, 50);
   y -= 32;
-  text(`Issued: ${entry.data.issuedDate || entry.date}`, 50);
-  text(`Due: ${entry.date}`, 360);
+  text(
+    tr("Issued: {date}", {
+      date: shortDate(
+        String(entry.data.issuedDate || entry.date),
+        "dd MMM yyyy",
+        locale,
+      ),
+    }),
+    50,
+  );
+  text(
+    tr("Due: {date}", { date: shortDate(entry.date, "dd MMM yyyy", locale) }),
+    360,
+  );
   y -= 42;
-  text("Description", 50, 11, true);
-  text("Qty", 350, 11, true);
-  text("Amount", 430, 11, true);
+  text(tr("Description"), 50, 11, true);
+  text(tr("Qty"), 350, 11, true);
+  text(tr("Amount"), 430, 11, true);
   y -= 25;
   const lines = entry.data.lines as InvoiceLine[];
   for (const line of lines) {
@@ -364,7 +412,7 @@ export async function invoicePdf(entry: Entry, company: Company) {
     }
     y = top;
     text(line.quantity, 350);
-    text(money(invoiceLineAmount(line), company.currency), 430);
+    text(money(invoiceLineAmount(line), company.currency, locale), 430);
     y -= rowHeight;
   }
   if (y < 250) {
@@ -373,14 +421,14 @@ export async function invoicePdf(entry: Entry, company: Company) {
   }
   const { subtotal, tax } = recordedInvoiceTotals(entry);
   y -= 20;
-  text("Subtotal", 320);
-  text(money(subtotal, company.currency), 430);
+  text(tr("Subtotal"), 320);
+  text(money(subtotal, company.currency, locale), 430);
   y -= 24;
-  text(`VAT (${entry.data.taxRate || 0}%)`, 320);
-  text(money(tax, company.currency), 430);
+  text(tr("VAT ({rate}%)", { rate: entry.data.taxRate || 0 }), 320);
+  text(money(tax, company.currency, locale), 430);
   y -= 30;
-  text("Total", 320, 13, true);
-  text(money(entry.amount, company.currency), 430, 13, true);
+  text(tr("Total"), 320, 13, true);
+  text(money(entry.amount, company.currency, locale), 430, 13, true);
   y -= 55;
   for (const value of [entry.data.notes, entry.data.paymentDetails]) {
     if (!value) continue;
@@ -394,7 +442,7 @@ export async function invoicePdf(entry: Entry, company: Company) {
     }
     y -= 20;
   }
-  pdf.setTitle(`Invoice ${entry.data.number}`);
+  pdf.setTitle(tr("Invoice {number}", { number: entry.data.number }));
   pdf.setAuthor(company.name);
   return pdf.save();
 }

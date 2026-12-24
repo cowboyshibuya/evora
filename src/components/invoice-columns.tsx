@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n/react";
 import { invoiceStatus } from "@/lib/invoices";
 import type { Entry } from "@/lib/types";
 import { money, shortDate } from "@/lib/utils";
@@ -10,17 +11,17 @@ export function invoiceFinancialColumns(
   return [
     {
       id: "due",
-      header: "Due date",
+      header: t("Due date"),
       cell: (entry) => shortDate(entry.date, "dd MMM yyyy"),
     },
     {
       id: "status",
-      header: "Status",
+      header: t("Status"),
       cell: (entry) => <Status value={invoiceStatus(entry)} />,
     },
     {
       id: "amount",
-      header: "Amount",
+      header: t("Amount"),
       cell: (entry) => money(entry.amount, currency),
       align: "right",
       cellClassName: "amount",

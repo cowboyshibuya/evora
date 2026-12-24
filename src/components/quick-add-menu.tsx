@@ -1,3 +1,5 @@
+import { shortDate } from "@/lib/utils";
+import { t, useI18n } from "@/lib/i18n/react";
 import type { ReactNode } from "react";
 import {
   ArrowDownUp,
@@ -29,9 +31,12 @@ const icons = {
 } satisfies Record<QuickAction, typeof Plus>;
 
 export function Shortcut({ second }: { second: string }) {
+  useI18n();
   return (
     <span className="keyboard-shortcut">
-      <span className="sr-only">N then {second.toUpperCase()}</span>
+      <span className="sr-only">
+        {t("N then {key}", { key: second.toUpperCase() })}
+      </span>
       <kbd aria-hidden="true">N</kbd>
       <kbd aria-hidden="true">{second.toUpperCase()}</kbd>
     </span>
@@ -47,6 +52,7 @@ export function QuickAddMenu({
   date?: string;
   onOpenChange?: (open: boolean) => void;
 }) {
+  useI18n();
   const { quickAdd, canEdit } = useWorkspace();
   return (
     <Dropdown
@@ -58,14 +64,16 @@ export function QuickAddMenu({
         trigger || (
           <Button size="sm" disabled={!canEdit}>
             <Plus size={16} />
-            Quick add
+            {t("Quick add")}
             <ChevronDown size={13} />
           </Button>
         )
       }
     >
       <DropdownLabel>
-        {date ? `Add for ${date}` : "Add to your workspace"}
+        {date
+          ? t("Add for {value0}", { value0: shortDate(date) })
+          : t("Add to your workspace")}
       </DropdownLabel>
       {QUICK_ACTIONS.map((action) => {
         const Icon = icons[action.kind];
@@ -77,7 +85,7 @@ export function QuickAddMenu({
               onSelect={() => quickAdd(action.kind, date)}
             >
               <Icon size={16} />
-              <span>{action.label}</span>
+              <span>{t(action.label)}</span>
               <Shortcut second={action.key} />
             </DropdownItem>
           </div>

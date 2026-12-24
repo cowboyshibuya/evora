@@ -1,3 +1,5 @@
+import { clientLocale, intlLocale } from "@/lib/i18n";
+import { t, useI18n } from "@/lib/i18n/react";
 import { useId } from "react";
 import {
   Area,
@@ -23,13 +25,17 @@ export function CashFlowChart({
   months?: number;
   variant?: "overview" | "report";
 }) {
+  useI18n();
   const gradient = useId().replaceAll(":", "");
   const report = variant === "report";
   return (
     <div
       className={report ? "report-chart" : "cashflow-chart"}
       role="img"
-      aria-label={`Cash flow over the last ${months} months. Income and expenses shown monthly.`}
+      aria-label={t(
+        "Cash flow over the last {value0} months. Income and expenses shown monthly.",
+        { value0: months },
+      )}
     >
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart
@@ -68,7 +74,11 @@ export function CashFlowChart({
               fill: "var(--muted-foreground)",
               fontSize: report ? 10 : 11,
             }}
-            tickFormatter={(n) => `${n / 1000}k`}
+            tickFormatter={(n) =>
+              new Intl.NumberFormat(intlLocale(clientLocale()), {
+                notation: "compact",
+              }).format(n)
+            }
             tickCount={5}
           />
           <Tooltip
@@ -82,7 +92,7 @@ export function CashFlowChart({
             }}
             formatter={(value, name) => [
               money(Number(value) * 100, currency),
-              name === "income" ? "Income" : "Expenses",
+              t(name === "income" ? "Income" : "Expenses"),
             ]}
           />
           <Area

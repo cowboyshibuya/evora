@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import { CashFlowChart } from "./cash-flow-chart";
 import { recordedInvoiceTotals } from "@/lib/invoices";
 import { useState } from "react";
@@ -11,6 +12,7 @@ import { PageHeader, PanelHeading } from "./common";
 import { PeriodPicker, usePeriod } from "./period-picker";
 
 export function Reports() {
+  useI18n();
   const { workspace, exportData } = useWorkspace(),
     { period, setPeriod } = usePeriod(),
     [tab, setTab] = useState("profit");
@@ -32,7 +34,7 @@ export function Reports() {
   return (
     <>
       <PageHeader
-        title="See the bigger picture."
+        title={t("See the bigger picture.")}
         actions={
           <>
             <PeriodPicker period={period} onChange={setPeriod} />
@@ -46,47 +48,49 @@ export function Reports() {
               }
             >
               <Download size={15} />
-              Export report
+              {t("Export report")}
             </Button>
           </>
         }
       />
       <Tabs
-        label="Report type"
+        label={t("Report type")}
         value={tab}
         onValueChange={setTab}
         items={[
-          { value: "profit", label: "Income & expenses" },
-          { value: "cash", label: "Cash flow" },
-          { value: "vat", label: "Invoice VAT summary" },
+          { value: "profit", label: t("Income & expenses") },
+          { value: "cash", label: t("Cash flow") },
+          { value: "vat", label: t("Invoice VAT summary") },
         ]}
       />
       <div
         id="filter-results"
         role="tabpanel"
-        aria-label="Reports"
+        aria-label={t("Reports")}
         className="reports-grid"
       >
         <section className="panel report-statement">
           <PanelHeading
             title={
               tab === "vat"
-                ? "Invoice VAT summary"
+                ? t("Invoice VAT summary")
                 : tab === "cash"
-                  ? "Cash flow statement"
-                  : "Income & expense statement"
+                  ? t("Cash flow statement")
+                  : t("Income & expense statement")
             }
           />
           <div className="statement-body">
             {tab === "vat" ? (
               <>
-                <div className="statement-section-title">Sales invoices</div>
+                <div className="statement-section-title">
+                  {t("Sales invoices")}
+                </div>
                 <div className="statement-row">
-                  <span>Invoices issued</span>
+                  <span>{t("Invoices issued")}</span>
                   <strong>{invoices.length}</strong>
                 </div>
                 <div className="statement-row">
-                  <span>Total including VAT</span>
+                  <span>{t("Total including VAT")}</span>
                   <strong>
                     {money(
                       invoices.reduce((s, e) => s + e.amount, 0),
@@ -95,65 +99,67 @@ export function Reports() {
                   </strong>
                 </div>
                 <div className="statement-row">
-                  <span>VAT on paid invoices</span>
+                  <span>{t("VAT on paid invoices")}</span>
                   <strong>{money(vat(true), currency)}</strong>
                 </div>
                 <div className="statement-row">
-                  <span>VAT on unpaid invoices</span>
+                  <span>{t("VAT on unpaid invoices")}</span>
                   <strong>{money(vat(false), currency)}</strong>
                 </div>
                 <div className="statement-total">
-                  <span>Total sales VAT</span>
+                  <span>{t("Total sales VAT")}</span>
                   <strong>{money(vat(true) + vat(false), currency)}</strong>
                 </div>
                 <p className="report-caveat">
-                  This summary covers sales invoice VAT. Purchase VAT and filing
-                  adjustments are not included. Use your original records with
-                  your accountant when preparing a tax return.
+                  {t(
+                    "This summary covers sales invoice VAT. Purchase VAT and filing adjustments are not included. Use your original records with your accountant when preparing a tax return.",
+                  )}
                 </p>
               </>
             ) : (
               <>
-                <div className="statement-section-title">Income</div>
+                <div className="statement-section-title">{t("Income")}</div>
                 <div className="statement-row">
-                  <span>Received payments & other income</span>
+                  <span>{t("Received payments & other income")}</span>
                   <strong className="income">
                     {money(summary.income, currency)}
                   </strong>
                 </div>
-                <div className="statement-section-title">Expenses</div>
+                <div className="statement-section-title">{t("Expenses")}</div>
                 {categories.map((c) => (
-                  <div className="statement-row" key={c.name}>
-                    <span>{c.name}</span>
+                  <div className="statement-row" key={t(c.name)}>
+                    <span>{t(c.name)}</span>
                     <strong>{money(c.amount, currency)}</strong>
                   </div>
                 ))}
                 {!categories.length && (
-                  <p className="muted">No expenses in this period.</p>
+                  <p className="muted">{t("No expenses in this period.")}</p>
                 )}
                 <div className="statement-subtotal">
-                  <span>Total expenses</span>
+                  <span>{t("Total expenses")}</span>
                   <strong>{money(summary.expenses, currency)}</strong>
                 </div>
                 <div className="statement-total">
                   <span>
-                    {tab === "cash" ? "Net cash flow" : "Net cash surplus"}
+                    {tab === "cash"
+                      ? t("Net cash flow")
+                      : t("Net cash surplus")}
                   </span>
                   <strong className={summary.net >= 0 ? "income" : "danger"}>
                     {money(summary.net, currency)}
                   </strong>
                 </div>
                 <p className="report-caveat">
-                  Cash basis · amounts include VAT where recorded. Unpaid
-                  invoices and opening balances are excluded. This is a
-                  bookkeeping summary, not a statutory financial statement.
+                  {t(
+                    "Cash basis · amounts include VAT where recorded. Unpaid invoices and opening balances are excluded. This is a bookkeeping summary, not a statutory financial statement.",
+                  )}
                 </p>
               </>
             )}
           </div>
         </section>
         <section className="panel report-insights">
-          <PanelHeading title="A year in perspective" />
+          <PanelHeading title={t("A year in perspective")} />
           <CashFlowChart
             entries={workspace.entries}
             months={12}
@@ -167,24 +173,25 @@ export function Reports() {
                 {summary.income
                   ? Math.round((summary.net / summary.income) * 100)
                   : 0}
-                % cash margin
+                {t("% cash margin")}
               </strong>
-              <p>What remains after your recorded expenses.</p>
+              <p>{t("What remains after your recorded expenses.")}</p>
             </div>
           </div>
           <div className="export-callout">
             <FileSpreadsheet size={23} />
-            <h3>Ready for your accountant.</h3>
+            <h3>{t("Ready for your accountant.")}</h3>
             <p>
-              Export your records as an Excel workbook with a separate tab for
-              each type of record.
+              {t(
+                "Export your records as an Excel workbook with a separate tab for each type of record.",
+              )}
             </p>
             <Button
               variant="outline"
               onClick={() => exportData("all", period.from, period.to)}
             >
               <Download size={14} />
-              Prepare an export
+              {t("Prepare an export")}
             </Button>
           </div>
         </section>

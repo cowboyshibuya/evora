@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import { useId, useState } from "react";
 import { useWorkspace } from "@/lib/workspace-context";
 import { companyProfiles, profileName } from "@/lib/profiles";
@@ -21,6 +22,7 @@ export function CompanyProfileField({
   onSaveProfileChange: (save: boolean) => void;
   required?: boolean;
 }) {
+  useI18n();
   const { workspace } = useWorkspace();
   const [focused, setFocused] = useState(false);
   const [active, setActive] = useState(-1);
@@ -44,7 +46,7 @@ export function CompanyProfileField({
         <Input
           required={required}
           maxLength={240}
-          placeholder="Company name"
+          placeholder={t("Company name")}
           value={value}
           role="combobox"
           aria-autocomplete="list"
@@ -89,7 +91,7 @@ export function CompanyProfileField({
             className="profile-suggestions"
             role="listbox"
             id={id}
-            aria-label="Company profiles"
+            aria-label={t("Company profiles")}
           >
             {matches.map((profile, index) => (
               <div
@@ -102,7 +104,7 @@ export function CompanyProfileField({
                 onClick={() => select(profile)}
               >
                 <strong>{profile.title}</strong>
-                <span>{profile.category}</span>
+                <span>{t(profile.category)}</span>
               </div>
             ))}
           </div>
@@ -115,7 +117,7 @@ export function CompanyProfileField({
             checked={saveProfile}
             onChange={(e) => onSaveProfileChange(e.target.checked)}
           />
-          Save {value.trim()} as a company profile
+          {t("Save {name} as a company profile", { name: value.trim() })}
         </label>
       )}
     </Field>

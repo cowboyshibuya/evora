@@ -1,3 +1,5 @@
+import { errorMessage } from "@/lib/i18n";
+import { t, plural, useI18n } from "@/lib/i18n/react";
 import { DataTable } from "./ui/data-table";
 import { useMemo, useRef, useState } from "react";
 import Papa from "papaparse";
@@ -23,6 +25,7 @@ import { entryInput } from "@/lib/validation";
 const guess = (headers: string[], words: string[]) =>
   headers.find((h) => words.includes(h.toLowerCase())) || "none";
 export function ImportDialog({ onClose }: { onClose: () => void }) {
+  const { locale } = useI18n();
   const { workspace, reload } = useWorkspace(),
     input = useRef<HTMLInputElement>(null),
     [rows, setRows] = useState<Record<string, string>[]>([]),
@@ -40,7 +43,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
   const read = async (file: File) => {
     setError("");
     if (file.size > 2 * 1048576)
-      return setError("Choose a CSV smaller than 2 MB.");
+      return setError(t("Choose a CSV smaller than 2 MB."));
     const text = await file.text(),
       parsed = Papa.parse<Record<string, string>>(text, {
         header: true,
@@ -49,9 +52,13 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
       }),
       keys = parsed.meta.fields || [];
     if (parsed.errors.length)
-      return setError(`Unable to read this CSV: ${parsed.errors[0].message}`);
+      return setError(
+        t("Unable to read this CSV: {value0}", {
+          value0: parsed.errors[0].message,
+        }),
+      );
     if (!parsed.data.length || parsed.data.length > 100)
-      return setError("Choose a CSV with between 1 and 100 transactions.");
+      return setError(t("Choose a CSV with between 1 and 100 transactions."));
     const digest = await crypto.subtle.digest(
       "SHA-256",
       new TextEncoder().encode(text),
@@ -65,10 +72,24 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
     setHeaders(keys);
     setFilename(file.name);
     setMapping({
-      title: guess(keys, ["title", "description", "name", "reference"]),
-      date: guess(keys, ["date", "transaction date"]),
-      amount: guess(keys, ["amount", "amount (minor units)", "total"]),
-      category: guess(keys, ["category"]),
+      title: guess(keys, [
+        "title",
+        "description",
+        "name",
+        "reference",
+        "titre",
+        "libellé",
+        "libelle",
+        "référence",
+      ]),
+      date: guess(keys, ["date", "transaction date", "date de transaction"]),
+      amount: guess(keys, [
+        "amount",
+        "amount (minor units)",
+        "total",
+        "montant",
+      ]),
+      category: guess(keys, ["category", "catégorie", "categorie"]),
     });
   };
   const { records, errors } = useMemo(() => {
@@ -105,12 +126,20 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
       const parsed = entryInput.safeParse(candidate);
       if (!raw || !Number.isFinite(amount) || !parsed.success)
         errors.push(
-          `Row ${i + 2}: ${!raw || !Number.isFinite(amount) ? "Enter a valid amount." : parsed.error?.issues[0].message}`,
+          t("Row {row}: {message}", {
+            row: i + 2,
+            message: t(
+              !raw || !Number.isFinite(amount)
+                ? "Enter a valid amount."
+                : parsed.error?.issues[0].message ||
+                    "Check the information you entered.",
+            ),
+          }),
         );
       else records.push(parsed.data);
     });
     return { records, errors };
-  }, [rows, mapping, filename]);
+  }, [rows, mapping, filename, locale]);
   const submit = async () => {
     setBusy(true);
     setError("");
@@ -121,7 +150,9 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
         workspace.company!.id,
       );
       await reload();
-      toast.success(`${result.imported} transactions imported.`);
+      toast.success(
+        t("{value0} transactions imported.", { value0: result.imported }),
+      );
       onClose();
     } catch (e) {
       setError((e as Error).message);
@@ -133,8 +164,10 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
     <Dialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title="Bring your books along."
-      description="Import transactions from a CSV exported by your spreadsheet or bank."
+      title={t("Bring your books along.")}
+      description={t(
+        "Import transactions from a CSV exported by your spreadsheet or bank.",
+      )}
       size={rows.length ? "wide" : "default"}
     >
       <div className="dialog-body">
@@ -143,7 +176,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
           type="file"
           accept=".csv,text/csv"
           className="sr-only"
-          aria-label="Import CSV file"
+          aria-label={t("Import CSV file")}
           onChange={(e) => {
             if (e.target.files?.[0]) read(e.target.files[0]);
             e.target.value = "";
@@ -156,13 +189,14 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
               onClick={() => input.current?.click()}
             >
               <FileSpreadsheet size={32} />
-              <strong>Choose a CSV file</strong>
-              <span>Up to 100 transactions · 2 MB maximum</span>
+              <strong>{t("Choose a CSV file")}</strong>
+              <span>{t("Up to 100 transactions · 2 MB maximum")}</span>
             </button>
             <p className="field-hint">
-              Use ISO dates (YYYY-MM-DD). Amounts are in{" "}
-              {workspace.company?.currency}: positive for income, negative for
-              expenses. Match your columns before importing.
+              {t(
+                "Use ISO dates (YYYY-MM-DD). Amounts are in {currency}: positive for income, negative for expenses. Match your columns before importing.",
+                { currency: workspace.company?.currency },
+              )}
             </p>
             <Button
               variant="ghost"
@@ -175,7 +209,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
               }
             >
               <Download size={14} />
-              Download a template
+              {t("Download a template")}
             </Button>
           </>
         ) : (
@@ -184,23 +218,25 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
               <FileSpreadsheet size={20} />
               <span>
                 <strong>{filename}</strong>
-                <small>{rows.length} rows found</small>
+                <small>
+                  {rows.length} {t("rows found")}
+                </small>
               </span>
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => input.current?.click()}
               >
-                Change file
+                {t("Change file")}
               </Button>
             </div>
             <div className="form-grid">
               {(
                 [
-                  { key: "title", label: "Description column" },
-                  { key: "date", label: "Date column" },
-                  { key: "amount", label: "Amount column" },
-                  { key: "category", label: "Category column (optional)" },
+                  { key: "title", label: t("Description column") },
+                  { key: "date", label: t("Date column") },
+                  { key: "amount", label: t("Amount column") },
+                  { key: "category", label: t("Category column (optional)") },
                 ] as const
               ).map((m) => (
                 <Field label={m.label} key={m.key}>
@@ -211,7 +247,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                       setMapping((current) => ({ ...current, [m.key]: value }))
                     }
                     options={[
-                      { value: "none", label: "Choose a column" },
+                      { value: "none", label: t("Choose a column") },
                       ...headers,
                     ]}
                   />
@@ -224,13 +260,17 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                   <p key={i}>{e}</p>
                 ))}
                 {errors.length > 5 && (
-                  <p>And {errors.length - 5} more rows to check.</p>
+                  <p>
+                    {t("And")}
+                    {errors.length - 5} {t("more rows to check.")}
+                  </p>
                 )}
               </div>
             ) : (
               <div className="success-message">
                 <Check size={16} />
-                {records.length} transactions ready. Review the preview below.
+                {records.length}{" "}
+                {t("transactions ready. Review the preview below.")}
               </div>
             )}
             <DataTable
@@ -239,18 +279,18 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
               columns={[
                 {
                   id: "description",
-                  header: "Description",
+                  header: t("Description"),
                   cell: (r) => r.title,
                 },
-                { id: "date", header: "Date", cell: (r) => r.date },
+                { id: "date", header: t("Date"), cell: (r) => r.date },
                 {
                   id: "category",
-                  header: "Category",
+                  header: t("Category"),
                   cell: (r) => r.category,
                 },
                 {
                   id: "amount",
-                  header: "Amount",
+                  header: t("Amount"),
                   cell: (r) => money(r.amount, workspace.company?.currency),
                   align: "right",
                   cellClassName: "right",
@@ -258,20 +298,21 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
               ]}
             />
             <p className="field-hint">
-              Importing the same file twice will not create duplicate
-              transactions.
+              {t(
+                "Importing the same file twice will not create duplicate transactions.",
+              )}
             </p>
           </>
         )}
         {error && (
           <p role="alert" className="form-error">
-            {error}
+            {errorMessage(error)}
           </p>
         )}
       </div>
       <div className="dialog-footer">
         <Button variant="outline" onClick={onClose}>
-          Cancel
+          {t("Cancel")}
         </Button>
         {rows.length > 0 && (
           <Button disabled={busy || errors.length > 0} onClick={submit}>
@@ -280,7 +321,11 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
             ) : (
               <Upload size={15} />
             )}
-            Import {records.length} transactions
+            {plural(
+              records.length,
+              "Import {count} transaction",
+              "Import {count} transactions",
+            )}
           </Button>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import { invoiceFinancialColumns } from "./invoice-columns";
 import { CashFlowChart } from "./cash-flow-chart";
 import { DataTable } from "./ui/data-table";
@@ -34,10 +35,11 @@ import {
 } from "./common";
 import { isOutstandingInvoice } from "@/lib/invoices";
 import { Button } from "./ui/button";
-import { PeriodPicker, usePeriod } from "./period-picker";
+import { PeriodPicker, periodLabel, usePeriod } from "./period-picker";
 import { Select } from "./ui/select";
 
 export function Overview() {
+  useI18n();
   const { workspace, createEntry, openEntry, saveEntry, exportData, canEdit } =
       useWorkspace(),
     { entries, company, user } = workspace,
@@ -85,7 +87,7 @@ export function Overview() {
   };
   const stats = [
     {
-      label: "Total income",
+      label: t("Total income"),
       amount: current.income,
       icon: ArrowDownLeft,
       delta: delta(current.income, previous.income),
@@ -94,7 +96,7 @@ export function Overview() {
       spark: spark("income"),
     },
     {
-      label: "Total expenses",
+      label: t("Total expenses"),
       amount: current.expenses,
       icon: ArrowUpRight,
       delta: delta(current.expenses, previous.expenses),
@@ -103,7 +105,7 @@ export function Overview() {
       spark: spark("expenses"),
     },
     {
-      label: "Net cash flow",
+      label: t("Net cash flow"),
       amount: current.net,
       icon: TrendingUp,
       delta: delta(current.net, previous.net),
@@ -112,11 +114,11 @@ export function Overview() {
       spark: spark("net"),
     },
     {
-      label: "Outstanding invoices",
+      label: t("Outstanding invoices"),
       amount: unpaid,
       icon: Receipt,
       delta: null,
-      note: `${outstanding.length} awaiting payment`,
+      note: t("{count} awaiting payment", { count: outstanding.length }),
       className: "neutral",
       spark: "",
     },
@@ -124,7 +126,7 @@ export function Overview() {
   return (
     <>
       <PageHeader
-        title={`${greeting}, ${user.name.split(" ")[0]}.`}
+        title={`${t(greeting)}, ${user.name.split(" ")[0]}.`}
         actions={
           <>
             <PeriodPicker period={period} onChange={setPeriod} />
@@ -133,7 +135,7 @@ export function Overview() {
               onClick={() => exportData("all", period.from, period.to)}
             >
               <Download size={15} />
-              Export
+              {t("Export")}
             </Button>
           </>
         }
@@ -168,7 +170,7 @@ export function Overview() {
                   <span className="tiny-dot" />
                 )}
               </span>
-              <span>{stat.note}</span>
+              <span>{t(stat.note)}</span>
               {stat.spark && (
                 <svg
                   className={cn("sparkline", stat.className)}
@@ -192,17 +194,17 @@ export function Overview() {
       <div className="overview-top-grid">
         <section className="panel cashflow-panel">
           <PanelHeading
-            title="Cash flow"
+            title={t("Cash flow")}
             action={
               <Select
                 className="compact-select"
-                label="Cash flow chart period"
+                label={t("Cash flow chart period")}
                 value={months}
                 onValueChange={setMonths}
                 options={[
-                  { value: "6", label: "Last 6 months" },
-                  { value: "3", label: "Last 3 months" },
-                  { value: "12", label: "Last 12 months" },
+                  { value: "6", label: t("Last 6 months") },
+                  { value: "3", label: t("Last 3 months") },
+                  { value: "12", label: t("Last 12 months") },
                 ]}
               />
             }
@@ -210,11 +212,11 @@ export function Overview() {
           <div className="chart-meta">
             <span>
               <i className="legend-dot green" />
-              Income
+              {t("Income")}
             </span>
             <span>
               <i className="legend-dot gray" />
-              Expenses
+              {t("Expenses")}
             </span>
             <span className="chart-currency">{company?.currency}</span>
           </div>
@@ -226,22 +228,22 @@ export function Overview() {
           <div className="chart-footer">
             <span>
               <span className="live-dot" />
-              Your finances, in perspective
+              {t("Your finances, in perspective")}
             </span>
             <Link to="/$page" params={{ page: "reports" }}>
-              View reports
+              {t("View reports")}
               <ArrowUpRight size={13} />
             </Link>
           </div>
         </section>
         <section className="panel upcoming-panel">
           <PanelHeading
-            title="Coming up"
+            title={t("Coming up")}
             action={
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Add reminder"
+                aria-label={t("Add reminder")}
                 disabled={!canEdit}
                 onClick={() => createEntry("event")}
               >
@@ -264,14 +266,14 @@ export function Overview() {
                 >
                   <strong>{event.title}</strong>
                   <span>
-                    {event.category} <i>·</i>{" "}
-                    {String(event.data.time || "All day")}
+                    {t(event.category)} <i>·</i>{" "}
+                    {String(event.data.time || t("All day"))}
                   </span>
                 </button>
                 <CheckButton
                   disabled={!canEdit}
                   checked={false}
-                  label={`Complete ${event.title}`}
+                  label={t("Complete {value0}", { value0: event.title })}
                   onClick={() =>
                     saveEntry({ ...event, status: "done" }, event.id).catch(
                       (e) => toast.error(e.message, { duration: Infinity }),
@@ -282,8 +284,8 @@ export function Overview() {
             ))}
             {!events.length && (
               <Empty
-                title="A clear calendar"
-                description="Add a reminder for your next important date."
+                title={t("A clear calendar")}
+                description={t("Add a reminder for your next important date.")}
               />
             )}
           </div>
@@ -292,7 +294,7 @@ export function Overview() {
             to="/$page"
             params={{ page: "calendar" }}
           >
-            Open calendar
+            {t("Open calendar")}
             <ArrowRight size={14} />
           </Link>
         </section>
@@ -300,14 +302,14 @@ export function Overview() {
       <div className="overview-middle-grid">
         <section className="panel invoices-panel">
           <PanelHeading
-            title="Invoices to keep an eye on"
+            title={t("Invoices to keep an eye on")}
             action={
               <Link
                 className="text-link"
                 to="/$page"
                 params={{ page: "invoices" }}
               >
-                View all
+                {t("View all")}
                 <ArrowUpRight size={14} />
               </Link>
             }
@@ -322,7 +324,7 @@ export function Overview() {
               columns={[
                 {
                   id: "invoice",
-                  header: "Client / Invoice",
+                  header: t("Client / Invoice"),
                   cell: (invoice) => (
                     <button
                       className="client-cell"
@@ -344,7 +346,9 @@ export function Overview() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Open invoice ${invoice.data.number}`}
+                      aria-label={t("Open invoice {value0}", {
+                        value0: invoice.data.number,
+                      })}
                       onClick={() => openEntry(invoice)}
                     >
                       <ChevronRight size={15} />
@@ -355,22 +359,22 @@ export function Overview() {
             />
             {!outstanding.length && (
               <Empty
-                title="All caught up"
-                description="Your next invoice will appear here."
+                title={t("All caught up")}
+                description={t("Your next invoice will appear here.")}
               />
             )}
           </>
         </section>
         <section className="panel expense-panel">
-          <PanelHeading title="Where it goes" />
+          <PanelHeading title={t("Where it goes")} />
           <div className="expense-total">
             {money(current.expenses, company?.currency)}
-            <span>{period.label.toLowerCase()}</span>
+            <span>{periodLabel(period).toLocaleLowerCase()}</span>
           </div>
           <div className="expense-bar" aria-hidden="true">
             {expenses.slice(0, 5).map((e, i) => (
               <span
-                key={e.name}
+                key={t(e.name)}
                 style={{
                   width: `${(e.amount / current.expenses) * 100}%`,
                   background: colors[i],
@@ -380,29 +384,29 @@ export function Overview() {
           </div>
           <div className="expense-breakdown">
             {expenses.slice(0, 4).map((e, i) => (
-              <div key={e.name}>
+              <div key={t(e.name)}>
                 <span>
                   <i style={{ background: colors[i] }} />
-                  {e.name}
+                  {t(e.name)}
                 </span>
                 <strong>{money(e.amount, company?.currency)}</strong>
               </div>
             ))}
             {!expenses.length && (
-              <p className="muted">No expenses in this period.</p>
+              <p className="muted">{t("No expenses in this period.")}</p>
             )}
           </div>
         </section>
       </div>
       <section className="recent-documents">
         <div className="section-heading">
-          <h2>Recently added documents</h2>
+          <h2>{t("Recently added documents")}</h2>
           <Link
             className="text-link"
             to="/$page"
             params={{ page: "documents" }}
           >
-            All documents
+            {t("All documents")}
             <ArrowUpRight size={14} />
           </Link>
         </div>
@@ -417,7 +421,7 @@ export function Overview() {
               <span>
                 <strong>{doc.title}</strong>
                 <small>
-                  {doc.category} <i>·</i> {shortDate(doc.date, "dd MMM")}
+                  {t(doc.category)} <i>·</i> {shortDate(doc.date, "dd MMM")}
                 </small>
               </span>
               <Download size={15} />
@@ -425,7 +429,7 @@ export function Overview() {
           ))}
           {!docs.length && (
             <div className="muted no-documents">
-              Your company’s documents will find a home here.
+              {t("Your company’s documents will find a home here.")}
             </div>
           )}
         </div>

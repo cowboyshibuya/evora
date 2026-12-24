@@ -1,3 +1,4 @@
+import { t, plural, useI18n } from "@/lib/i18n/react";
 import { SearchInput } from "./ui/search-input";
 import { useState } from "react";
 import { Download, Pin, Plus } from "lucide-react";
@@ -11,6 +12,7 @@ import { Empty, PageHeader, RecordMenu } from "./common";
 import { DropdownItem } from "./ui/dropdown-menu";
 
 export function Notes() {
+  useI18n();
   const {
       workspace,
       createEntry,
@@ -42,16 +44,16 @@ export function Notes() {
   return (
     <>
       <PageHeader
-        title="For the things worth keeping."
+        title={t("For the things worth keeping.")}
         actions={
           <>
             <Button variant="outline" onClick={() => exportData("note")}>
               <Download size={15} />
-              Export notes
+              {t("Export notes")}
             </Button>
             <Button disabled={!canEdit} onClick={() => createEntry("note")}>
               <Plus size={16} />
-              Write a note
+              {t("Write a note")}
             </Button>
           </>
         }
@@ -60,16 +62,16 @@ export function Notes() {
         <Tabs
           value={tab}
           onValueChange={setTab}
-          label="Note collections"
+          label={t("Note collections")}
           items={[
-            { value: "all", label: "All notes", count: notes.length },
-            { value: "pinned", label: "Pinned" },
+            { value: "all", label: t("All notes"), count: notes.length },
+            { value: "pinned", label: t("Pinned") },
             ...categories.map((c) => ({ value: c, label: c })),
           ]}
         />
         <SearchInput
-          label="Search notes"
-          placeholder="Find a thought…"
+          label={t("Search notes")}
+          placeholder={t("Find a thought…")}
           value={query}
           onValueChange={setQuery}
         />
@@ -77,13 +79,13 @@ export function Notes() {
       <div
         id="filter-results"
         role="tabpanel"
-        aria-label="Notes"
+        aria-label={t("Notes")}
         className="notes-grid"
       >
         {filtered.map((note) => (
           <article className="note-card" key={note.id}>
             <div className="note-card-top">
-              <span className="category-badge">{note.category}</span>
+              <span className="category-badge">{t(note.category)}</span>
               <div>
                 {Boolean(note.data.pinned) && <Pin size={13} />}
                 {canEdit && (
@@ -109,7 +111,7 @@ export function Notes() {
                           }
                         >
                           <Pin size={15} />
-                          {note.data.pinned ? "Unpin note" : "Pin note"}
+                          {note.data.pinned ? t("Unpin note") : t("Pin note")}
                         </DropdownItem>
                         <DropdownItem
                           onSelect={() => {
@@ -118,11 +120,11 @@ export function Notes() {
                               `${note.title.replace(/[/\\]/g, "_")}.md`,
                               "text/markdown",
                             );
-                            toast.success("Note downloaded.");
+                            toast.success(t("Note downloaded."));
                           }}
                         >
                           <Download size={15} />
-                          Download Markdown
+                          {t("Download Markdown")}
                         </DropdownItem>
                       </>
                     }
@@ -132,20 +134,23 @@ export function Notes() {
             </div>
             <button className="note-content" onClick={() => openEntry(note)}>
               <h2>{note.title}</h2>
-              <p>{String(note.data.content || "Start writing…")}</p>
+              <p>{String(note.data.content || t("Start writing…"))}</p>
             </button>
             <div className="note-card-footer">
               <span>
-                Edited {shortDate(note.updatedAt.slice(0, 10), "dd MMM")}
+                {t("Edited {date}", {
+                  date: shortDate(note.updatedAt.slice(0, 10), "dd MMM"),
+                })}
               </span>
               <span>
-                {
+                {plural(
                   String(note.data.content || "")
                     .trim()
                     .split(/\s+/)
-                    .filter(Boolean).length
-                }{" "}
-                words
+                    .filter(Boolean).length,
+                  "{count} word",
+                  "{count} words",
+                )}
               </span>
             </div>
           </article>
@@ -153,18 +158,18 @@ export function Notes() {
         {canEdit && (
           <button className="new-note-card" onClick={() => createEntry("note")}>
             <Plus size={24} />
-            <strong>A little space for a new thought</strong>
-            <span>Write a note</span>
+            <strong>{t("A little space for a new thought")}</strong>
+            <span>{t("Write a note")}</span>
           </button>
         )}
       </div>
       {!filtered.length && query && (
         <Empty
-          title={`No notes for “${query}”`}
-          description="Try another word, or clear your search."
+          title={t("No notes for “{value0}”", { value0: query })}
+          description={t("Try another word, or clear your search.")}
           action={
             <Button variant="outline" onClick={() => setQuery("")}>
-              Clear search
+              {t("Clear search")}
             </Button>
           }
         />

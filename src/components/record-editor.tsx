@@ -1,3 +1,5 @@
+import { errorMessage } from "@/lib/i18n";
+import { t, useI18n } from "@/lib/i18n/react";
 import {
   TRANSACTION_CATEGORIES,
   PAYMENT_METHODS,
@@ -34,6 +36,7 @@ export function RecordEditor({
   defaults?: Partial<EntryInput>;
   onClose: () => void;
 }) {
+  useI18n();
   const { workspace, saveEntry, canEdit } = useWorkspace();
   const initial = {
     title: "",
@@ -165,13 +168,15 @@ export function RecordEditor({
     <Dialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title={`${entry ? "Edit" : "New"} ${titles[kind]}`}
+      title={t(`${entry ? "Edit" : "New"} ${titles[kind]}`)}
       description={
         kind === "invoice"
-          ? "A clear invoice, ready to send to your client."
+          ? t("A clear invoice, ready to send to your client.")
           : kind === "note"
-            ? "A little space for the things worth keeping."
-            : `Keep your company’s ${titles[kind]} in one place.`
+            ? t("A little space for the things worth keeping.")
+            : t("Keep your company’s {value0} in one place.", {
+                value0: titles[kind],
+              })
       }
       size={kind === "invoice" ? "wide" : kind === "note" ? "note" : "default"}
     >
@@ -193,7 +198,7 @@ export function RecordEditor({
                   }}
                   key={d}
                 >
-                  {d === "income" ? "Money in" : "Money out"}
+                  {d === "income" ? t("Money in") : t("Money out")}
                 </button>
               ))}
             </div>
@@ -201,10 +206,10 @@ export function RecordEditor({
           <Field
             label={
               kind === "contact"
-                ? "Company or contact name"
+                ? t("Company or contact name")
                 : kind === "invoice"
-                  ? "Invoice description"
-                  : "Title"
+                  ? t("Invoice description")
+                  : t("Title")
             }
           >
             <Input
@@ -213,14 +218,14 @@ export function RecordEditor({
               maxLength={240}
               placeholder={
                 kind === "note"
-                  ? "Give your note a title"
+                  ? t("Give your note a title")
                   : kind === "invoice"
-                    ? "e.g. Website design & development"
+                    ? t("e.g. Website design & development")
                     : kind === "event"
-                      ? "e.g. Prepare annual financial statements"
+                      ? t("e.g. Prepare annual financial statements")
                       : kind === "transaction"
-                        ? "e.g. Monthly design retainer"
-                        : "e.g. Acme Studio"
+                        ? t("e.g. Monthly design retainer")
+                        : t("e.g. Acme Studio")
               }
               value={title}
               list={
@@ -261,7 +266,11 @@ export function RecordEditor({
                 ))}
               </datalist>
               <div className="form-grid">
-                <Field label={`Amount (${workspace.company?.currency})`}>
+                <Field
+                  label={t("Amount ({value0})", {
+                    value0: workspace.company?.currency,
+                  })}
+                >
                   <Input
                     type="number"
                     min="0.01"
@@ -271,7 +280,7 @@ export function RecordEditor({
                     onChange={(e) => setAmount(e.target.value)}
                   />
                 </Field>
-                <Field label="Transaction date">
+                <Field label={t("Transaction date")}>
                   <Input
                     type="date"
                     required
@@ -281,17 +290,17 @@ export function RecordEditor({
                 </Field>
               </div>
               <div className="form-grid">
-                <Field label="Category">
+                <Field label={t("Category")}>
                   <Select
-                    label="Transaction category"
+                    label={t("Transaction category")}
                     value={category}
                     onValueChange={setCategory}
                     options={TRANSACTION_CATEGORIES}
                   />
                 </Field>
-                <Field label="Payment method">
+                <Field label={t("Payment method")}>
                   <Select
-                    label="Payment method"
+                    label={t("Payment method")}
                     value={String(data.method || "Bank transfer")}
                     onValueChange={(v) => put("method", v)}
                     options={PAYMENT_METHODS.map((method) => method)}
@@ -299,7 +308,7 @@ export function RecordEditor({
                 </Field>
               </div>
               <CompanyProfileField
-                label="Client or supplier"
+                label={t("Client or supplier")}
                 value={String(data.counterparty || "")}
                 saveProfile={saveProfile}
                 onSaveProfileChange={setSaveProfile}
@@ -322,19 +331,19 @@ export function RecordEditor({
                 }}
               />
               <NotesField
-                label="Notes"
+                label={t("Notes")}
                 rows={3}
                 value={String(data.notes || "")}
                 onValueChange={(value) => put("notes", value)}
-                placeholder="Add a reference or a little context…"
+                placeholder={t("Add a reference or a little context…")}
               />
             </>
           )}
           {kind === "invoice" && (
             <>
-              <Field label="Invoice type">
+              <Field label={t("Invoice type")}>
                 <Select
-                  label="Invoice type"
+                  label={t("Invoice type")}
                   value={String(data.direction)}
                   onValueChange={(v) => {
                     put("direction", v);
@@ -345,11 +354,11 @@ export function RecordEditor({
                   options={[
                     {
                       value: "receivable",
-                      label: "Sales invoice · money coming in",
+                      label: t("Sales invoice · money coming in"),
                     },
                     {
                       value: "payable",
-                      label: "Supplier bill · money going out",
+                      label: t("Supplier bill · money going out"),
                     },
                   ]}
                 />
@@ -358,8 +367,8 @@ export function RecordEditor({
                 <CompanyProfileField
                   label={
                     data.direction === "payable"
-                      ? "Supplier name"
-                      : "Client name"
+                      ? t("Supplier name")
+                      : t("Client name")
                   }
                   required
                   value={String(data.client || "")}
@@ -384,8 +393,8 @@ export function RecordEditor({
                 <Field
                   label={
                     data.direction === "payable"
-                      ? "Supplier email"
-                      : "Client email"
+                      ? t("Supplier email")
+                      : t("Client email")
                   }
                 >
                   <Input
@@ -393,19 +402,19 @@ export function RecordEditor({
                     required
                     value={String(data.clientEmail || "")}
                     onChange={(e) => put("clientEmail", e.target.value)}
-                    placeholder="accounts@acme.com"
+                    placeholder={t("accounts@acme.com")}
                   />
                 </Field>
               </div>
               <div className="form-grid three">
-                <Field label="Invoice number">
+                <Field label={t("Invoice number")}>
                   <Input
                     required
                     value={String(data.number)}
                     onChange={(e) => put("number", e.target.value)}
                   />
                 </Field>
-                <Field label="Issue date">
+                <Field label={t("Issue date")}>
                   <Input
                     type="date"
                     required
@@ -413,7 +422,7 @@ export function RecordEditor({
                     onChange={(e) => put("issuedDate", e.target.value)}
                   />
                 </Field>
-                <Field label="Due date">
+                <Field label={t("Due date")}>
                   <Input
                     type="date"
                     required
@@ -425,25 +434,29 @@ export function RecordEditor({
               </div>
               <div className="line-items">
                 <div className="line-labels">
-                  <span>Description</span>
-                  <span>Qty</span>
-                  <span>Unit price</span>
+                  <span>{t("Description")}</span>
+                  <span>{t("Qty")}</span>
+                  <span>{t("Unit price")}</span>
                   <span />
                 </div>
                 {lines.map((line, i) => (
                   <div className="line-item" key={i}>
                     <Input
                       required
-                      aria-label={`Line ${i + 1} description`}
+                      aria-label={t("Line {value0} description", {
+                        value0: i + 1,
+                      })}
                       value={line.description}
-                      placeholder="Service or product"
+                      placeholder={t("Service or product")}
                       onChange={(e) =>
                         changeLine(i, "description", e.target.value)
                       }
                     />
                     <Input
                       required
-                      aria-label={`Line ${i + 1} quantity`}
+                      aria-label={t("Line {value0} quantity", {
+                        value0: i + 1,
+                      })}
                       type="number"
                       min="0.01"
                       step="0.01"
@@ -454,7 +467,9 @@ export function RecordEditor({
                     />
                     <Input
                       required
-                      aria-label={`Line ${i + 1} unit price`}
+                      aria-label={t("Line {value0} unit price", {
+                        value0: i + 1,
+                      })}
                       type="number"
                       min="0"
                       step="0.01"
@@ -471,7 +486,7 @@ export function RecordEditor({
                       type="button"
                       variant="ghost"
                       size="icon"
-                      aria-label={`Remove line ${i + 1}`}
+                      aria-label={t("Remove line {value0}", { value0: i + 1 })}
                       disabled={lines.length === 1}
                       onClick={() =>
                         setLines((current) => current.filter((_, n) => i !== n))
@@ -493,11 +508,11 @@ export function RecordEditor({
                   }
                 >
                   <Plus size={15} />
-                  Add line item
+                  {t("Add line item")}
                 </Button>
               </div>
               <div className="invoice-editor-total">
-                <Field label="VAT rate (%)">
+                <Field label={t("VAT rate (%)")}>
                   <Input
                     type="number"
                     min="0"
@@ -509,23 +524,23 @@ export function RecordEditor({
                 </Field>
                 <div>
                   <p>
-                    <span>Subtotal</span>
+                    <span>{t("Subtotal")}</span>
                     {money(subtotal, workspace.company?.currency)}
                   </p>
                   <p>
-                    <span>VAT</span>
+                    <span>{t("VAT")}</span>
                     {money(tax, workspace.company?.currency)}
                   </p>
                   <strong>
-                    <span>Total</span>
+                    <span>{t("Total")}</span>
                     {money(invoiceTotal, workspace.company?.currency)}
                   </strong>
                 </div>
               </div>
               {data.direction === "payable" && (
-                <Field label="Expense category">
+                <Field label={t("Expense category")}>
                   <Select
-                    label="Bill expense category"
+                    label={t("Bill expense category")}
                     value={category}
                     onValueChange={setCategory}
                     options={TRANSACTION_CATEGORIES.filter(
@@ -534,28 +549,28 @@ export function RecordEditor({
                   />
                 </Field>
               )}
-              <Field label="Payment details">
+              <Field label={t("Payment details")}>
                 <Input
                   value={String(data.paymentDetails || "")}
                   onChange={(e) => put("paymentDetails", e.target.value)}
-                  placeholder="IBAN, payment reference, or instructions"
+                  placeholder={t("IBAN, payment reference, or instructions")}
                 />
               </Field>
               <NotesField
-                label="Notes for your client"
+                label={t("Notes for your client")}
                 rows={2}
                 value={String(data.notes || "")}
                 onValueChange={(value) => put("notes", value)}
-                placeholder="Thank you for your trust."
+                placeholder={t("Thank you for your trust.")}
               />
-              <Field label="Status">
+              <Field label={t("Status")}>
                 <Select
-                  label="Invoice status"
+                  label={t("Invoice status")}
                   value={status}
                   onValueChange={setStatus}
                   options={[
-                    { value: "draft", label: "Draft" },
-                    { value: "sent", label: "Sent · awaiting payment" },
+                    { value: "draft", label: t("Draft") },
+                    { value: "sent", label: t("Sent · awaiting payment") },
                   ]}
                 />
               </Field>
@@ -564,7 +579,7 @@ export function RecordEditor({
           {kind === "event" && (
             <>
               <div className="form-grid">
-                <Field label="Due date">
+                <Field label={t("Due date")}>
                   <Input
                     type="date"
                     required
@@ -572,7 +587,7 @@ export function RecordEditor({
                     onChange={(e) => setDate(e.target.value)}
                   />
                 </Field>
-                <Field label="Time">
+                <Field label={t("Time")}>
                   <Input
                     type="time"
                     value={String(data.time)}
@@ -581,9 +596,9 @@ export function RecordEditor({
                 </Field>
               </div>
               <div className="form-grid">
-                <Field label="Category">
+                <Field label={t("Category")}>
                   <Select
-                    label="Reminder category"
+                    label={t("Reminder category")}
                     value={category}
                     onValueChange={setCategory}
                     options={[
@@ -597,35 +612,35 @@ export function RecordEditor({
                     ]}
                   />
                 </Field>
-                <Field label="Repeat">
+                <Field label={t("Repeat")}>
                   <Select
-                    label="Repeat reminder"
+                    label={t("Repeat reminder")}
                     value={String(data.recurrence)}
                     onValueChange={(v) => put("recurrence", v)}
                     options={[
-                      { value: "none", label: "Does not repeat" },
-                      { value: "monthly", label: "Every month" },
-                      { value: "yearly", label: "Every year" },
+                      { value: "none", label: t("Does not repeat") },
+                      { value: "monthly", label: t("Every month") },
+                      { value: "yearly", label: t("Every year") },
                     ]}
                   />
                 </Field>
               </div>
-              <Field label="Details">
+              <Field label={t("Details")}>
                 <Textarea
                   rows={4}
-                  placeholder="What needs to be prepared?"
+                  placeholder={t("What needs to be prepared?")}
                   value={String(data.description || "")}
                   onChange={(e) => put("description", e.target.value)}
                 />
               </Field>
-              <Field label="Status">
+              <Field label={t("Status")}>
                 <Select
-                  label="Reminder status"
+                  label={t("Reminder status")}
                   value={status}
                   onValueChange={setStatus}
                   options={[
-                    { value: "pending", label: "To do" },
-                    { value: "done", label: "Done" },
+                    { value: "pending", label: t("To do") },
+                    { value: "done", label: t("Done") },
                   ]}
                 />
               </Field>
@@ -635,14 +650,14 @@ export function RecordEditor({
             <>
               <Textarea
                 className="note-editor"
-                aria-label="Note content"
+                aria-label={t("Note content")}
                 rows={12}
                 value={String(data.content || "")}
                 onChange={(e) => put("content", e.target.value)}
-                placeholder="Start writing. Everything has a place here…"
+                placeholder={t("Start writing. Everything has a place here…")}
               />
               <div className="form-grid">
-                <Field label="Collection">
+                <Field label={t("Collection")}>
                   <Input
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
@@ -662,7 +677,7 @@ export function RecordEditor({
                     checked={Boolean(data.pinned)}
                     onChange={(e) => put("pinned", e.target.checked)}
                   />
-                  Pin this note
+                  {t("Pin this note")}
                 </label>
               </div>
             </>
@@ -670,16 +685,16 @@ export function RecordEditor({
           {kind === "contact" && (
             <>
               <div className="form-grid">
-                <Field label="Contact person">
+                <Field label={t("Contact person")}>
                   <Input
                     value={String(data.person || "")}
                     onChange={(e) => put("person", e.target.value)}
-                    placeholder="Alex Morgan"
+                    placeholder={t("Alex Morgan")}
                   />
                 </Field>
-                <Field label="Relationship">
+                <Field label={t("Relationship")}>
                   <Select
-                    label="Relationship"
+                    label={t("Relationship")}
                     value={category}
                     onValueChange={setCategory}
                     options={[
@@ -692,15 +707,15 @@ export function RecordEditor({
                   />
                 </Field>
               </div>
-              <Field label="Email">
+              <Field label={t("Email")}>
                 <Input
                   type="email"
                   value={String(data.email || "")}
                   onChange={(e) => put("email", e.target.value)}
-                  placeholder="hello@company.com"
+                  placeholder={t("hello@company.com")}
                 />
               </Field>
-              <Field label="Phone">
+              <Field label={t("Phone")}>
                 <Input
                   type="tel"
                   value={String(data.phone || "")}
@@ -708,14 +723,14 @@ export function RecordEditor({
                   placeholder="+32 470 12 34 56"
                 />
               </Field>
-              <Field label="Address">
+              <Field label={t("Address")}>
                 <Textarea
                   rows={3}
                   value={String(data.address || "")}
                   onChange={(e) => put("address", e.target.value)}
                 />
               </Field>
-              <Field label="VAT or tax number">
+              <Field label={t("VAT or tax number")}>
                 <Input
                   maxLength={80}
                   value={String(data.taxId || "")}
@@ -723,17 +738,17 @@ export function RecordEditor({
                 />
               </Field>
               <div className="form-grid">
-                <Field label="Default transaction category">
+                <Field label={t("Default transaction category")}>
                   <Select
-                    label="Default transaction category"
+                    label={t("Default transaction category")}
                     value={String(data.transactionCategory || "Other")}
                     onValueChange={(value) => put("transactionCategory", value)}
                     options={[...TRANSACTION_CATEGORIES]}
                   />
                 </Field>
-                <Field label="Default payment method">
+                <Field label={t("Default payment method")}>
                   <Select
-                    label="Default payment method"
+                    label={t("Default payment method")}
                     value={String(data.method || "Bank transfer")}
                     onValueChange={(value) => put("method", value)}
                     options={[...PAYMENT_METHODS]}
@@ -741,7 +756,7 @@ export function RecordEditor({
                 </Field>
               </div>
               <NotesField
-                label="Notes"
+                label={t("Notes")}
                 rows={3}
                 value={String(data.notes || "")}
                 onValueChange={(value) => put("notes", value)}
@@ -749,9 +764,9 @@ export function RecordEditor({
             </>
           )}
           {kind === "document" && (
-            <Field label="Folder">
+            <Field label={t("Folder")}>
               <Select
-                label="Document folder"
+                label={t("Document folder")}
                 value={category}
                 onValueChange={setCategory}
                 options={[
@@ -766,13 +781,13 @@ export function RecordEditor({
           )}
           {error && (
             <p className="form-error" role="alert">
-              {error}
+              {errorMessage(error)}
             </p>
           )}
         </fieldset>
         <div className="dialog-footer">
           <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button
             disabled={busy || !canEdit || Boolean(entry?.data.invoiceId)}
@@ -780,12 +795,12 @@ export function RecordEditor({
           >
             {busy && <Loader2 size={15} className="spin" />}
             {entry
-              ? "Save changes"
+              ? t("Save changes")
               : kind === "invoice"
                 ? status === "draft"
-                  ? "Create draft"
-                  : "Create invoice"
-                : `Add ${titles[kind]}`}
+                  ? t("Create draft")
+                  : t("Create invoice")
+                : t(`Add ${titles[kind]}`)}
           </Button>
         </div>
       </form>
@@ -806,6 +821,7 @@ function NotesField({
   onValueChange: (value: string) => void;
   placeholder?: string;
 }) {
+  useI18n();
   return (
     <Field label={label}>
       <Textarea

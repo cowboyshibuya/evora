@@ -1,3 +1,4 @@
+import { t, useI18n } from "@/lib/i18n/react";
 import { SummaryStrip } from "./summary-strip";
 import { SearchInput } from "./ui/search-input";
 import { DataTable, TableToolbar, TableFooter } from "./ui/data-table";
@@ -21,6 +22,7 @@ import { PeriodPicker, usePeriod } from "./period-picker";
 import { ImportDialog } from "./import-dialog";
 
 export function Transactions() {
+  useI18n();
   const {
       workspace,
       createEntry,
@@ -47,7 +49,7 @@ export function Transactions() {
         (!period.to || e.date <= period.to) &&
         (tab === "all" || (tab === "income" ? e.amount > 0 : e.amount < 0)) &&
         (category === "all" || e.category === category) &&
-        `${e.title} ${e.category} ${e.data.counterparty || ""}`
+        `${e.title} ${e.category} ${t(e.category)} ${e.data.counterparty || ""}`
           .toLowerCase()
           .includes(query.toLowerCase()),
     )
@@ -58,7 +60,7 @@ export function Transactions() {
   return (
     <>
       <PageHeader
-        title="Every movement, accounted for."
+        title={t("Every movement, accounted for.")}
         actions={
           <>
             <Button
@@ -67,21 +69,21 @@ export function Transactions() {
               onClick={() => setImporting(true)}
             >
               <Upload size={15} />
-              Import CSV
+              {t("Import CSV")}
             </Button>
             <Button
               variant="outline"
               onClick={() => exportData("transaction", period.from, period.to)}
             >
               <Download size={15} />
-              Export
+              {t("Export")}
             </Button>
             <Button
               disabled={!canEdit}
               onClick={() => createEntry("transaction")}
             >
               <Plus size={16} />
-              Add transaction
+              {t("Add transaction")}
             </Button>
           </>
         }
@@ -90,46 +92,50 @@ export function Transactions() {
         currency={workspace.company?.currency}
         items={[
           {
-            label: "Money in",
+            label: t("Money in"),
             amount: summary.income,
             icon: ArrowDownLeft,
             tone: "income",
           },
-          { label: "Money out", amount: summary.expenses, icon: ArrowUpRight },
-          { label: "Net cash flow", amount: summary.net, icon: Wallet },
+          {
+            label: t("Money out"),
+            amount: summary.expenses,
+            icon: ArrowUpRight,
+          },
+          { label: t("Net cash flow"), amount: summary.net, icon: Wallet },
         ]}
       />
       <section className="panel full-table-panel">
         <div className="table-top">
           <Tabs
-            label="Transaction direction"
+            label={t("Transaction direction")}
             value={tab}
             onValueChange={setTab}
             items={[
               {
                 value: "all",
-                label: "All transactions",
+                label: t("All transactions"),
                 count: transactions.length,
               },
-              { value: "income", label: "Income" },
-              { value: "expense", label: "Expenses" },
+              { value: "income", label: t("Income") },
+              { value: "expense", label: t("Expenses") },
             ]}
           />
         </div>
         <TableToolbar>
           <SearchInput
-            label="Search transactions"
+            label={t("Search transactions")}
             value={query}
             onValueChange={setQuery}
-            placeholder="Search transactions…"
+            placeholder={t("Search transactions…")}
           />
           <div className="filter-controls">
             <Select
               value={category}
               onValueChange={setCategory}
-              label="Filter by category"
+              label={t("Filter by category")}
               options={[
-                { value: "all", label: "All categories" },
+                { value: "all", label: t("All categories") },
                 ...categories,
               ]}
             />
@@ -139,13 +145,13 @@ export function Transactions() {
         <DataTable
           id="filter-results"
           role="tabpanel"
-          aria-label="Transactions"
+          aria-label={t("Transactions")}
           rows={visible}
           rowKey={(entry) => entry.id}
           columns={[
             {
               id: "description",
-              header: "Description",
+              header: t("Description"),
               cell: (entry) => (
                 <button
                   className="client-cell"
@@ -155,7 +161,9 @@ export function Transactions() {
                   <span>
                     <strong>{entry.title}</strong>
                     <small>
-                      {String(entry.data.counterparty || "Manual transaction")}
+                      {String(
+                        entry.data.counterparty || t("Manual transaction"),
+                      )}
                     </small>
                   </span>
                 </button>
@@ -163,25 +171,25 @@ export function Transactions() {
             },
             {
               id: "category",
-              header: "Category",
+              header: t("Category"),
               cell: (entry) => (
-                <span className="category-badge">{entry.category}</span>
+                <span className="category-badge">{t(entry.category)}</span>
               ),
             },
             {
               id: "date",
-              header: "Date",
+              header: t("Date"),
               cell: (entry) => shortDate(entry.date),
             },
             {
               id: "method",
-              header: "Method",
-              cell: (entry) => String(entry.data.method || "—"),
+              header: t("Method"),
+              cell: (entry) => t(String(entry.data.method || "—")),
               cellClassName: "muted",
             },
             {
               id: "amount",
-              header: "Amount",
+              header: t("Amount"),
               cell: (entry) => (
                 <>
                   {entry.amount > 0 ? "+" : "−"}
@@ -208,8 +216,12 @@ export function Transactions() {
         />
         {!filtered.length && (
           <Empty
-            title={query ? `No transactions for “${query}”` : "A clean start"}
-            description="Add a transaction or choose a different period."
+            title={
+              query
+                ? t("No transactions for “{value0}”", { value0: query })
+                : t("A clean start")
+            }
+            description={t("Add a transaction or choose a different period.")}
             action={
               <Button
                 variant="outline"
@@ -217,10 +229,10 @@ export function Transactions() {
                   setQuery("");
                   setTab("all");
                   setCategory("all");
-                  setPeriod({ label: "All time", from: "", to: "" });
+                  setPeriod({ label: t("All time"), from: "", to: "" });
                 }}
               >
-                Clear filters
+                {t("Clear filters")}
               </Button>
             }
           />
@@ -234,7 +246,7 @@ export function Transactions() {
                 disabled={currentPage === 1}
                 onClick={() => setPage(currentPage - 1)}
               >
-                Previous
+                {t("Previous")}
               </Button>
               <span>
                 {currentPage} / {pages}
@@ -245,20 +257,24 @@ export function Transactions() {
                 disabled={currentPage === pages}
                 onClick={() => setPage(currentPage + 1)}
               >
-                Next
+                {t("Next")}
               </Button>
             </div>
           }
         >
-          {filtered.length
-            ? `${(currentPage - 1) * 12 + 1}–${Math.min(currentPage * 12, filtered.length)}`
-            : "0"}{" "}
-          of {filtered.length} transactions
+          {t("{range} of {count} transactions", {
+            range: filtered.length
+              ? `${(currentPage - 1) * 12 + 1}–${Math.min(currentPage * 12, filtered.length)}`
+              : "0",
+            count: filtered.length,
+          })}
         </TableFooter>
       </section>
       <p className="page-note">
-        Amounts are recorded in {workspace.company?.currency}. Invoice payments
-        are added to your income automatically.
+        {t(
+          "Amounts are recorded in {currency}. Invoice payments are added to your income automatically.",
+          { currency: workspace.company?.currency },
+        )}
       </p>
       {importing && <ImportDialog onClose={() => setImporting(false)} />}
     </>

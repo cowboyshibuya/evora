@@ -19,3 +19,5 @@ Follow the reuse rule in [AGENTS.md](../../AGENTS.md). Search here before creati
 Use semantic CSS tokens and these components' existing classes instead of copying styles to a page. Add a typed variant when an actual caller needs another presentation; avoid speculative variants and unrelated configuration flags.
 
 Business rules belong in `src/lib`, not UI modules. Invoice line rounding, totals and due status live in `invoices.ts`; company access rules live in `permissions.ts`; currency and financial-year choices live in `company-options.ts`. The API validates inputs and enforces the shared permission rules independently of the UI.
+
+Company profile suggestions live in `company-profile-field.tsx`; Contacts owns saved profiles. Localization lives in `src/lib/i18n`: subscribe with `useI18n()` and translate complete messages at display time. Select values, statuses, periods, permissions and user content remain canonical. Follow [DESIGN.md](../../DESIGN.md) and the [localization contract](../../docs/localization.md) before extending these patterns.

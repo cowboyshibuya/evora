@@ -35,6 +35,8 @@ Pending SQL migrations are applied automatically during local development. In pr
 
 ## Features
 
+- English and French, system language by default, with a saved language choice in Settings
+- System/light/dark themes, remembered sidebar collapse, and reusable company profiles for transactions and invoices
 - Google and GitHub sign-in/sign-up through Better Auth, sign-out, session listing and revocation
 - Multiple companies, a company switcher, onboarding and company settings with private company-logo uploads
 - Owner, admin, member and viewer access; expiring email-bound invitation links
@@ -167,12 +169,12 @@ No resources are created or published by `bun run build`, `bun run build:ci`, or
 ## Checks
 
 ```sh
-bun run typecheck
-bun run test:unit
-bun run build
+bun run check
 bunx playwright install chromium
-bun run test
+bun run validate
 ```
+
+The [verification harness](docs/harness.md) documents these gates and their limits. The [design system](DESIGN.md), [localization contract](docs/localization.md), [permission boundaries](docs/permissions.md), [testing contract](docs/testing.md) and [specialist playbooks](.agents/README.md) share one repository-owned set of standards. Static guards check shared UI usage, translation coverage/interpolation, domain value stability and test discovery; detector fixtures include both allowed and forbidden cases.
 
 Shared-domain tests cover fractional invoice-line rounding, zero-rate VAT, recorded invoice totals, due status, and the role permission matrix. The browser suite exercises persistence, switching companies, uploads and downloads, onboarding, VAT and invoice payment accounting, duplicate payment protection, PDF/Excel exports, cross-company access denial, viewer permissions, invitations, recurrence, OAuth callback state, provider failures, disabled credential endpoints and session revocation. It also checks core routes with axe and covers narrow-screen navigation. Logo coverage checks onboarding, replacement/removal, original-byte exports, input validation and company/role boundaries. Calendar and hotkey tests check selected dates, document uploads, typing guards and touch-sized layouts. The logo migration is tested against an existing database with company records. Browser tests use an isolated local server on port 3001 and a provider-boundary mock loaded only by `tests/vite.config.ts`; the real Better Auth session and callback handling remains in use. Production builds use `vite.config.ts` and contain no OAuth mock. A live Google/GitHub round trip still needs a manual check with real provider credentials.
 

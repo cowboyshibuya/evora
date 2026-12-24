@@ -1,3 +1,4 @@
+import { LanguageProvider, t, useI18n } from "@/lib/i18n/react";
 import {
   createRootRoute,
   HeadContent,
@@ -15,7 +16,7 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Evora — A little more clarity for your company" },
+      { title: t("Evora — A little more clarity for your company") },
       {
         name: "description",
         content:
@@ -29,12 +30,7 @@ export const Route = createRootRoute({
     ],
   }),
   component: Root,
-  notFoundComponent: () => (
-    <div className="app-loading">
-      <h1>This page has moved</h1>
-      <a href="/">Go to your overview</a>
-    </div>
-  ),
+  notFoundComponent: NotFound,
 });
 function Root() {
   const [client] = useState(
@@ -52,18 +48,21 @@ function Root() {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
-        <ThemeProvider>
-          <QueryClientProvider client={client}>
-            <Outlet />
-            <ThemedToaster />
-          </QueryClientProvider>
-        </ThemeProvider>
+        <LanguageProvider>
+          <ThemeProvider>
+            <QueryClientProvider client={client}>
+              <Outlet />
+              <ThemedToaster />
+            </QueryClientProvider>
+          </ThemeProvider>
+        </LanguageProvider>
         <Scripts />
       </body>
     </html>
   );
 }
 function ThemedToaster() {
+  useI18n();
   const { resolved } = useTheme();
   return (
     <Toaster
@@ -73,5 +72,15 @@ function ThemedToaster() {
       closeButton
       toastOptions={{ className: "evora-toast" }}
     />
+  );
+}
+
+function NotFound() {
+  useI18n();
+  return (
+    <div className="app-loading">
+      <h1>{t("This page has moved")}</h1>
+      <a href="/">{t("Go to your overview")}</a>
+    </div>
   );
 }

@@ -1,3 +1,5 @@
+import { errorMessage } from "@/lib/i18n";
+import { t, useI18n } from "@/lib/i18n/react";
 import { useEffect, useRef, useState } from "react";
 import { Building2, Upload } from "lucide-react";
 import {
@@ -16,6 +18,7 @@ export function CompanyAvatar({
   company?: Pick<Company, "id" | "name" | "logoKey"> | null;
   className?: string;
 }) {
+  useI18n();
   const src = company && companyLogoUrl(company);
   return (
     <span className={cn("company-avatar", className)} aria-hidden="true">
@@ -37,6 +40,7 @@ export function CompanyLogoUpload({
   onChange: (file: File | null) => void;
   disabled?: boolean;
 }) {
+  useI18n();
   const input = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string>();
   const [error, setError] = useState("");
@@ -54,7 +58,10 @@ export function CompanyLogoUpload({
     <div className="company-logo-upload">
       <span className="company-logo-preview">
         {src ? (
-          <img src={src} alt={`${name || "Company"} logo`} />
+          <img
+            src={src}
+            alt={t("{value0} logo", { value0: name || "Company" })}
+          />
         ) : (
           <Building2 size={27} aria-hidden="true" />
         )}
@@ -69,7 +76,7 @@ export function CompanyLogoUpload({
             onClick={() => input.current?.click()}
           >
             <Upload size={14} />
-            {src ? "Change logo" : "Upload logo"}
+            {src ? t("Change logo") : t("Upload logo")}
           </Button>
           {(src || file) && (
             <Button
@@ -82,14 +89,14 @@ export function CompanyLogoUpload({
                 onChange(null);
               }}
             >
-              Remove logo
+              {t("Remove logo")}
             </Button>
           )}
         </div>
-        <p className="field-hint">PNG, JPEG, or WebP · Up to 2 MB</p>
+        <p className="field-hint">{t("PNG, JPEG, or WebP · Up to 2 MB")}</p>
         {error && (
           <p className="form-error" role="alert">
-            {error}
+            {errorMessage(error)}
           </p>
         )}
       </div>
@@ -98,7 +105,7 @@ export function CompanyLogoUpload({
         type="file"
         className="sr-only"
         tabIndex={-1}
-        aria-label="Upload company logo"
+        aria-label={t("Upload company logo")}
         accept={COMPANY_LOGO_ACCEPT}
         disabled={disabled}
         onChange={(event) => {

@@ -1,3 +1,5 @@
+import { errorMessage } from "@/lib/i18n";
+import { t, useI18n } from "@/lib/i18n/react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Check, Loader2 } from "lucide-react";
@@ -14,6 +16,7 @@ import { Button } from "./ui/button";
 import { Logo } from "./common";
 
 function ProviderIcon({ provider }: { provider: AuthProvider }) {
+  useI18n();
   if (provider === "github")
     return (
       <svg
@@ -49,6 +52,7 @@ function ProviderIcon({ provider }: { provider: AuthProvider }) {
 }
 
 export function AuthPage() {
+  useI18n();
   const params = new URLSearchParams(
     typeof window !== "undefined" ? window.location.search : "",
   );
@@ -77,40 +81,41 @@ export function AuthPage() {
         disableRedirect: true,
       });
       if (result.error || !result.data?.url)
-        throw new Error("Unable to start sign-in. Please try again.");
+        throw new Error(t("Unable to start sign-in. Please try again."));
       localStorage.removeItem("evora:company");
       window.location.assign(result.data.url);
     } catch {
-      setError("Unable to start sign-in. Please try again.");
+      setError(t("Unable to start sign-in. Please try again."));
       setPending(null);
     }
   };
   return (
     <div className="auth-layout">
       <main className="auth-main">
-        <a href="/" className="auth-brand" aria-label="Evora home">
+        <a href="/" className="auth-brand" aria-label={t("Evora home")}>
           <Logo />
         </a>
         <div className="auth-form-container">
-          <span className="eyebrow">Your company, together.</span>
+          <span className="eyebrow">{t("Your company, together.")}</span>
           <h1>
             {params.get("mode") === "signup"
-              ? "A little more room for your business."
-              : "Welcome back."}
+              ? t("A little more room for your business.")
+              : t("Welcome back.")}
           </h1>
           <p className="auth-description">
-            Sign in or create your account with Google or GitHub.
+            {t("Sign in or create your account with Google or GitHub.")}
           </p>
           {invite && (
             <div className="invite-auth-note">
-              You’ve been invited to a company. Use the Google or GitHub account
-              with the email address your invitation was created for.
+              {t(
+                "You’ve been invited to a company. Use the Google or GitHub account with the email address your invitation was created for.",
+              )}
             </div>
           )}
           <div
             className="auth-providers"
             role="group"
-            aria-label="Sign-in options"
+            aria-label={t("Sign-in options")}
             aria-busy={availability.isPending || Boolean(pending)}
           >
             {AUTH_PROVIDERS.map(({ id, name }) => (
@@ -128,7 +133,7 @@ export function AuthPage() {
                 ) : (
                   <ProviderIcon provider={id} />
                 )}
-                Continue with {name}
+                {t("Continue with {provider}", { provider: name })}
               </Button>
             ))}
           </div>
@@ -139,13 +144,13 @@ export function AuthPage() {
               "Loading sign-in options…"
             ) : availability.isError ? (
               <>
-                Unable to load sign-in options.{" "}
+                {t("Unable to load sign-in options.")}{" "}
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => availability.refetch()}
                 >
-                  Try again
+                  {t("Try again")}
                 </Button>
               </>
             ) : !availability.data?.providers.length ? (
@@ -156,7 +161,7 @@ export function AuthPage() {
           </div>
           {error && (
             <p role="alert" className="form-error">
-              {error}
+              {errorMessage(error)}
             </p>
           )}
           <a
@@ -164,22 +169,23 @@ export function AuthPage() {
             onClick={() => localStorage.removeItem("evora:signed-in")}
             className="explore-demo"
           >
-            Take a look around first
+            {t("Take a look around first")}
             <ArrowRight size={14} />
           </a>
         </div>
       </main>
       <aside className="auth-aside">
         <div className="auth-aside-content">
-          <span className="eyebrow">A clear space for your company</span>
+          <span className="eyebrow">{t("A clear space for your company")}</span>
           <h2>
-            Less admin.
+            {t("Less admin.")}
             <br />
-            More possibility.
+            {t("More possibility.")}
           </h2>
           <p>
-            The finances, the plans, the little details. Finally, all in one
-            place.
+            {t(
+              "The finances, the plans, the little details. Finally, all in one place.",
+            )}
           </p>
           <div className="auth-paper-scene" aria-hidden="true">
             <div className="auth-paper back">
@@ -194,20 +200,24 @@ export function AuthPage() {
             </div>
             <div className="auth-paper front">
               <Logo />
-              <span className="paper-heading">Everything, in its place.</span>
+              <span className="paper-heading">
+                {t("Everything, in its place.")}
+              </span>
               <div className="paper-check">
                 <Check size={13} />
-                Finances in perspective
+                {t("Finances in perspective")}
               </div>
               <div className="paper-check">
                 <Check size={13} />
-                Documents close at hand
+                {t("Documents close at hand")}
               </div>
               <div className="paper-check">
                 <Check size={13} />
-                Room for what’s next
+                {t("Room for what’s next")}
               </div>
-              <span className="paper-signature">A little peace of mind.</span>
+              <span className="paper-signature">
+                {t("A little peace of mind.")}
+              </span>
             </div>
           </div>
           <div className="auth-aside-footer">
