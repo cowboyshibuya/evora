@@ -162,7 +162,6 @@ export function Deadlines() {
                 )}
               </div>
               <Button
-                size="sm"
                 variant="outline"
                 aria-label={t("Add {title}", { title: t(template.title) })}
                 onClick={() => add(template)}

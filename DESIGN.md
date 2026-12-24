@@ -20,9 +20,10 @@ Keep one implementation of behavior, accessibility, loading, empty, error and di
 - Theme follows the operating system by default. Light/dark overrides are personal browser preferences. Both modes must cover dialogs, menus, chart tooltips, authentication and form controls.
 - Space and a small change of surface express structure. Panels have no border or shadow; hairlines separate rows; shadows belong to floating layers only. Categories and statuses are plain text, not boxed badges. Do not stack decorative cards or invent per-screen colors, radii or spacing systems.
 - Lead pages with one title and their useful controls. Modal headers show the title and close action, with accessible descriptions kept visually hidden. Never reintroduce a subtitle merely to fill space.
+- The sidebar opens with the workspace switcher; the product name is not repeated in the shell. It follows the [Jutsu](https://jutsu.cowboyshibuya.dev/docs/) frame: 232px wide with 16px sides, a 32px header, 28px rows one pixel apart, and a 14px glyph in a 16px slot. Labels stay at Evora’s 13px. Hover and selection change only surface and ink. Search lives in the top bar and on ⌘ K.
 - The sidebar has one link for each section. Related pages, such as Cash, Upcoming, Repeating and Spending, sit side by side in the top bar. Add a page to `sections` in `workspace-app.tsx`; search always lists every page.
 - Show a figure once on a screen. Give each view one primary action and keep the others quiet.
-- Keep the workspace switcher concise: company identity, selection, and switching controls. The sidebar can collapse on desktop; mobile keeps the full navigation drawer and usable names.
+- Keep the workspace switcher concise: company identity, selection, and switching controls. The sidebar folds away completely on desktop, from the top bar or with ⌘ B; mobile keeps the full navigation drawer and usable names.
 
 ## Information and scope
 
@@ -36,7 +37,11 @@ Contacts are the reusable company profiles for clients, suppliers and partners. 
 - Disable duplicate submissions and preserve input on recoverable failures. Show pending, success and actionable errors where the work happens.
 - Keep destructive actions in an overflow menu or a clearly separated action area, with a consequence and confirmation.
 - Hover enhances an interaction; touch and keyboard must work independently. Verify narrow screens, long names, French text, focus order and reduced motion for affected flows.
-- Animate only to explain a state change. Name transition properties; never use `transition: all` or `transition-all`. Respect reduced motion.
+- One button shape: 32px high (40px on touch) with a 10px radius. The outlined button is the default for actions, including links in a panel heading; ink is kept for the one primary action. A trailing arrow leans the way it leads on hover.
+- Keyboard focus is a thin one-pixel ring; fields show it with their border. It grows when the system asks for more contrast.
+- A new page settles block by block in reading order (`page-arrival.tsx`). Filters, sorting and refreshed data never replay it, and the shell stays still.
+- The sign-in panel is the one place with ambient motion: the oak resolves from pixels, sways and drops leaves under the pointer (`living-tree.tsx`). Reduced motion shows the printed oak.
+- Otherwise, animate only to explain a state change. Name transition properties; never use `transition: all` or `transition-all`. Respect reduced motion.
 - Icons use Lucide and `currentColor`. Color is never the sole status cue.
 
 ## Copy and localization

@@ -204,7 +204,6 @@ export function Cash() {
               .map(({ account, count }) => (
                 <Button
                   key={account.id}
-                  size="sm"
                   variant="outline"
                   onClick={() =>
                     send<{ assigned: number }>(
@@ -230,7 +229,6 @@ export function Cash() {
           action={
             <Button
               variant="outline"
-              size="sm"
               disabled={!canEdit}
               onClick={() => setEditing({ form: "planned" })}
             >
@@ -275,8 +273,7 @@ export function Cash() {
           title={t("Director’s loan")}
           action={
             <Button
-              variant="ghost"
-              size="sm"
+              variant="outline"
               disabled={!canEdit}
               onClick={() => setEditing({ form: "loan" })}
             >

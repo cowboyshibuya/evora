@@ -102,11 +102,7 @@ export function Spending() {
               </strong>
             </div>
             {canEdit && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setForm("tax")}
-              >
+              <Button variant="outline" onClick={() => setForm("tax")}>
                 {free.tax === null ? t("Enter tax set aside") : t("Change tax")}
               </Button>
             )}
@@ -118,11 +114,7 @@ export function Spending() {
           title={t("Spending rules")}
           action={
             canEdit && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setForm("rules")}
-              >
+              <Button variant="outline" onClick={() => setForm("rules")}>
                 {t("Edit rules")}
               </Button>
             )

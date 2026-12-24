@@ -12,7 +12,7 @@ const buttonVariants = cva("button", {
       destructive: "button-destructive",
       secondary: "button-secondary",
     },
-    size: { default: "", sm: "button-sm", icon: "button-icon" },
+    size: { default: "", icon: "button-icon" },
   },
   defaultVariants: { variant: "default", size: "default" },
 });

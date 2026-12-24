@@ -735,7 +735,6 @@ export function RecordEditor({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
                   onClick={() =>
                     setLines((l) => [
                       ...l,

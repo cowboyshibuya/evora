@@ -166,7 +166,6 @@ export function ExpectedTable({
               return (
                 record && (
                   <Button
-                    size="sm"
                     variant="ghost"
                     aria-label={`${i.amount > 0 ? t("Mark as received") : t("Mark as paid")}: ${i.title}, ${shortDate(i.date)}`}
                     onClick={record}
@@ -183,7 +182,7 @@ export function ExpectedTable({
       />
       {shown.length < items.length && (
         <div className="table-footer">
-          <Button variant="ghost" size="sm" onClick={() => setAll(true)}>
+          <Button variant="ghost" onClick={() => setAll(true)}>
             {t("Show all {count}", { count: items.length })}
           </Button>
         </div>

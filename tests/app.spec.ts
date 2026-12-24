@@ -1,4 +1,5 @@
 import { test, expect, type BrowserContext } from "@playwright/test";
+import { pageSettled } from "./page-helpers";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
 import JSZip from "jszip";
@@ -338,6 +339,7 @@ test("desktop and mobile layouts, keyboard search, and accessible controls", asy
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).not.toBeVisible();
+  await pageSettled(page);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
     .analyze();
@@ -363,6 +365,7 @@ test("desktop and mobile layouts, keyboard search, and accessible controls", asy
   ]) {
     await page.goto(route);
     await expect(page.locator("main h1")).toBeVisible();
+    await pageSettled(page);
     const errors = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
       .analyze();
@@ -417,8 +420,9 @@ test("desktop and mobile layouts, keyboard search, and accessible controls", asy
   }
   await page.goto("/auth");
   await expect(
-    page.getByRole("heading", { name: "Welcome back.", exact: true }),
+    page.getByRole("heading", { name: "Welcome to Evora", exact: true }),
   ).toBeVisible();
+  await pageSettled(page);
   const authResults = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
     .analyze();

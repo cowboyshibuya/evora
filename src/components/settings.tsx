@@ -311,7 +311,7 @@ function AccountSettings() {
               )}
             </p>
             <Button asChild>
-              <a href="/auth?mode=signup">{t("Create your account")}</a>
+              <a href="/auth">{t("Create your account")}</a>
             </Button>
           </div>
         </section>
@@ -340,7 +340,6 @@ function AccountSettings() {
                     <span className="category-badge">{t("This device")}</span>
                   ) : (
                     <Button
-                      size="sm"
                       variant="outline"
                       onClick={async () => {
                         await authClient.revokeSession({ token: s.token });
@@ -377,7 +376,6 @@ function TeamSettings() {
           title={t("A good team makes all the difference.")}
           action={
             <Button
-              size="sm"
               variant="outline"
               disabled={!canAdmin || workspace.user.isAnonymous}
               onClick={() => {
@@ -436,7 +434,6 @@ function TeamSettings() {
                 m.email !== workspace.user.email && (
                   <Button
                     variant="ghost"
-                    size="sm"
                     onClick={async () => {
                       if (
                         !window.confirm(

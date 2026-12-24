@@ -121,7 +121,6 @@ export function Calendar() {
             </div>
             <Button
               variant="outline"
-              size="sm"
               onClick={() => {
                 setMonth(startOfMonth(new Date()));
                 setSelected(today());
@@ -248,11 +247,7 @@ export function Calendar() {
             }
             action={
               selected && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSelected("")}
-                >
+                <Button variant="ghost" onClick={() => setSelected("")}>
                   {t("View month")}
                 </Button>
               )

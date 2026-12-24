@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext } from "@playwright/test";
+import { pageSettled } from "./page-helpers";
 import { signIn } from "./auth-helpers";
 import { company, iso } from "./company-helpers";
 import { TEST_URL } from "./test-server";
@@ -297,6 +298,7 @@ test("closing screens are accessible and fit a phone", async ({ page }) => {
         path: `test-results/shots/${path || "overview"}-${width}.png`,
         fullPage: true,
       });
+      await pageSettled(page);
       const { violations } = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
         .analyze();

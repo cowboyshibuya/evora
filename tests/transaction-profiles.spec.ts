@@ -19,16 +19,42 @@ test("system theme, saved appearance, collapsed navigation and mobile navigation
   await page
     .getByRole("button", { name: "Collapse sidebar", exact: true })
     .click();
-  await expect(page.locator(".sidebar")).toHaveCSS("width", "68px");
+  await expect(page.locator(".sidebar")).toBeHidden();
+  await expect(page.locator(".main-shell")).toHaveCSS("margin-left", "0px");
   await page.reload();
-  await expect(page.locator(".sidebar")).toHaveCSS("width", "68px");
+  await expect(page.locator("main h1")).toBeVisible();
+  await expect(page.locator(".sidebar")).toBeHidden();
+  await page.keyboard.press("Control+b");
+  await expect(page.locator(".sidebar")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Collapse sidebar", exact: true }),
+  ).toHaveAttribute("aria-expanded", "true");
   await page.getByRole("link", { name: "Transactions", exact: true }).click();
   await expect(page).toHaveURL(/transactions/);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Open navigation" }).click();
-  await expect(page.locator(".sidebar")).toHaveCSS("width", "224px");
+  await expect(page.locator(".sidebar")).toHaveCSS("width", "232px");
+  await expect(
+    page
+      .locator(".sidebar")
+      .getByRole("button", { name: "Close navigation", exact: true }),
+  ).toBeFocused();
   await expect(
     page.getByRole("link", { name: "Transactions", exact: true }),
+  ).toBeVisible();
+  // Escape closes an open menu first, then the drawer, and focus returns.
+  await page.getByRole("button", { name: "Switch company" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toBeHidden();
+  await expect(page.locator(".sidebar")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".sidebar")).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Open navigation" }),
+  ).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Search workspace" }),
   ).toBeVisible();
 });
 

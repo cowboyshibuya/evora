@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { pageSettled } from "./page-helpers";
 import { addDays, format, startOfMonth } from "date-fns";
 import AxeBuilder from "@axe-core/playwright";
 import JSZip from "jszip";
@@ -385,6 +386,7 @@ test("calendar day quick-add carries dates, preserves event clicks and works on 
   await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
   await day.locator(".calendar-day-plus").click();
   await expect(page.getByRole("menu")).toBeVisible();
+  await pageSettled(page);
   const axe = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
     .analyze();

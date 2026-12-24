@@ -1,6 +1,7 @@
 import { TEST_URL } from "./test-server";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { pageSettled } from "./page-helpers";
 import { signIn } from "./auth-helpers";
 import { company, iso } from "./company-helpers";
 
@@ -179,6 +180,7 @@ test("revenue and spending are accessible and fit a phone", async ({
         path: `test-results/shots/${path}-${width}.png`,
         fullPage: true,
       });
+      await pageSettled(page);
       const { violations } = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
         .analyze();

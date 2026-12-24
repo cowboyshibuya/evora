@@ -27,8 +27,6 @@ import {
   Lock,
   LogOut,
   Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
   Plus,
   Repeat,
   Search,
@@ -48,6 +46,7 @@ import { WorkspaceContext } from "@/lib/workspace-context";
 import { cn, today } from "@/lib/utils";
 import type { Entry, EntryInput, Kind, Page, Workspace } from "@/lib/types";
 import { Avatar, Empty, Loading, Logo } from "./common";
+import { PageArrival } from "./page-arrival";
 import { invoiceStatus } from "@/lib/invoices";
 import { Halftone } from "./halftone";
 import { Button } from "./ui/button";
@@ -62,6 +61,7 @@ import { CompanyDialog } from "./company-dialog";
 import { CompanyAvatar } from "./company-logo";
 import { QuickAddMenu, Shortcut } from "./quick-add-menu";
 import { QUICK_ACTIONS } from "@/lib/quick-actions";
+import { useSidebar } from "@/hooks/use-sidebar";
 import { useWorkspaceHotkeys } from "@/hooks/use-workspace-hotkeys";
 import { RecordEditor } from "./record-editor";
 import { InvoiceDetail } from "./invoice-detail";
@@ -163,11 +163,11 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
   useI18n();
   const navigate = useNavigate(),
     client = useQueryClient(),
-    [companyId, setCompanyId] = useState<string>(),
-    [initialized, setInitialized] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileNav, setMobileNav] = useState(false),
-    [searchOpen, setSearchOpen] = useState(false),
+    [companyId, setCompanyId] = useState(
+      () => localStorage.getItem("evora:company") || undefined,
+    );
+  const { collapsed, toggleSidebar, mobileNav, setMobileNav } = useSidebar();
+  const [searchOpen, setSearchOpen] = useState(false),
     [search, setSearch] = useState(""),
     [help, setHelp] = useState(false),
     [companyDialog, setCompanyDialog] = useState(false);
@@ -188,15 +188,9 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
   const fileInput = useRef<HTMLInputElement>(null),
     invitationHandled = useRef(false),
     uploadDate = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    setCompanyId(localStorage.getItem("evora:company") || undefined);
-    setCollapsed(localStorage.getItem("evora:sidebar-collapsed") === "true");
-    setInitialized(true);
-  }, []);
   const query = useQuery({
     queryKey: ["workspace", companyId],
     queryFn: () => loadWorkspace(companyId),
-    enabled: initialized,
     retry: false,
   });
   const workspace = query.data;
@@ -368,7 +362,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
     localStorage.removeItem("evora:company");
     window.location.href = "/auth";
   };
-  if (!initialized || query.isPending) return <Loading />;
+  if (query.isPending) return <Loading />;
   if (query.error || !workspace)
     return (
       <div className="app-loading">
@@ -458,35 +452,51 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
           id="workspace-sidebar"
           className={cn("sidebar", mobileNav && "sidebar-open")}
           aria-label={t("Main navigation")}
+          role={mobileNav ? "dialog" : undefined}
+          aria-modal={mobileNav || undefined}
         >
-          <div className="sidebar-brand">
-            <Link to="/" aria-label={t("Evora overview")}>
-              <Logo />
-            </Link>
-            <Button
-              className="sidebar-toggle"
-              variant="ghost"
-              size="icon"
-              aria-label={
-                collapsed ? t("Expand sidebar") : t("Collapse sidebar")
+          <div className="sidebar-header">
+            <Dropdown
+              align="start"
+              className="company-dropdown"
+              trigger={
+                <button
+                  className="company-switcher"
+                  aria-label={t("Switch company")}
+                  title={workspace.company?.name || t("Switch company")}
+                >
+                  <CompanyAvatar
+                    company={workspace.company}
+                    className="company-monogram"
+                  />
+                  <span>
+                    <strong>
+                      {workspace.company?.name || t("Your company")}
+                    </strong>
+                  </span>
+                  <ChevronsUpDown size={14} />
+                </button>
               }
-              title={collapsed ? t("Expand sidebar") : t("Collapse sidebar")}
-              aria-expanded={!collapsed}
-              aria-controls="workspace-sidebar"
-              onClick={() => {
-                setCollapsed(!collapsed);
-                localStorage.setItem(
-                  "evora:sidebar-collapsed",
-                  String(!collapsed),
-                );
-              }}
             >
-              {collapsed ? (
-                <PanelLeftOpen size={18} />
-              ) : (
-                <PanelLeftClose size={18} />
-              )}
-            </Button>
+              <DropdownLabel>{t("Your companies")}</DropdownLabel>
+              {workspace.companies.map((c) => (
+                <DropdownItem key={c.id} onSelect={() => switchCompany(c.id)}>
+                  <CompanyAvatar
+                    company={c}
+                    className="company-mini-monogram"
+                  />
+                  {c.name}
+                  {c.id === workspace.company?.id && (
+                    <Check size={15} className="ml-auto" />
+                  )}
+                </DropdownItem>
+              ))}
+              <DropdownSeparator />
+              <DropdownItem onSelect={() => setCompanyDialog(true)}>
+                <Plus size={16} />
+                {t("Add a company")}
+              </DropdownItem>
+            </Dropdown>
             <Button
               className="mobile-close"
               variant="ghost"
@@ -497,54 +507,6 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
               <X size={18} />
             </Button>
           </div>
-          <Dropdown
-            align="start"
-            className="company-dropdown"
-            trigger={
-              <button
-                className="company-switcher"
-                aria-label={t("Switch company")}
-                title={workspace.company?.name || t("Switch company")}
-              >
-                <CompanyAvatar
-                  company={workspace.company}
-                  className="company-monogram"
-                />
-                <span>
-                  <strong>
-                    {workspace.company?.name || t("Your company")}
-                  </strong>
-                </span>
-                <ChevronsUpDown size={14} />
-              </button>
-            }
-          >
-            <DropdownLabel>{t("Your companies")}</DropdownLabel>
-            {workspace.companies.map((c) => (
-              <DropdownItem key={c.id} onSelect={() => switchCompany(c.id)}>
-                <CompanyAvatar company={c} className="company-mini-monogram" />
-                {c.name}
-                {c.id === workspace.company?.id && (
-                  <Check size={15} className="ml-auto" />
-                )}
-              </DropdownItem>
-            ))}
-            <DropdownSeparator />
-            <DropdownItem onSelect={() => setCompanyDialog(true)}>
-              <Plus size={16} />
-              {t("Add a company")}
-            </DropdownItem>
-          </Dropdown>
-          <button
-            className="sidebar-search"
-            aria-label={t("Search anything")}
-            title={t("Search anything")}
-            onClick={() => setSearchOpen(true)}
-          >
-            <Search size={15} />
-            <span>{t("Search anything…")}</span>
-            <kbd>⌘ K</kbd>
-          </button>
           <nav className="sidebar-navigation">
             {sections.map((pages) => {
               const item = pages[0],
@@ -561,7 +523,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                     page === item.page ? "page" : active ? "true" : undefined
                   }
                 >
-                  <item.icon size={18} />
+                  <item.icon size={14} />
                   <span>{t(item.label)}</span>
                   {item.page === "invoices" && overdueCount > 0 && (
                     <span className="nav-count">{overdueCount}</span>
@@ -574,7 +536,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
             {workspace.user.isAnonymous && (
               <div className="demo-callout">
                 <strong>{t("A little less admin.")}</strong>
-                <a href="/auth?mode=signup">
+                <a href="/auth">
                   {t("Make it your workspace")}
                   <ArrowUpRight size={13} />
                 </a>
@@ -587,7 +549,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
               title={t("Settings")}
               className={cn("nav-item", page === "settings" && "active")}
             >
-              <Settings2 size={17} />
+              <Settings2 size={14} />
               <span>{t("Settings")}</span>
             </Link>
             <button
@@ -596,7 +558,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
               title={t("Help & shortcuts")}
               onClick={() => setHelp(true)}
             >
-              <CircleHelp size={17} />
+              <CircleHelp size={14} />
               <span>{t("Help & shortcuts")}</span>
               <span className="help-key">?</span>
             </button>
@@ -630,7 +592,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                 {workspace.user.isAnonymous && (
                   <DropdownItem
                     onSelect={() => {
-                      window.location.href = "/auth?mode=signup";
+                      window.location.href = "/auth";
                     }}
                   >
                     <Plus size={15} />
@@ -656,7 +618,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
             </div>
           </div>
         </aside>
-        <div className="main-shell">
+        <div className="main-shell" inert={mobileNav}>
           <header className="topbar">
             <div className="breadcrumb">
               <Button
@@ -667,6 +629,39 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                 onClick={() => setMobileNav(true)}
               >
                 <Menu size={19} />
+              </Button>
+              <Button
+                className="sidebar-toggle"
+                variant="ghost"
+                size="icon"
+                aria-label={
+                  collapsed ? t("Expand sidebar") : t("Collapse sidebar")
+                }
+                title={`${collapsed ? t("Expand sidebar") : t("Collapse sidebar")} · ⌘ B`}
+                aria-keyshortcuts="Meta+B Control+B"
+                aria-expanded={!collapsed}
+                aria-controls="workspace-sidebar"
+                onClick={toggleSidebar}
+              >
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <rect
+                    x="2.25"
+                    y="3.25"
+                    width="15.5"
+                    height="13.5"
+                    rx="4"
+                    stroke="currentColor"
+                  />
+                  <rect
+                    className="sidebar-rail"
+                    x="5"
+                    y="6"
+                    width="3"
+                    height="8"
+                    rx="1.5"
+                    fill="currentColor"
+                  />
+                </svg>
               </Button>
               <Link to="/" className="breadcrumb-company">
                 {workspace.company?.name || t("Evora")}
@@ -759,7 +754,9 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
           </header>
           <main id="main-content" className="main-content">
             {workspace.company ? (
-              <View />
+              <PageArrival path={page} scope={workspace.company.id}>
+                <View />
+              </PageArrival>
             ) : (
               <div className="app-loading">
                 <Halftone className="loading-tree" />

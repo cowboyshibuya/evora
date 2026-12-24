@@ -96,7 +96,6 @@ export function ClassifyPanel() {
             {SCOPE_OPTIONS.filter((o) => o.value !== "unclear").map((o) => (
               <Button
                 key={o.value}
-                size="sm"
                 variant="outline"
                 disabled={busy === group.key}
                 aria-label={`${group.supplier}: ${t(o.label)}`}
@@ -109,11 +108,7 @@ export function ClassifyPanel() {
         </div>
       ))}
       {groups.length > shown && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setShown(shown + PAGE * 3)}
-        >
+        <Button variant="ghost" onClick={() => setShown(shown + PAGE * 3)}>
           {t("Show {count} more suppliers", { count: groups.length - shown })}
         </Button>
       )}

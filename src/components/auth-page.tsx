@@ -14,7 +14,8 @@ import {
 } from "@/lib/auth-providers";
 import { Button } from "./ui/button";
 import { Logo } from "./common";
-import { Halftone } from "./halftone";
+import { LivingTree } from "./living-tree";
+import { PixelText } from "./pixel-text";
 
 function ProviderIcon({ provider }: { provider: AuthProvider }) {
   useI18n();
@@ -97,11 +98,7 @@ export function AuthPage() {
           <Logo />
         </a>
         <div className="auth-form-container">
-          <h1>
-            {params.get("mode") === "signup"
-              ? t("A little more room for your business.")
-              : t("Welcome back.")}
-          </h1>
+          <h1>{t("Welcome to Evora")}</h1>
           <p className="auth-description">
             {t("Sign in or create your account with Google or GitHub.")}
           </p>
@@ -139,24 +136,19 @@ export function AuthPage() {
           </div>
           <div role="status" className="auth-status">
             {pending ? (
-              "Opening your sign-in provider…"
+              t("Opening your sign-in provider…")
             ) : availability.isPending ? (
-              "Loading sign-in options…"
+              t("Loading sign-in options…")
             ) : availability.isError ? (
               <>
                 {t("Unable to load sign-in options.")}{" "}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => availability.refetch()}
-                >
+                <Button variant="ghost" onClick={() => availability.refetch()}>
                   {t("Try again")}
                 </Button>
               </>
-            ) : !availability.data?.providers.length ? (
-              "Sign-in isn’t available yet. You can explore the demo below."
             ) : (
-              "Your first sign-in creates your Evora account."
+              !availability.data?.providers.length &&
+              t("Sign-in isn’t available yet. You can explore the demo below.")
             )}
           </div>
           {error && (
@@ -164,23 +156,20 @@ export function AuthPage() {
               {errorMessage(error)}
             </p>
           )}
+        </div>
+        <Button asChild variant="outline" className="explore-demo">
           <a
             href="/"
             onClick={() => localStorage.removeItem("evora:signed-in")}
-            className="explore-demo"
           >
             {t("Take a look around first")}
-            <ArrowRight size={14} />
+            <ArrowRight size={15} />
           </a>
-        </div>
+        </Button>
       </main>
       <aside className="auth-aside">
-        <Halftone tone="light" />
-        <h2>
-          {t("Less admin.")}
-          <br />
-          {t("More possibility.")}
-        </h2>
+        <LivingTree />
+        <PixelText lines={[t("Less admin."), t("More possibility.")]} />
       </aside>
     </div>
   );

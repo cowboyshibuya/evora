@@ -326,7 +326,6 @@ export function Revenue() {
           {recent.length > shown && (
             <Button
               variant="ghost"
-              size="sm"
               onClick={() => setShown(shown + PAYOUTS_SHOWN)}
             >
               {t("Show more")}
@@ -429,7 +428,7 @@ function StripePanel() {
         <div className="classify-actions">
           {stripe ? (
             <>
-              <Button size="sm" disabled={!canEdit || busy} onClick={sync}>
+              <Button disabled={!canEdit || busy} onClick={sync}>
                 {busy ? (
                   <Loader2 size={14} className="spin" />
                 ) : (
@@ -439,7 +438,6 @@ function StripePanel() {
               </Button>
               {admin && (
                 <Button
-                  size="sm"
                   variant="outline"
                   disabled={busy}
                   onClick={() => {
@@ -463,11 +461,7 @@ function StripePanel() {
               )}
             </>
           ) : (
-            <Button
-              size="sm"
-              disabled={!admin}
-              onClick={() => setConnecting(true)}
-            >
+            <Button disabled={!admin} onClick={() => setConnecting(true)}>
               <CreditCard size={14} />
               {t("Connect Stripe")}
             </Button>

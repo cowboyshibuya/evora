@@ -48,7 +48,6 @@
   "A little breathing room": "Un peu de répit",
   "A little help, whenever you need it.": "Un peu d’aide, quand vous en avez besoin.",
   "A little less admin.": "Un peu moins d’administratif.",
-  "A little more room for your business.": "Plus de place pour votre activité.",
   "A little space for a new thought": "Une place pour vos idées",
   "A little space for the things worth keeping.": "Un espace pour ce qui mérite d’être conservé.",
   "A missing import: part of the statement may not be here.": "Une importation manquante : une partie du relevé n’est peut-être pas ici.",
@@ -502,7 +501,6 @@
   "Evora is licensed under AGPL-3.0. Built with TanStack Start, Cloudflare D1 & R2, Tailwind CSS, and shadcn/ui.": "Evora est sous licence AGPL-3.0. Conçu avec TanStack Start, Cloudflare D1 et R2, Tailwind CSS et shadcn/ui.",
   "Evora keeps the dates and the proof. It does not check whether the company is compliant.": "Evora garde les dates et les preuves. Il ne vérifie pas si l’entreprise est en règle.",
   "Evora only reads plans, invoices, fees and payouts. It cannot move money.": "Evora lit seulement les abonnements, factures, frais et versements. Il ne peut pas déplacer d’argent.",
-  "Evora overview": "Vue d’ensemble Evora",
   "Evora records and calculates. It does not confirm that the company is compliant and it does not replace an accountant.": "Evora enregistre et calcule. Il ne confirme pas que l’entreprise est en règle et ne remplace pas un comptable.",
   "Evora — A little more clarity for your company": "Evora — Plus de clarté pour votre entreprise",
   "Excel & CSV": "Excel et CSV",
@@ -1050,8 +1048,6 @@
   "Say whether the bank’s fee is already in the amount. Your balance depends on it.": "Indiquez si les frais bancaires sont déjà compris dans le montant. Votre solde en dépend.",
   "Search across this company’s finances, documents, notes, and plans.": "Recherchez dans les finances, documents, notes et projets de cette entreprise.",
   "Search all company records": "Rechercher dans toutes les données de l’entreprise",
-  "Search anything": "Tout rechercher",
-  "Search anything…": "Tout rechercher…",
   "Search by client or invoice number…": "Rechercher par client ou numéro de facture…",
   "Search contacts": "Rechercher des contacts",
   "Search contacts…": "Rechercher des contacts…",
@@ -1375,7 +1371,6 @@
   "Was {value} when locked": "Était de {value} au verrouillage",
   "Wed": "mer.",
   "Weekly": "Toutes les semaines",
-  "Welcome back.": "Heureux de vous retrouver.",
   "What do these customers pay a month: {value}?": "Combien ces clients paient-ils par mois : {value} ?",
   "What does {name} show?": "Qu’affiche {name} ?",
   "What is it?": "De quoi s’agit-il ?",
@@ -1614,5 +1609,9 @@
   "“{value}” has more decimals than {currency} uses.": "« {value} » a plus de décimales que n’en utilise {currency}.",
   "“{value}” is not a valid amount.": "« {value} » n’est pas un montant valide.",
   "“{value}” is not in {currency}.": "« {value} » n’est pas en {currency}.",
-  "“{value}” is too large.": "« {value} » est trop élevé."
+  "“{value}” is too large.": "« {value} » est trop élevé.",
+  "Welcome to Evora": "Bienvenue sur Evora",
+  "Opening your sign-in provider…": "Ouverture de votre service de connexion…",
+  "Loading sign-in options…": "Chargement des options de connexion…",
+  "Sign-in isn’t available yet. You can explore the demo below.": "La connexion n’est pas encore disponible. Vous pouvez découvrir la démo ci-dessous."
 }

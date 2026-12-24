@@ -70,7 +70,6 @@ export function CompanyLogoUpload({
         <div className="company-logo-actions">
           <Button
             type="button"
-            size="sm"
             variant="outline"
             disabled={disabled}
             onClick={() => input.current?.click()}
@@ -81,7 +80,6 @@ export function CompanyLogoUpload({
           {(src || file) && (
             <Button
               type="button"
-              size="sm"
               variant="ghost"
               disabled={disabled}
               onClick={() => {

@@ -100,7 +100,6 @@ export function Figure({
                 {transactions.length > shown && (
                   <Button
                     variant="ghost"
-                    size="sm"
                     onClick={() => setShown(shown + PAGE)}
                   >
                     {t("Show more")}

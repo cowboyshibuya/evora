@@ -5,12 +5,12 @@ import { cn } from "@/lib/utils";
  * Marks sit on a fixed grid and are merged into three paths, one for each tone.
  */
 type Tones = [string, string, string];
-const CELL = 10,
+export const CELL = 10,
   WIDTH = 640,
   HEIGHT = 520;
 
 /** Repeatable value from 0 to 1, so the server and browser draw the same marks. */
-const hash = (x: number, y: number) => {
+export const hash = (x: number, y: number) => {
   const value = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
   return value - Math.floor(value);
 };
@@ -28,8 +28,8 @@ const noise = (x: number, y: number) => {
   );
 };
 
-/** How dark the oak is at a point; 0 leaves the cell empty. */
-function density(x: number, y: number) {
+/** The trunk and its two branches; every other mark is a leaf. */
+export function isWood(x: number, y: number) {
   const trunk =
     y > 335 &&
     Math.abs(x - 330 - Math.sin(y / 70) * 9) < 13 + Math.max(0, y - 470) * 0.25;
@@ -38,7 +38,12 @@ function density(x: number, y: number) {
     y <= 385 &&
     (Math.abs(x - 330 - (385 - y) * 0.85) < 8 ||
       Math.abs(x - 326 + (385 - y) * 1.05) < 8);
-  if (trunk || branch) return 1;
+  return trunk || branch;
+}
+
+/** How dark the oak is at a point; 0 leaves the cell empty. */
+export function density(x: number, y: number) {
+  if (isWood(x, y)) return 1;
   // Wide, uneven crowns: center x, center y, radius x, radius y.
   const crown = Math.max(
     ...[
@@ -59,11 +64,14 @@ function density(x: number, y: number) {
   );
 }
 
+export const toneOf = (value: number) =>
+  value < 0.42 ? 0 : value < 0.72 ? 1 : 2;
+
 /** The mark changes shape with density, like the cells of a printed screen. */
-function mark(x: number, y: number, value: number) {
-  if (value < 0.42)
+export function mark(x: number, y: number, tone: number) {
+  if (tone === 0)
     return `M${x + 2} ${y}h4a2 2 0 0 1 2 2v2a4 4 0 0 1-4 4h-4v-4a4 4 0 0 1 2-4z`;
-  if (value < 0.72)
+  if (tone === 1)
     return `M${x + 0.8} ${y + 4}a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0z`;
   return `M${x + 1} ${y + 7}v-6a6 6 0 0 1 6 6z`;
 }
@@ -75,8 +83,7 @@ function draw(): Tones {
   for (let y = 0; y < HEIGHT; y += CELL)
     for (let x = 0; x < WIDTH; x += CELL) {
       const value = density(x, y);
-      if (value > 0)
-        tones[value < 0.42 ? 0 : value < 0.72 ? 1 : 2] += mark(x, y, value);
+      if (value > 0) tones[toneOf(value)] += mark(x, y, toneOf(value));
     }
   return (drawn = tones);
 }

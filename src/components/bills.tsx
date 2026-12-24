@@ -113,7 +113,6 @@ export function Bills() {
                 {canEdit && (
                   <div className="classify-actions">
                     <Button
-                      size="sm"
                       variant="outline"
                       aria-label={t("Confirm {supplier}", {
                         supplier: p.supplier,
@@ -123,7 +122,6 @@ export function Bills() {
                       {t("Confirm")}
                     </Button>
                     <Button
-                      size="sm"
                       variant="ghost"
                       aria-label={t("{supplier} does not repeat", {
                         supplier: p.supplier,
@@ -194,7 +192,6 @@ export function Bills() {
               </div>
               {canEdit && (
                 <Button
-                  size="sm"
                   variant="outline"
                   aria-label={t("Start {supplier} again", {
                     supplier: bill.supplier,

@@ -47,7 +47,7 @@ for (const { id, name } of AUTH_PROVIDERS) {
     // Start in the isolated demo to exercise anonymous-to-OAuth sign-in too.
     await page.goto("/");
     await expect(page.locator("main h1")).toBeVisible();
-    await page.goto("/auth?mode=signup");
+    await page.goto("/auth");
     await expect(
       page.getByRole("button", { name: `Continue with ${name}` }),
     ).toBeEnabled();
@@ -298,4 +298,26 @@ test("unavailable providers and failed availability requests have accessible rec
   await expect(
     page.getByRole("button", { name: "Continue with GitHub" }),
   ).toBeDisabled();
+});
+
+test("the sign-in panel settles into real text and respects reduced motion", async ({
+  page,
+}) => {
+  await page.goto("/auth");
+  await expect(
+    page.getByRole("heading", { name: "Welcome to Evora", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".living-tree")).toBeVisible();
+  const headline = page.getByRole("heading", {
+    name: "Less admin. More possibility.",
+  });
+  await expect(headline).toBeVisible();
+  await expect(headline.locator("canvas")).toHaveCount(0);
+  for (const word of await headline.locator("[data-word]").all())
+    await expect(word).toHaveCSS("opacity", "1");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".living-tree")).toHaveCount(0);
+  await expect(page.locator(".auth-aside > .halftone")).toBeVisible();
+  await page.getByRole("link", { name: "Take a look around first" }).click();
+  await expect(page.locator("main h1")).toHaveText("Overview");
 });

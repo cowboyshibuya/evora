@@ -221,11 +221,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                   )}
                 </small>
               </span>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => input.current?.click()}
-              >
+              <Button variant="outline" onClick={() => input.current?.click()}>
                 {t("Change file")}
               </Button>
             </div>
@@ -494,7 +490,6 @@ function PreviewTable({
       {!rows.length && <p className="panel-note">{t("No rows here.")}</p>}
       {matched.length > 1 && (
         <Button
-          size="sm"
           variant="outline"
           onClick={() =>
             onDecide(

@@ -100,7 +100,6 @@ export function MonthEnd() {
             </div>
             {!lock && canEdit && (
               <Button
-                size="sm"
                 variant={open ? "outline" : undefined}
                 disabled={busy}
                 onClick={async () => {
@@ -285,11 +284,7 @@ function Step({ step }: { step: CloseStep }) {
           .slice(0, shown)
           .map((e) => <ReceiptRow key={e.id} entry={e} />)}
       {step.id === "receipts" && step.entries.length > shown && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setShown(shown + SHOWN)}
-        >
+        <Button variant="ghost" onClick={() => setShown(shown + SHOWN)}>
           {t("Show more")}
         </Button>
       )}

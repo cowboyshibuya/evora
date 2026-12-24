@@ -244,14 +244,12 @@ export function Overview() {
           <PanelHeading
             title={t("Due in the next {days} days", { days: DUE_SOON_DAYS })}
             action={
-              <Link
-                className="text-link"
-                to="/$page"
-                params={{ page: "upcoming" }}
-              >
-                {t("All upcoming")}
-                <ArrowUpRight size={14} />
-              </Link>
+              <Button asChild variant="outline">
+                <Link to="/$page" params={{ page: "upcoming" }}>
+                  {t("All upcoming")}
+                  <ArrowUpRight size={15} />
+                </Link>
+              </Button>
             }
           />
           <div className="statement-body">
@@ -404,14 +402,12 @@ export function Overview() {
           <PanelHeading
             title={t("Unpaid client invoices")}
             action={
-              <Link
-                className="text-link"
-                to="/$page"
-                params={{ page: "invoices" }}
-              >
-                {t("View all")}
-                <ArrowUpRight size={14} />
-              </Link>
+              <Button asChild variant="outline">
+                <Link to="/$page" params={{ page: "invoices" }}>
+                  {t("View all")}
+                  <ArrowUpRight size={15} />
+                </Link>
+              </Button>
             }
           />
           {outstanding.length > 0 && (
@@ -483,13 +479,12 @@ export function Overview() {
             title={t("Coming up")}
             action={
               <Button
-                variant="ghost"
-                size="icon"
-                aria-label={t("Add reminder")}
+                variant="outline"
                 disabled={!canEdit}
                 onClick={() => createEntry("event")}
               >
-                <Plus size={18} />
+                <Plus size={15} />
+                {t("Add reminder")}
               </Button>
             }
           />

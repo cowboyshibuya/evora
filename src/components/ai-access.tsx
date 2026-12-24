@@ -28,7 +28,7 @@ export function AiAccess() {
         title={t("AI access")}
         action={
           admin && (
-            <Button size="sm" onClick={() => setAdding(true)}>
+            <Button onClick={() => setAdding(true)}>
               <Plus size={14} />
               {t("Create token")}
             </Button>
@@ -58,7 +58,6 @@ export function AiAccess() {
           </div>
           {admin && (
             <Button
-              size="sm"
               variant="outline"
               aria-label={t("Revoke {name}", { name: token.name })}
               onClick={() =>
