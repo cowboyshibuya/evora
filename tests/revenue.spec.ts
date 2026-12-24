@@ -223,6 +223,7 @@ test("a payout on its way is expected once, even if it was also planned", () => 
         amount: 1900,
         date: "2026-06-04",
         certainty: "expected",
+        project: "",
       },
     ],
     payouts: [
@@ -370,6 +371,9 @@ test("the monthly review lists each broken rule with its transaction", () => {
     scope: "business",
     foreignCurrency: "",
     status: "confirmed",
+    direction: "out",
+    endDate: null,
+    project: "",
   };
   const entries = [
     tx("Payout from STRIPE", "2026-06-01", 9000),

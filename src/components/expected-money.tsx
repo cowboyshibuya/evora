@@ -1,0 +1,312 @@
+import { useState } from "react";
+import { minorToInput, parseTyped } from "@/lib/money";
+import type { ForecastItem } from "@/lib/forecast";
+import type { PlannedItem, RecurringBill } from "@/lib/types";
+import { money, shortDate, today } from "@/lib/utils";
+import { useWorkspace } from "@/lib/workspace-context";
+import { useCash } from "@/hooks/use-cash";
+import { showError, useCompanyApi } from "@/hooks/use-company-api";
+import { Empty } from "./common";
+import { FormDialog } from "./form-dialog";
+import { ProjectField } from "./project-field";
+import { RepeatingForm } from "./repeating-form";
+import { Button } from "./ui/button";
+import { DataTable } from "./ui/data-table";
+import { Field, Input } from "./ui/input";
+import { Select } from "./ui/select";
+
+const CERTAINTY = {
+  certain: "Certain",
+  expected: "Expected",
+  possible: "Possible",
+};
+
+/** Future money, each line opening the record behind it. */
+export function ExpectedTable({ items }: { items: ForecastItem[] }) {
+  const { workspace, openEntry, createEntry, canEdit } = useWorkspace(),
+    { bills, income } = useCash(),
+    currency = workspace.company?.currency,
+    [planned, setPlanned] = useState<PlannedItem | null>(null),
+    [repeating, setRepeating] = useState<RecurringBill | null>(null);
+  const source = (i: ForecastItem) => {
+    if (i.source === "invoice") {
+      const entry = workspace.entries.find((e) => e.id === i.sourceId);
+      return entry && { open: () => openEntry(entry) };
+    }
+    if (!canEdit) return;
+    if (i.source === "planned") {
+      const item = workspace.planned.find((p) => p.id === i.sourceId);
+      return (
+        item && {
+          open: () => setPlanned(item),
+          record: () => record(i, { plannedId: item.id }),
+        }
+      );
+    }
+    if (i.source === "bill") {
+      const status = [...bills, ...income].find(
+        (b) => b.bill.id === i.sourceId,
+      );
+      return (
+        status && {
+          open: () => setRepeating(status.bill),
+          record: () => {
+            const last = status.charges.at(-1);
+            record(
+              i,
+              {
+                repeatId: status.bill.id,
+                repeatDate: i.scheduled,
+                counterparty: status.bill.supplier,
+              },
+              last?.category,
+              status.bill.scope,
+            );
+          },
+        }
+      );
+    }
+  };
+  /** Opens a new transaction with what is already known. */
+  const record = (
+    i: ForecastItem,
+    data: Record<string, unknown>,
+    category = i.amount > 0 ? "Client work" : "Other",
+    scope: RecurringBill["scope"] = "business",
+  ) =>
+    createEntry("transaction", {
+      title: i.title,
+      amount: i.amount,
+      date: i.date < today() ? i.date : today(),
+      category,
+      scope,
+      data: { ...data, project: i.project },
+    });
+  if (!items.length)
+    return (
+      <Empty
+        title="No future items yet"
+        description="Set a transaction to repeat, add unpaid invoices, or add money you expect."
+      />
+    );
+  return (
+    <>
+      <DataTable
+        rows={items}
+        rowKey={(i) => i.id}
+        columns={[
+          {
+            id: "date",
+            header: "Date",
+            cell: (i) => shortDate(i.date, "d MMM"),
+          },
+          {
+            id: "amount",
+            header: "Amount",
+            cell: (i) =>
+              `${i.amount > 0 ? "+" : "−"}${money(Math.abs(i.amount), currency)}`,
+            align: "right",
+            cellClassName: "right",
+          },
+          {
+            id: "title",
+            header: "Item",
+            cell: (i) => {
+              const open = source(i)?.open,
+                bill =
+                  i.source === "bill" &&
+                  workspace.bills.find((b) => b.id === i.sourceId);
+              return (
+                <span className="cell-stack">
+                  {open ? (
+                    <button className="text-link" onClick={open}>
+                      {i.title}
+                    </button>
+                  ) : (
+                    i.title
+                  )}
+                  {bill && <small>Repeats {bill.frequency}</small>}
+                  {i.project && <small>Project: {i.project}</small>}
+                  {i.note && <small>{i.note}</small>}
+                </span>
+              );
+            },
+          },
+          {
+            id: "certainty",
+            header: "How sure",
+            cell: (i) => (
+              <span className="category-badge">{CERTAINTY[i.certainty]}</span>
+            ),
+          },
+          {
+            id: "record",
+            header: null,
+            cell: (i) => {
+              const record = source(i)?.record;
+              return (
+                record && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    aria-label={`${i.amount > 0 ? "Mark as received" : "Mark as paid"}: ${i.title}, ${shortDate(i.date)}`}
+                    onClick={record}
+                  >
+                    {i.amount > 0 ? "Mark as received" : "Mark as paid"}
+                  </Button>
+                )
+              );
+            },
+            align: "right",
+            cellClassName: "right",
+          },
+        ]}
+      />
+      {planned && (
+        <PlannedForm item={planned} onClose={() => setPlanned(null)} />
+      )}
+      {repeating && (
+        <RepeatingForm item={repeating} onClose={() => setRepeating(null)} />
+      )}
+    </>
+  );
+}
+
+/** A one-off amount someone expects, in or out. */
+export function PlannedForm({
+  item,
+  onClose,
+}: {
+  item?: PlannedItem;
+  onClose: () => void;
+}) {
+  const { workspace } = useWorkspace(),
+    send = useCompanyApi(),
+    currency = workspace.company?.currency;
+  const [type, setType] = useState<string>(item?.type || "other"),
+    [title, setTitle] = useState(item?.title || ""),
+    [direction, setDirection] = useState(
+      item && item.amount < 0 ? "out" : "in",
+    ),
+    [amount, setAmount] = useState(
+      item ? minorToInput(Math.abs(item.amount), currency) : "",
+    ),
+    [date, setDate] = useState(item?.date || today()),
+    [certainty, setCertainty] = useState<string>(item?.certainty || "expected"),
+    [project, setProject] = useState(item?.project || "");
+  const other = type === "other";
+  return (
+    <FormDialog
+      title={item ? "Edit expected money" : "Add expected money"}
+      submitLabel={item ? "Save changes" : "Add to forecast"}
+      onClose={onClose}
+      onSubmit={() =>
+        send(
+          item ? "PUT" : "POST",
+          item ? `planned/${item.id}` : "planned",
+          {
+            type,
+            title,
+            amount:
+              Math.abs(parseTyped(amount, currency)) *
+              (other && direction === "out" ? -1 : 1),
+            date,
+            project,
+            certainty: type === "refund" ? "possible" : certainty,
+          },
+          "Forecast updated.",
+        )
+      }
+    >
+      <Field label="What is it?">
+        <Select
+          label="Type of expected money"
+          value={type}
+          onValueChange={setType}
+          options={[
+            { value: "other", label: "Income or a cost" },
+            { value: "payout", label: "A payout, such as Stripe" },
+            { value: "refund", label: "A refund you asked for" },
+          ]}
+        />
+      </Field>
+      <Field label="Description">
+        <Input
+          required
+          maxLength={240}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+      </Field>
+      <div className="form-grid">
+        <Field label={`Amount (${currency})`}>
+          <Input
+            required
+            inputMode="decimal"
+            placeholder="0.00"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
+        </Field>
+        <Field label="Date">
+          <Input
+            required
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </Field>
+      </div>
+      {type === "refund" ? (
+        <p className="field-hint">
+          A refund stays “possible” until the money arrives, so it does not
+          change the main forecast.
+        </p>
+      ) : (
+        <div className="form-grid">
+          {other && (
+            <Field label="Direction">
+              <Select
+                label="Direction"
+                value={direction}
+                onValueChange={setDirection}
+                options={[
+                  { value: "in", label: "Money in" },
+                  { value: "out", label: "Money out" },
+                ]}
+              />
+            </Field>
+          )}
+          <Field label="How sure are you?">
+            <Select
+              label="How sure are you?"
+              value={certainty}
+              onValueChange={setCertainty}
+              options={Object.entries(CERTAINTY).map(([value, label]) => ({
+                value,
+                label,
+              }))}
+            />
+          </Field>
+        </div>
+      )}
+      <ProjectField value={project} onChange={setProject} />
+      {item && (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() =>
+            send(
+              "DELETE",
+              `planned/${item.id}`,
+              undefined,
+              "Removed from the forecast.",
+            ).then(onClose, showError)
+          }
+        >
+          Remove, it is not happening
+        </Button>
+      )}
+    </FormDialog>
+  );
+}

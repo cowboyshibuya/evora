@@ -84,7 +84,9 @@ export function monthClose(
         const { missed, increase } = billStatus(bill, bills, entries, to, to);
         return [
           ...(missed && missed >= from
-            ? [`${bill.supplier}: no charge found for ${shortDate(missed)}.`]
+            ? [
+                `${bill.supplier}: no ${bill.direction === "in" ? "payment" : "charge"} found for ${shortDate(missed)}.`,
+              ]
             : []),
           ...(increase && increase.date >= from && increase.date <= to
             ? [
@@ -99,7 +101,7 @@ export function monthClose(
       to,
     ).map(
       (p) =>
-        `${p.supplier}: ${money(p.amount, currency)} ${p.frequency} is not confirmed as a bill.`,
+        `${p.supplier}: ${money(p.amount, currency)} ${p.frequency} is not confirmed as ${p.direction === "in" ? "repeating income" : "a bill"}.`,
     ),
   ];
   const steps: CloseStep[] = [

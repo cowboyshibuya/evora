@@ -1,4 +1,4 @@
-import type { Scope } from "./types";
+import type { Frequency, Scope } from "./types";
 
 export const TRANSACTION_CATEGORIES = [
   "Client work",
@@ -39,5 +39,11 @@ export const FREQUENCIES = [
   "quarterly",
   "yearly",
 ] as const;
+export const FREQUENCY_NOUNS: Record<Frequency, string> = {
+  weekly: "week",
+  monthly: "month",
+  quarterly: "3 months",
+  yearly: "year",
+};
 export const IMPORTANCE = ["essential", "useful", "optional"] as const;
 export const CERTAINTIES = ["certain", "expected", "possible"] as const;

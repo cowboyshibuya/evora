@@ -32,3 +32,4 @@ export const readableSize = (bytes: number) =>
     : bytes < 1048576
       ? `${(bytes / 1024).toFixed(1)} KB`
       : `${(bytes / 1048576).toFixed(1)} MB`;
+export const capital = (text: string) => text[0].toUpperCase() + text.slice(1);

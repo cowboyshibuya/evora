@@ -7,7 +7,7 @@ import type {
   RecurringBill,
 } from "./types";
 import { isOutstandingInvoice } from "./invoices";
-import { billStatus } from "./recurring";
+import { billStatus, signed } from "./recurring";
 import { supplierKey } from "./classification";
 import { shortDate } from "./utils";
 
@@ -25,6 +25,9 @@ export interface ForecastItem {
   date: string;
   certainty: Certainty;
   note?: string;
+  project?: string;
+  /** The date a repeating item was due, when that differs from `date`. */
+  scheduled?: string;
 }
 
 /**
@@ -72,26 +75,47 @@ export function forecastItems({
               : `Was due on ${shortDate(due)}. Set a new expected date to count it.`,
           }
         : {}),
+      project: String(e.data.project || ""),
     });
   }
-  const supplierBills = items.filter((i) => i.amount < 0);
+  const invoices = [...items];
+  // Stripe has sent these and the bank has not received them yet.
+  const onTheWay = payouts.filter(
+    (p) =>
+      ["pending", "in_transit"].includes(p.status) && p.currency === currency,
+  );
   for (const bill of bills) {
     if (bill.status !== "confirmed") continue;
-    const status = billStatus(bill, bills, entries, today, end);
+    const status = billStatus(bill, bills, entries, today, end),
+      income = bill.direction === "in",
+      lastLate = status.unpaid.filter((date) => date < today).at(-1);
     for (const date of status.unpaid) {
-      const due = date < today ? today : date;
-      if (date < today && date <= (confirmedOn || "")) continue;
-      // A supplier invoice for the same charge is the same money.
+      const late = date < today;
+      // A past bill is in the bank's figure. Past income may never have come,
+      // so the latest one stays visible as possible.
+      if (late && (income ? date !== lastLate : date <= (confirmedOn || "")))
+        continue;
+      // An invoice for the same payment is the same money.
       if (
-        supplierBills.some((i) => {
+        invoices.some((i) => {
           const invoice = entries.find((e) => e.id === i.sourceId)!;
           return (
             supplierKey(String(invoice.data.client)) === bill.match &&
-            Math.abs(-i.amount - bill.amount) <= bill.amount * 0.05 &&
+            i.amount > 0 === income &&
+            Math.abs(Math.abs(i.amount) - bill.amount) <= bill.amount * 0.05 &&
             i.date >= shift(date, -10) &&
             i.date <= shift(date, 10)
           );
         })
+      )
+        continue;
+      if (
+        income &&
+        bill.match.includes("stripe") &&
+        onTheWay.some(
+          (p) =>
+            p.arrivalDate >= shift(date, -5) && p.arrivalDate <= shift(date, 5),
+        )
       )
         continue;
       items.push({
@@ -99,24 +123,28 @@ export function forecastItems({
         sourceId: bill.id,
         source: "bill",
         title: bill.supplier,
-        amount: -bill.amount,
-        date: due,
-        certainty: bill.foreignCurrency ? "expected" : "certain",
+        amount: signed(bill),
+        date: late ? today : date,
+        scheduled: date,
+        project: bill.project,
+        // Nobody can be certain a customer will pay.
+        certainty: income
+          ? late
+            ? "possible"
+            : "expected"
+          : bill.foreignCurrency
+            ? "expected"
+            : "certain",
         ...(bill.foreignCurrency
           ? {
               note: `Billed in ${bill.foreignCurrency}, so the amount can move.`,
             }
-          : date < today
+          : late
             ? { note: `Was due on ${shortDate(date)}.` }
             : {}),
       });
     }
   }
-  // Stripe has sent these and the bank has not received them yet.
-  const onTheWay = payouts.filter(
-    (p) =>
-      ["pending", "in_transit"].includes(p.status) && p.currency === currency,
-  );
   for (const p of onTheWay)
     items.push({
       id: `payout:${p.id}`,
@@ -128,7 +156,14 @@ export function forecastItems({
       certainty: "expected",
       note: "On its way from Stripe.",
     });
+  // An expected item is done once a transaction was recorded for it.
+  const recorded = new Set(
+    entries
+      .filter((e) => e.kind === "transaction")
+      .map((e) => e.data.plannedId),
+  );
   for (const p of planned) {
+    if (recorded.has(p.id)) continue;
     // The founder's own estimate of a payout Stripe has now sent.
     if (
       p.type === "payout" &&
@@ -153,6 +188,7 @@ export function forecastItems({
         p.type === "refund" || (late && p.amount > 0)
           ? "possible"
           : p.certainty,
+      project: p.project,
       ...(late ? { note: `Was expected on ${shortDate(p.date)}.` } : {}),
     });
   }

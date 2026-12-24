@@ -1,4 +1,6 @@
 import {
+  FREQUENCIES,
+  FREQUENCY_NOUNS,
   TRANSACTION_CATEGORIES,
   PAYMENT_METHODS,
   SCOPE_OPTIONS,
@@ -17,7 +19,17 @@ import { useWorkspace } from "@/lib/workspace-context";
 import { money, shortDate, today } from "@/lib/utils";
 import { minorToInput, parseTyped } from "@/lib/money";
 import { supplierName } from "@/lib/classification";
-import type { Entry, EntryInput, InvoiceLine, Kind, Scope } from "@/lib/types";
+import { repeatFrom } from "@/lib/recurring";
+import { useCash } from "@/hooks/use-cash";
+import { ProjectField } from "./project-field";
+import type {
+  Entry,
+  EntryInput,
+  Frequency,
+  InvoiceLine,
+  Kind,
+  Scope,
+} from "@/lib/types";
 
 const titles: Record<Kind, string> = {
   transaction: "transaction",
@@ -98,10 +110,23 @@ export function RecordEditor({
       { description: "", quantity: 1, unitPrice: 0 },
     ],
   );
-  const [scope, setScope] = useState<Scope>(entry?.scope ?? "business"),
+  const [scope, setScope] = useState<Scope>(
+      entry?.scope ?? defaults?.scope ?? "business",
+    ),
     [accountId, setAccountId] = useState(
       entry ? entry.accountId : (workspace.accounts[0]?.id ?? null),
     );
+  // The repeating item this transaction already belongs to, if any.
+  const { bills, income } = useCash(),
+    repeating = [...bills, ...income].find(
+      (b) =>
+        b.bill.id === initial.data.repeatId ||
+        b.charges.some((e) => e.id === entry?.id),
+    )?.bill,
+    [frequency, setFrequency] = useState<Frequency | "none">(
+      repeating?.frequency ?? "none",
+    ),
+    [endDate, setEndDate] = useState(repeating?.endDate ?? "");
   const [vat, setVat] = useState(
       typeof initial.data.vat === "number"
         ? minorToInput(initial.data.vat, currency)
@@ -167,6 +192,19 @@ export function RecordEditor({
           category,
           status,
           ...(kind === "transaction" ? { scope, accountId } : {}),
+          ...(kind === "transaction" &&
+          (frequency !== (repeating?.frequency ?? "none") ||
+            endDate !== (repeating?.endDate ?? ""))
+            ? {
+                repeat: {
+                  id: repeating?.id ?? null,
+                  frequency: scope === "transfer" ? "none" : frequency,
+                  endDate:
+                    (frequency !== "none" && scope !== "transfer" && endDate) ||
+                    null,
+                },
+              }
+            : {}),
           data: {
             ...data,
             ...(["transaction", "invoice"].includes(kind)
@@ -369,6 +407,55 @@ export function RecordEditor({
                   </Field>
                 )}
               </div>
+              {scope !== "transfer" && !data.invoiceId && (
+                <>
+                  <div className="form-grid">
+                    <Field label="Repeats">
+                      <Select
+                        label="Repeats"
+                        value={frequency}
+                        onValueChange={(value) =>
+                          setFrequency(value as Frequency | "none")
+                        }
+                        options={[
+                          { value: "none", label: "Does not repeat" },
+                          ...FREQUENCIES.map((value) => ({
+                            value,
+                            label: `Every ${FREQUENCY_NOUNS[value]}`,
+                          })),
+                        ]}
+                      />
+                    </Field>
+                    {frequency !== "none" && (
+                      <Field label="Last date (optional)">
+                        <Input
+                          type="date"
+                          min={date}
+                          value={endDate}
+                          onChange={(e) => setEndDate(e.target.value)}
+                        />
+                      </Field>
+                    )}
+                  </div>
+                  {(frequency !== "none" || repeating) && (
+                    <p className="field-hint" role="status">
+                      {frequency === "none"
+                        ? "This stops the future payments. Past ones stay."
+                        : `${
+                            repeating?.frequency === frequency
+                              ? "Future payments are in Upcoming. Change their amount in Repeating."
+                              : `Next on ${shortDate(repeatFrom(date || today(), frequency, today()).nextDate)}. It will show in Upcoming and the forecast.`
+                          } Evora does not record a payment until you import or add it.`}
+                    </p>
+                  )}
+                </>
+              )}
+              {!data.invoiceId && (
+                <ProjectField
+                  value={String(data.project || "")}
+                  onChange={(value) => put("project", value)}
+                />
+              )}
               {scope === "business" && !data.invoiceId && (
                 <div className="form-grid">
                   <Field
@@ -521,6 +608,10 @@ export function RecordEditor({
                   />
                 </Field>
               </div>
+              <ProjectField
+                value={String(data.project || "")}
+                onChange={(value) => put("project", value)}
+              />
               <div className="form-grid three">
                 <Field label="Invoice number">
                   <Input

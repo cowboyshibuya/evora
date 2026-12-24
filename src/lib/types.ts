@@ -68,6 +68,7 @@ export interface TransactionRule {
 }
 export type Frequency = "weekly" | "monthly" | "quarterly" | "yearly";
 export type Importance = "essential" | "useful" | "optional";
+/** Money that repeats, in or out. */
 export interface RecurringBill {
   id: string;
   match: string;
@@ -82,6 +83,18 @@ export interface RecurringBill {
   /** Set when the supplier bills in another currency, so the amount can move. */
   foreignCurrency: string;
   status: "confirmed" | "dismissed" | "cancelled";
+  /** Money out is a bill. Money in is repeating income. */
+  direction: "in" | "out";
+  /** The last date it can fall on. Null when it has no known end. */
+  endDate: string | null;
+  project: string;
+}
+/** Asks for a transaction to start, change or stop repeating. */
+export interface RepeatRequest {
+  /** The repeating item it already belongs to. */
+  id: string | null;
+  frequency: Frequency | "none";
+  endDate: string | null;
 }
 export type Certainty = "certain" | "expected" | "possible";
 export interface PlannedItem {
@@ -92,6 +105,7 @@ export interface PlannedItem {
   amount: number;
   date: string;
   certainty: Certainty;
+  project: string;
 }
 export interface PlanPrice {
   from: string;
@@ -213,13 +227,14 @@ export type EntryInput = Omit<
   | "scope"
   | "importKey"
 > &
-  Partial<Pick<Entry, "accountId" | "scope">>;
+  Partial<Pick<Entry, "accountId" | "scope">> & { repeat?: RepeatRequest };
 export type Page =
   | "overview"
   | "transactions"
   | "invoices"
   | "cash"
   | "bills"
+  | "upcoming"
   | "revenue"
   | "spending"
   | "close"

@@ -7,6 +7,7 @@ import companyLogos from "../../migrations/0003_company_logos.sql?raw";
 import cash from "../../migrations/0004_cash.sql?raw";
 import revenue from "../../migrations/0005_revenue.sql?raw";
 import close from "../../migrations/0006_close.sql?raw";
+import repeating from "../../migrations/0007_repeating.sql?raw";
 
 export function database() {
   return drizzle(env.DB, { schema });
@@ -31,6 +32,7 @@ export async function initializeLocalDatabase() {
     cash,
     revenue,
     close,
+    repeating,
   ];
   if (current >= migrations.length) return;
   const sql = [

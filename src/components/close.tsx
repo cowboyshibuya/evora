@@ -23,7 +23,7 @@ const STEP_LINKS: Record<
   balance: { page: "cash", label: "Open Cash" },
   classify: { page: "transactions", label: "Open Transactions" },
   receipts: null,
-  bills: { page: "bills", label: "Open Bills" },
+  bills: { page: "bills", label: "Open Repeating" },
 };
 
 export function MonthEnd() {

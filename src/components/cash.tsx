@@ -2,26 +2,25 @@ import { useState } from "react";
 import { Landmark, Pencil, Plus } from "lucide-react";
 import { likelyCauses, unassignedTransactions } from "@/lib/cash";
 import { longDate, lowestPointReason, sumOf } from "@/lib/cash-view";
-import type { ForecastItem } from "@/lib/forecast";
 import { minorToInput, parseTyped } from "@/lib/money";
-import type { BankAccount, PlannedItem } from "@/lib/types";
-import { money, shortDate, today } from "@/lib/utils";
+import type { BankAccount } from "@/lib/types";
+import { money, today } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace-context";
 import { useCash } from "@/hooks/use-cash";
 import { showError, useCompanyApi } from "@/hooks/use-company-api";
 import { Empty, PageHeader, PanelHeading } from "./common";
 import { Figure } from "./figure";
 import { ForecastChart } from "./forecast-chart";
+import { ExpectedTable, PlannedForm } from "./expected-money";
 import { FormDialog } from "./form-dialog";
 import { Button } from "./ui/button";
-import { DataTable } from "./ui/data-table";
 import { Field, Input } from "./ui/input";
 import { Select } from "./ui/select";
 
 type Editing =
   | { form: "account"; account?: BankAccount }
   | { form: "check"; account: BankAccount }
-  | { form: "planned"; item?: PlannedItem }
+  | { form: "planned" }
   | { form: "loan" };
 
 export function Cash() {
@@ -237,14 +236,7 @@ export function Cash() {
           </p>
         </div>
         {forecast && <ForecastChart forecast={forecast} currency={currency} />}
-        <ForecastTable
-          items={view.items}
-          currency={currency}
-          onEdit={(id) => {
-            const item = workspace.planned.find((p) => p.id === id);
-            if (item) setEditing({ form: "planned", item });
-          }}
-        />
+        <ExpectedTable items={view.items} />
         <p className="panel-note">
           The line uses certain and expected items, at the end of each day.
           Possible items, such as a refund you asked for, are listed but not
@@ -308,89 +300,9 @@ export function Cash() {
       {editing?.form === "check" && (
         <CheckForm account={editing.account} onClose={close} />
       )}
-      {editing?.form === "planned" && (
-        <PlannedForm item={editing.item} onClose={close} />
-      )}
+      {editing?.form === "planned" && <PlannedForm onClose={close} />}
       {editing?.form === "loan" && <LoanForm onClose={close} />}
     </>
-  );
-}
-
-const CERTAINTY = {
-  certain: "Certain",
-  expected: "Expected",
-  possible: "Possible",
-};
-function ForecastTable({
-  items,
-  currency,
-  onEdit,
-}: {
-  items: ForecastItem[];
-  currency?: string;
-  onEdit: (id: string) => void;
-}) {
-  const { workspace, openEntry, canEdit } = useWorkspace();
-  if (!items.length)
-    return (
-      <Empty
-        title="No future items yet"
-        description="Confirm your recurring bills, add unpaid invoices, or add money you expect."
-      />
-    );
-  return (
-    <DataTable
-      rows={items}
-      rowKey={(i) => i.id}
-      columns={[
-        { id: "date", header: "Date", cell: (i) => shortDate(i.date) },
-        {
-          id: "title",
-          header: "Item",
-          cell: (i) => {
-            const invoice =
-              i.source === "invoice" &&
-              workspace.entries.find((e) => e.id === i.sourceId);
-            return (
-              <span className="cell-stack">
-                {invoice ? (
-                  <button
-                    className="text-link"
-                    onClick={() => openEntry(invoice)}
-                  >
-                    {i.title}
-                  </button>
-                ) : i.source === "planned" && canEdit ? (
-                  <button
-                    className="text-link"
-                    onClick={() => onEdit(i.sourceId)}
-                  >
-                    {i.title}
-                  </button>
-                ) : (
-                  i.title
-                )}
-                {i.note && <small>{i.note}</small>}
-              </span>
-            );
-          },
-        },
-        {
-          id: "certainty",
-          header: "How sure",
-          cell: (i) => (
-            <span className="category-badge">{CERTAINTY[i.certainty]}</span>
-          ),
-        },
-        {
-          id: "amount",
-          header: "Amount",
-          cell: (i) => money(i.amount, currency),
-          align: "right",
-          cellClassName: "right",
-        },
-      ]}
-    />
   );
 }
 
@@ -522,141 +434,6 @@ export function CheckForm({
         Copy the figure from your bank. If it differs from your transactions,
         Evora shows the difference and changes nothing.
       </p>
-    </FormDialog>
-  );
-}
-
-function PlannedForm({
-  item,
-  onClose,
-}: {
-  item?: PlannedItem;
-  onClose: () => void;
-}) {
-  const { workspace } = useWorkspace(),
-    send = useCompanyApi(),
-    currency = workspace.company?.currency;
-  const [type, setType] = useState<string>(item?.type || "payout"),
-    [title, setTitle] = useState(item?.title || ""),
-    [direction, setDirection] = useState(
-      item && item.amount < 0 ? "out" : "in",
-    ),
-    [amount, setAmount] = useState(
-      item ? minorToInput(Math.abs(item.amount), currency) : "",
-    ),
-    [date, setDate] = useState(item?.date || today()),
-    [certainty, setCertainty] = useState<string>(item?.certainty || "expected");
-  const other = type === "other";
-  return (
-    <FormDialog
-      title={item ? "Edit expected money" : "Add expected money"}
-      submitLabel={item ? "Save changes" : "Add to forecast"}
-      onClose={onClose}
-      onSubmit={() =>
-        send(
-          item ? "PUT" : "POST",
-          item ? `planned/${item.id}` : "planned",
-          {
-            type,
-            title,
-            amount:
-              Math.abs(parseTyped(amount, currency)) *
-              (other && direction === "out" ? -1 : 1),
-            date,
-            certainty: type === "refund" ? "possible" : certainty,
-          },
-          "Forecast updated.",
-        )
-      }
-    >
-      <Field label="What is it?">
-        <Select
-          label="Type of expected money"
-          value={type}
-          onValueChange={setType}
-          options={[
-            { value: "payout", label: "A payout, such as Stripe" },
-            { value: "refund", label: "A refund you asked for" },
-            { value: "other", label: "Something else" },
-          ]}
-        />
-      </Field>
-      <Field label="Description">
-        <Input
-          required
-          maxLength={240}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
-      </Field>
-      <div className="form-grid">
-        <Field label={`Amount (${currency})`}>
-          <Input
-            required
-            inputMode="decimal"
-            placeholder="0.00"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-          />
-        </Field>
-        <Field label="Date">
-          <Input
-            required
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-          />
-        </Field>
-      </div>
-      {type === "refund" ? (
-        <p className="field-hint">
-          A refund stays “possible” until the money arrives, so it does not
-          change the main forecast.
-        </p>
-      ) : (
-        <div className="form-grid">
-          {other && (
-            <Field label="Direction">
-              <Select
-                label="Direction"
-                value={direction}
-                onValueChange={setDirection}
-                options={[
-                  { value: "in", label: "Money in" },
-                  { value: "out", label: "Money out" },
-                ]}
-              />
-            </Field>
-          )}
-          <Field label="How sure are you?">
-            <Select
-              label="How sure are you?"
-              value={certainty}
-              onValueChange={setCertainty}
-              options={Object.entries(CERTAINTY).map(([value, label]) => ({
-                value,
-                label,
-              }))}
-            />
-          </Field>
-        </div>
-      )}
-      {item && (
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() =>
-            send(
-              "DELETE",
-              `planned/${item.id}`,
-              undefined,
-              "Removed from the forecast.",
-            ).then(onClose, showError)
-          }
-        >
-          It arrived, or it is not coming
-        </Button>
-      )}
     </FormDialog>
   );
 }

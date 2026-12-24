@@ -41,7 +41,9 @@ Pending SQL migrations are applied automatically during local development. In pr
 - Income and expense transactions, category filters, period filters, search and pagination
 - Bank accounts with an opening balance, dated balance checks and any unexplained difference with its likely causes
 - A 90-day forecast with its lowest point, the date money runs out and every item behind it, labeled certain, expected or possible
-- Recurring bills found in your transactions, with monthly cost, price increases and missed charges
+- Any transaction can repeat each week, month, quarter or year, in or out, with an optional last date
+- Repeating payments found in your transactions, with monthly cost, price increases, and charges or client payments that did not arrive
+- Upcoming money by month, with the balance each month should end on, and totals for each project
 - Business, personal, transfer and unclear transactions, supplier rules and a director’s loan balance
 - CSV import of up to 5,000 rows with column mapping, a built-in Revolut Business setup, your own saved setups, original currency and fees, and a preview of new, duplicate and unclear rows; importing a file twice adds nothing
 - Monthly recurring revenue from customer plans, its movement, and the service still owed on annual plans, entered by hand or read from Stripe
@@ -66,6 +68,8 @@ All monetary values are stored as integer minor units (cents). A company has a s
 ## Cash
 
 Expected balance = opening balance + transactions since. **Cash in the bank** is always the figure you copied from your bank; Evora shows a difference and never corrects it. **Free to spend** is confirmed cash minus one twelfth of each yearly bill per month started. It does not include tax or prepaid plans yet, and says so.
+
+A repeating transaction never creates another transaction by itself. Its future dates are shown in **Upcoming** and counted in the forecast until you import the payment or mark it as paid. Repeating income is "expected", never "certain". If it is late, it becomes "possible" and stops counting. Migration `0007_repeating.sql` only adds columns.
 
 Migration `0004_cash.sql` only adds tables and columns. Existing transactions become business transactions that are not in any account, so past totals stay the same. Add an account on the Cash page and move them there in one step.
 

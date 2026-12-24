@@ -59,6 +59,7 @@ test("cash migration keeps every existing amount and leaves accounts empty", () 
     run("0004_cash.sql");
     run("0005_revenue.sql");
     run("0006_close.sql");
+    run("0007_repeating.sql");
     expect(read()).toEqual(before);
     expect(
       db.prepare("SELECT tax_reserve,spending_rules FROM companies").get(),

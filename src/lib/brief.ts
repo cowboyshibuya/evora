@@ -50,7 +50,7 @@ export function cfoBrief(workspace: FinanceWorkspace, today: string) {
       : []),
     ...view.proposals.map(
       (p) =>
-        `Is ${p.supplier} (${money(p.amount, currency)} ${p.frequency}) a bill to expect again?`,
+        `Is ${p.supplier} (${money(p.amount, currency)} ${p.frequency}) ${p.direction === "in" ? "income" : "a bill"} to expect again?`,
     ),
     ...(stripe?.skipped.length
       ? [`What do these customers pay a month: ${stripe.skipped.join(", ")}?`]
@@ -162,6 +162,14 @@ export function cfoBrief(workspace: FinanceWorkspace, today: string) {
         amount: amount(-i.amount),
         certainty: i.certainty,
       })),
+    upcomingIncome: view.items
+      .filter((i) => i.amount > 0 && i.date <= until)
+      .map((i) => ({
+        title: i.title,
+        date: i.date,
+        amount: amount(i.amount),
+        certainty: i.certainty,
+      })),
     brokenRules: brokenRules(ruleContext, previous.from, today).map((b) => ({
       rule: RULE_TEXT[b.rule](ruleContext.rules, currency),
       transaction: b.entry.title,
@@ -261,6 +269,16 @@ export function briefMarkdown(b: CfoBrief) {
     "",
     ...list(
       b.upcomingBills.map(
+        (i) =>
+          `${longDate(i.date)}: ${i.title}, ${show(i.amount)} (${i.certainty})`,
+      ),
+      "None known.",
+    ),
+    "",
+    `## Money expected in the next ${BILLS_DAYS} days`,
+    "",
+    ...list(
+      b.upcomingIncome.map(
         (i) =>
           `${longDate(i.date)}: ${i.title}, ${show(i.amount)} (${i.certainty})`,
       ),

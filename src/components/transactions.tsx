@@ -14,6 +14,7 @@ import type { Entry, OriginalPayment } from "@/lib/types";
 import { useWorkspace } from "@/lib/workspace-context";
 import { money, shortDate } from "@/lib/utils";
 import { summarize } from "@/lib/finance";
+import { useCash } from "@/hooks/use-cash";
 import { Button } from "./ui/button";
 import { Select } from "./ui/select";
 import { Tabs } from "./ui/tabs";
@@ -45,12 +46,23 @@ export function Transactions() {
     ),
     categories = [...new Set(transactions.map((e) => e.category))].sort(),
     summary = summarize(workspace.entries, period.from, period.to);
+  const { bills, income } = useCash(),
+    repeats = new Map(
+      [...bills, ...income].flatMap(({ bill, charges }) =>
+        charges.map((e) => [e.id, bill.frequency] as const),
+      ),
+    );
   const filtered = transactions
     .filter(
       (e) =>
         (!period.from || e.date >= period.from) &&
         (!period.to || e.date <= period.to) &&
-        (tab === "all" || (tab === "income" ? e.amount > 0 : e.amount < 0)) &&
+        (tab === "all" ||
+          (tab === "repeating"
+            ? repeats.has(e.id)
+            : tab === "income"
+              ? e.amount > 0
+              : e.amount < 0)) &&
         (scope === "all" || e.scope === scope) &&
         (category === "all" || e.category === category) &&
         `${e.title} ${e.category} ${e.data.counterparty || ""}`
@@ -147,6 +159,7 @@ export function Transactions() {
               },
               { value: "income", label: "Income" },
               { value: "expense", label: "Expenses" },
+              { value: "repeating", label: "Repeating" },
             ]}
           />
         </div>
@@ -198,7 +211,14 @@ export function Transactions() {
                   <span>
                     <strong>{entry.title}</strong>
                     <small>
-                      {String(entry.data.counterparty || "Manual transaction")}
+                      {[
+                        entry.data.counterparty || "Manual transaction",
+                        repeats.has(entry.id) &&
+                          `Repeats ${repeats.get(entry.id)}`,
+                        entry.data.project && `Project: ${entry.data.project}`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </small>
                   </span>
                 </button>

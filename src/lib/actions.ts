@@ -92,7 +92,14 @@ export function weeklyActions({
         reason: `It went from ${money(increase.from, increase.currency || currency)} to ${money(increase.to, increase.currency || currency)} on ${shortDate(increase.date)}.`,
         target: { page: "bills" },
       });
-    if (missed)
+    if (missed && bill.direction === "in")
+      actions.push({
+        id: `missed:${bill.id}`,
+        title: `Ask ${bill.supplier} for ${amount(bill.amount)}`,
+        reason: `It was due on ${shortDate(missed)} and no payment was found.`,
+        target: { page: "bills" },
+      });
+    else if (missed)
       actions.push({
         id: `missed:${bill.id}`,
         title: `Check why ${bill.supplier} did not charge ${amount(bill.amount)}`,

@@ -13,6 +13,15 @@ const iso = (date: Date) => format(date, "yyyy-MM-dd");
 const shift = (date: string, days: number) =>
   iso(addDays(parseISO(date), days));
 
+type Schedule = Pick<RecurringBill, "frequency" | "nextDate" | "anchorDay"> & {
+  endDate?: string | null;
+};
+export const signed = ({
+  amount,
+  direction,
+}: Pick<RecurringBill, "amount" | "direction">) =>
+  direction === "in" ? amount : -amount;
+
 const FREQUENCY: Record<
   Frequency,
   {
@@ -31,10 +40,7 @@ const FREQUENCY: Record<
 };
 
 /** The nth date in a schedule. A bill on the 31st falls on the last day of short months. */
-function scheduled(
-  bill: Pick<RecurringBill, "frequency" | "nextDate" | "anchorDay">,
-  n: number,
-) {
+function scheduled(bill: Schedule, n: number) {
   const start = parseISO(bill.nextDate),
     { months } = FREQUENCY[bill.frequency];
   if (!months) return iso(addDays(start, 7 * n));
@@ -46,12 +52,9 @@ function scheduled(
   return n === 0 ? bill.nextDate : iso(month);
 }
 
-export function occurrences(
-  bill: Pick<RecurringBill, "frequency" | "nextDate" | "anchorDay">,
-  from: string,
-  to: string,
-) {
-  const dates: string[] = [];
+export function occurrences(bill: Schedule, from: string, until: string) {
+  const dates: string[] = [],
+    to = bill.endDate && bill.endDate < until ? bill.endDate : until;
   for (let n = 0; n < 5000; n++) {
     const date = scheduled(bill, n);
     if (date > to) break;
@@ -60,15 +63,29 @@ export function occurrences(
   return dates;
 }
 
-export function nextOccurrence(
-  bill: Pick<RecurringBill, "frequency" | "nextDate" | "anchorDay">,
-  from: string,
-) {
+/** The first date on or after a day. Null when it ends before then. */
+export function nextOccurrence(bill: Schedule, from: string) {
   for (let n = 0; n < 5000; n++) {
     const date = scheduled(bill, n);
+    if (bill.endDate && date > bill.endDate) return null;
     if (date >= from) return date;
   }
-  return bill.nextDate;
+  return null;
+}
+
+/**
+ * The schedule a transaction starts when it is set to repeat. The transaction is
+ * the first payment, so the next one is a period later. Dates already past are
+ * skipped: nobody said a payment was due then.
+ */
+export function repeatFrom(date: string, frequency: Frequency, today: string) {
+  const anchorDay = Number(date.slice(8)),
+    start = { frequency, nextDate: date, anchorDay },
+    after = shift(date, 1);
+  return {
+    nextDate: nextOccurrence(start, after > today ? after : today)!,
+    anchorDay,
+  };
 }
 
 /** Total monthly cost, rounded once: yearly bills count one twelfth. */
@@ -81,12 +98,14 @@ export function monthlyCost(
   );
 }
 
+const size = (e: Entry) => Math.abs(e.amount);
 const near = (a: number, b: number, share: number) =>
   Math.abs(a - b) <= Math.max(a, b) * share;
 
 export interface BillProposal {
   match: string;
   supplier: string;
+  direction: RecurringBill["direction"];
   amount: number;
   frequency: Frequency;
   nextDate: string;
@@ -118,13 +137,13 @@ function regularRun(charges: Entry[]) {
     // Two charges are weak evidence, so their amounts must be close.
     if (
       run.length >= needed &&
-      (run.length > 2 || near(-run[0].amount, -run[1].amount, 0.1))
+      (run.length > 2 || near(size(run[0]), size(run[1]), 0.1))
     )
       return { frequency, run };
   }
 }
 
-/** Repeating charges that are not already a bill. The founder confirms each one. */
+/** Repeating money that is not already confirmed. The founder confirms each one. */
 export function detectRecurring(
   entries: Entry[],
   bills: RecurringBill[],
@@ -132,26 +151,28 @@ export function detectRecurring(
 ): BillProposal[] {
   const suppliers = new Map<string, Entry[]>();
   for (const e of entries) {
-    if (e.kind !== "transaction" || e.amount >= 0 || e.scope === "transfer")
+    if (e.kind !== "transaction" || !e.amount || e.scope === "transfer")
       continue;
-    const key = supplierKey(supplierName(e));
+    // Money you put in is not income to expect.
+    if (e.amount > 0 && e.scope === "personal") continue;
+    const key = `${e.amount > 0 ? "in" : "out"}:${supplierKey(supplierName(e))}`;
     suppliers.set(key, [...(suppliers.get(key) || []), e]);
   }
   const proposals: BillProposal[] = [];
-  for (const [match, all] of suppliers) {
+  for (const [key, all] of suppliers) {
+    const direction = key.startsWith("in:") ? "in" : "out",
+      match = key.slice(direction.length + 1);
     all.sort((a, b) => a.date.localeCompare(b.date));
     // One supplier can charge for two things. Try all charges together, which
     // follows price changes, then try each group of similar amounts.
     const clusters: Entry[][] = [];
     for (const e of all) {
-      const cluster = clusters.find((c) =>
-        near(-c.at(-1)!.amount, -e.amount, 0.1),
-      );
+      const cluster = clusters.find((c) => near(size(c.at(-1)!), size(e), 0.1));
       if (cluster) cluster.push(e);
       else clusters.push([e]);
     }
     const steady = all.every(
-      (e, i) => !i || near(-all[i - 1].amount, -e.amount, 0.5),
+      (e, i) => !i || near(size(all[i - 1]), size(e), 0.5),
     );
     for (const group of steady && regularRun(all) ? [all] : clusters) {
       const regular = regularRun(group);
@@ -163,7 +184,8 @@ export function detectRecurring(
         bills.some(
           (b) =>
             b.match === match &&
-            charges.some((e) => near(b.amount, -e.amount, 0.1)),
+            b.direction === direction &&
+            charges.some((e) => near(b.amount, size(e), 0.1)),
         )
       )
         continue;
@@ -184,7 +206,8 @@ export function detectRecurring(
       proposals.push({
         match,
         supplier: supplierName(last),
-        amount: -last.amount,
+        direction,
+        amount: size(last),
         frequency,
         nextDate,
         anchorDay: day,
@@ -200,27 +223,36 @@ export function detectRecurring(
   );
 }
 
-/** Charges that belong to a bill: same supplier, closest confirmed amount. */
+/**
+ * Transactions that belong to a repeating item: the ones linked to it, then the
+ * same name and direction with the closest confirmed amount.
+ */
 export function billCharges(
   bill: RecurringBill,
   bills: RecurringBill[],
   entries: Entry[],
 ) {
   const siblings = bills.filter(
-    (b) => b.match === bill.match && b.status === "confirmed",
+    (b) =>
+      b.match === bill.match &&
+      b.direction === bill.direction &&
+      b.status === "confirmed",
   );
+  const known = new Set(bills.map((b) => b.id));
   return entries
     .filter(
       (e) =>
         e.kind === "transaction" &&
-        e.amount < 0 &&
+        e.amount > 0 === (bill.direction === "in") &&
         e.scope !== "transfer" &&
-        supplierKey(supplierName(e)) === bill.match &&
-        near(-e.amount, bill.amount, 0.5) &&
-        siblings.every(
-          (b) =>
-            Math.abs(b.amount + e.amount) >= Math.abs(bill.amount + e.amount),
-        ),
+        (known.has(String(e.data.repeatId))
+          ? e.data.repeatId === bill.id
+          : supplierKey(supplierName(e)) === bill.match &&
+            near(size(e), bill.amount, 0.5) &&
+            siblings.every(
+              (b) =>
+                Math.abs(b.amount - size(e)) >= Math.abs(bill.amount - size(e)),
+            )),
     )
     .sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -230,7 +262,8 @@ export interface BillStatus {
   charges: Entry[];
   /** Scheduled dates without a charge, up to the end of the requested window. */
   unpaid: string[];
-  nextDue: string;
+  /** Null once it has ended. */
+  nextDue: string | null;
   missed: string | null;
   increase: { from: number; to: number; date: string; currency: string } | null;
 }
@@ -249,8 +282,10 @@ export function billStatus(
     const charge = charges.find(
       (e) =>
         !used.has(e.id) &&
-        e.date >= shift(date, -window) &&
-        e.date <= shift(date, window),
+        // A payment recorded for a given date can be early or late.
+        (e.data.repeatDate
+          ? e.data.repeatDate === date
+          : e.date >= shift(date, -window) && e.date <= shift(date, window)),
     );
     if (charge) used.add(charge.id);
     return !charge;
@@ -281,6 +316,7 @@ function priceIncrease(
   bill: RecurringBill,
   charges: Entry[],
 ): BillStatus["increase"] {
+  if (bill.direction === "in") return null;
   const last = charges.at(-1),
     before = charges.at(-2);
   if (!last) return null;

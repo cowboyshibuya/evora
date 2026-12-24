@@ -55,6 +55,13 @@ export const entryInput = z
     data: z.record(z.string(), z.unknown()).default({}),
     accountId: z.string().min(1).nullable().optional(),
     scope: z.enum(SCOPES).optional(),
+    repeat: z
+      .object({
+        id: z.string().min(1).max(200).nullable(),
+        frequency: z.enum(["none", ...FREQUENCIES]),
+        endDate: z.iso.date().nullable(),
+      })
+      .optional(),
   })
   .superRefine((v, ctx) => {
     const fields = v.kind === "contact" ? contactFields : profileFields;
@@ -80,6 +87,22 @@ export const entryInput = z
         code: "custom",
         message: "VAT must be less than the amount it is part of.",
         path: ["data", "vat"],
+      });
+    if (
+      v.repeat &&
+      v.repeat.frequency !== "none" &&
+      (v.kind !== "transaction" || v.scope === "transfer")
+    )
+      ctx.addIssue({
+        code: "custom",
+        message: "Only income and costs can repeat.",
+        path: ["repeat"],
+      });
+    if (v.repeat?.endDate && v.repeat.endDate < v.date)
+      ctx.addIssue({
+        code: "custom",
+        message: "The last date must be after the transaction.",
+        path: ["repeat", "endDate"],
       });
     if (v.kind === "transaction" && v.amount === 0)
       ctx.addIssue({
@@ -149,6 +172,7 @@ export const ruleInput = z.object({
   scope: z.enum(SCOPES).exclude(["unclear"]),
   category: z.enum(TRANSACTION_CATEGORIES),
 });
+const project = z.string().trim().max(100).default("");
 export const billInput = z.object({
   supplier: name,
   amount: minor.positive("Enter an amount greater than zero."),
@@ -159,6 +183,9 @@ export const billInput = z.object({
   scope: z.enum(SCOPES).exclude(["transfer"]),
   foreignCurrency: z.string().max(3).default(""),
   status: z.enum(["confirmed", "dismissed", "cancelled"]),
+  direction: z.enum(["in", "out"]).default("out"),
+  endDate: z.iso.date().nullable().default(null),
+  project,
 });
 export const plannedInput = z
   .object({
@@ -167,6 +194,7 @@ export const plannedInput = z
     amount: minor.refine((n) => n !== 0, "Enter an amount."),
     date: z.iso.date(),
     certainty: z.enum(CERTAINTIES),
+    project,
   })
   // Money that was only asked for is never certain or expected.
   .transform((item) =>

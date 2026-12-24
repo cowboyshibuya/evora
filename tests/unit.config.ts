@@ -8,6 +8,7 @@ export default defineConfig({
   testMatch: [
     "cash.spec.ts",
     "close.spec.ts",
+    "repeating.spec.ts",
     "revenue.spec.ts",
     "domain.spec.ts",
     "migrations.spec.ts",

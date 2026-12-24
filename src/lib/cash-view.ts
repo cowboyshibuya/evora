@@ -2,7 +2,8 @@ import { addDays, format, parseISO } from "date-fns";
 import type { Entry, FinanceWorkspace } from "./types";
 import { cashPosition, directorLoan, freeToSpend, runway } from "./cash";
 import { weeklyActions } from "./actions";
-import { buildForecast, FORECAST_DAYS, forecastItems } from "./forecast";
+import { buildForecast, FORECAST_DAYS } from "./forecast";
+import { upcomingItems } from "./upcoming";
 import { billStatus, detectRecurring } from "./recurring";
 import {
   matchPayouts,
@@ -40,24 +41,19 @@ export function cashView(workspace: FinanceWorkspace, today: string) {
       currency,
       company?.taxReserve ?? null,
     ),
-    items = forecastItems({
-      entries,
-      bills: workspace.bills,
-      planned: workspace.planned,
-      payouts,
-      currency,
-      confirmedOn: position.confirmedOn,
-      today,
-    }),
+    items = upcomingItems(workspace, position.confirmedOn, today),
     forecast =
       position.current === null
         ? null
         : buildForecast(position.current, items, today),
     end = format(addDays(parseISO(today), FORECAST_DAYS), "yyyy-MM-dd"),
-    bills = workspace.bills
+    repeating = workspace.bills
       .filter((b) => b.status === "confirmed")
       .map((b) => billStatus(b, workspace.bills, entries, today, end))
-      .sort((a, b) => a.nextDue.localeCompare(b.nextDue)),
+      .sort((a, b) => (a.nextDue ?? "").localeCompare(b.nextDue ?? "")),
+    active = repeating.filter((b) => b.nextDue),
+    bills = active.filter((b) => b.bill.direction === "out"),
+    income = active.filter((b) => b.bill.direction === "in"),
     loan = directorLoan(
       entries,
       company?.directorLoanOpening ?? null,
@@ -221,6 +217,13 @@ export function cashView(workspace: FinanceWorkspace, today: string) {
     items,
     forecast,
     bills,
+    /** Repeating money in. */
+    income,
+    /** Repeating items that stopped or reached their last date. */
+    ended: [
+      ...repeating.filter((b) => !b.nextDue).map((b) => b.bill),
+      ...workspace.bills.filter((b) => b.status === "cancelled"),
+    ],
     loan,
     explain,
     revenue,
@@ -240,7 +243,7 @@ export function cashView(workspace: FinanceWorkspace, today: string) {
     actions: weeklyActions({
       position,
       forecast,
-      bills,
+      bills: active,
       entries,
       today,
       currency,

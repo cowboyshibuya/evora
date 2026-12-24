@@ -207,8 +207,14 @@ export function cashPosition(
  * year that has started. On the due date the whole bill is set aside.
  */
 export function yearlyReserve(bill: RecurringBill, today: string) {
-  if (bill.status !== "confirmed" || bill.frequency !== "yearly") return 0;
+  if (
+    bill.status !== "confirmed" ||
+    bill.frequency !== "yearly" ||
+    bill.direction === "in"
+  )
+    return 0;
   const next = nextOccurrence(bill, today);
+  if (!next) return 0;
   let monthsLeft = 0;
   while (monthsLeft < 12 && iso(addMonths(parseISO(today), monthsLeft)) < next)
     monthsLeft++;

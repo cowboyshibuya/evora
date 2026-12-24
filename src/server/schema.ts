@@ -193,6 +193,12 @@ export const recurringBills = sqliteTable(
     scope: text("scope").$type<Scope>().notNull(),
     foreignCurrency: text("foreign_currency").notNull().default(""),
     status: text("status").$type<RecurringBill["status"]>().notNull(),
+    direction: text("direction")
+      .$type<RecurringBill["direction"]>()
+      .notNull()
+      .default("out"),
+    endDate: text("end_date"),
+    project: text("project").notNull().default(""),
     createdAt: text("created_at").notNull(),
   },
   (t) => [index("recurring_bills_company_idx").on(t.companyId)],
@@ -206,6 +212,7 @@ export const plannedItems = sqliteTable(
     amount: integer("amount").notNull(),
     date: text("date").notNull(),
     certainty: text("certainty").$type<Certainty>().notNull(),
+    project: text("project").notNull().default(""),
     createdAt: text("created_at").notNull(),
   },
   (t) => [index("planned_items_company_idx").on(t.companyId)],

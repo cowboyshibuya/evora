@@ -13,7 +13,12 @@ import { companyInput, entryInput } from "../lib/validation";
 import { calculateInvoiceTotals } from "../lib/invoices";
 import { COMPANY_LOGO_MAX_BYTES, companyLogoError } from "../lib/company-logo";
 import { fail, HttpError, json, limitedBody, safeBody } from "./http";
-import { cashRecords, handleCash, ownAccount } from "./cash-api";
+import {
+  cashRecords,
+  handleCash,
+  ownAccount,
+  repeatStatement,
+} from "./cash-api";
 import { handleRevenue } from "./revenue-api";
 import { financeWorkspace, handleClose, watchLockedMonths } from "./close-api";
 import { handleMcp } from "./mcp";
@@ -492,11 +497,15 @@ async function route(request: Request, watch: Watch): Promise<Response> {
       const id = crypto.randomUUID(),
         now = new Date().toISOString();
       const profile = await prepareProfile(db, companyId!, input);
+      const repeat = await repeatStatement(db, companyId, input);
       const insert = db
         .insert(entries)
         .values({ ...input, id, companyId, createdAt: now, updatedAt: now });
-      if (profile) await db.batch([insert, profile.statement]);
-      else await insert;
+      await db.batch([
+        insert,
+        ...(profile ? [profile.statement] : []),
+        ...(repeat ? [repeat.statement] : []),
+      ]);
       return json({ id }, 201);
     }
     if (path.startsWith("entries/")) {
@@ -663,6 +672,7 @@ async function route(request: Request, watch: Watch): Promise<Response> {
           return json({ ok: true });
         }
         const profile = await prepareProfile(db, companyId!, input);
+        const repeat = await repeatStatement(db, companyId, input);
         const update = db
           .update(entries)
           .set({ ...input, updatedAt: new Date().toISOString() })
@@ -675,6 +685,7 @@ async function route(request: Request, watch: Watch): Promise<Response> {
             409,
             "This item changed while you were editing. Refresh it and try again.",
           );
+        if (repeat) await repeat.statement;
         return json({ ok: true });
       }
       if (method === "DELETE") {

@@ -7,6 +7,7 @@ const pages = [
   "invoices",
   "cash",
   "bills",
+  "upcoming",
   "revenue",
   "spending",
   "close",

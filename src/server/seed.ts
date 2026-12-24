@@ -347,8 +347,18 @@ export async function seedDemo(userId: string) {
           ...owned(),
           type: "payout",
           title: "Card payments payout",
+          project: "",
           amount: 48000,
           date: iso(addDays(now, 5)),
+          certainty: "expected",
+        },
+        {
+          ...owned(),
+          type: "other",
+          title: "Photography for the new website",
+          project: "Website redesign",
+          amount: -65000,
+          date: iso(addDays(now, 24)),
           certainty: "expected",
         },
         {
@@ -399,11 +409,12 @@ export async function seedDemo(userId: string) {
       ),
       ...(
         [
-          ["Figma", 4500, 0, "useful"],
-          ["Workspace rent", 180000, 2, "essential"],
-          ["Team payroll", 1240000, 3, "essential"],
+          ["Figma", 4500, 0, "useful", "out"],
+          ["Workspace rent", 180000, 2, "essential", "out"],
+          ["Team payroll", 1240000, 3, "essential", "out"],
+          ["Juniper Books retainer", 90000, 5, "useful", "in"],
         ] as const
-      ).map(([supplier, amount, i, importance]) => {
+      ).map(([supplier, amount, i, importance, direction]) => {
         const day = i * 2 + 2,
           thisMonth = addDays(startOfMonth(now), day),
           next =
@@ -419,6 +430,7 @@ export async function seedDemo(userId: string) {
           nextDate: iso(next),
           anchorDay: day + 1,
           importance,
+          direction,
           scope: "business",
           status: "confirmed",
         });

@@ -27,6 +27,7 @@ import {
   type Explanation,
 } from "@/lib/cash-view";
 import { categoryTotals, summarize } from "@/lib/finance";
+import { expectedTotals } from "@/lib/upcoming";
 import { BriefDialog } from "./brief-dialog";
 import { Figure } from "./figure";
 import { SummaryStrip } from "./summary-strip";
@@ -76,6 +77,7 @@ export function Overview() {
     soon = format(addDays(parseISO(today()), DUE_SOON_DAYS), "yyyy-MM-dd"),
     due = view.items.filter((i) => i.amount < 0 && i.date <= soon),
     differences = position.accounts.filter((r) => r.difference),
+    coming = expectedTotals(view.items.filter((i) => i.date <= soon)).in,
     filings = workspace.deadlines.filter(
       (d) => d.status !== "filed" && d.date <= soon,
     );
@@ -197,9 +199,9 @@ export function Overview() {
               <Link
                 className="text-link"
                 to="/$page"
-                params={{ page: "bills" }}
+                params={{ page: "upcoming" }}
               >
-                All bills
+                All upcoming
                 <ArrowUpRight size={14} />
               </Link>
             }
@@ -229,6 +231,11 @@ export function Overview() {
                 {view.bills.length
                   ? "No known bill is due before then."
                   : "Not enough data. Confirm your recurring bills to see what is due."}
+              </p>
+            )}
+            {coming > 0 && (
+              <p className="field-hint">
+                {money(coming, currency)} is expected in by then.
               </p>
             )}
             {filings.map((d) => (

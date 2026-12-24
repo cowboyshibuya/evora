@@ -9,6 +9,7 @@ import {
   ArrowRight,
   Bell,
   Building2,
+  CalendarArrowDown,
   CalendarClock,
   CalendarDays,
   Check,
@@ -68,6 +69,7 @@ import { Transactions } from "./transactions";
 import { Invoices } from "./invoices";
 import { Cash } from "./cash";
 import { Bills } from "./bills";
+import { Upcoming } from "./upcoming";
 import { Revenue } from "./revenue";
 import { Spending } from "./spending";
 import { MonthEnd } from "./close";
@@ -96,7 +98,13 @@ const navigation = [
   },
   { page: "invoices", label: "Invoices", icon: FileText, group: "Finance" },
   { page: "cash", label: "Cash", icon: Landmark, group: "Finance" },
-  { page: "bills", label: "Bills", icon: Repeat, group: "Finance" },
+  {
+    page: "upcoming",
+    label: "Upcoming",
+    icon: CalendarArrowDown,
+    group: "Finance",
+  },
+  { page: "bills", label: "Repeating", icon: Repeat, group: "Finance" },
   { page: "revenue", label: "Revenue", icon: Sprout, group: "Finance" },
   { page: "spending", label: "Spending", icon: Wallet, group: "Finance" },
   { page: "reports", label: "Reports", icon: TrendingUp, group: "Finance" },
@@ -391,6 +399,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
       transactions: Transactions,
       invoices: Invoices,
       cash: Cash,
+      upcoming: Upcoming,
       bills: Bills,
       revenue: Revenue,
       spending: Spending,

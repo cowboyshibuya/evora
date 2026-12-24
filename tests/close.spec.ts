@@ -244,6 +244,7 @@ test("the brief says what is unknown and never invents a zero", () => {
         amount: 900,
         date: "2026-06-20",
         certainty: "possible",
+        project: "",
       },
     ],
     deadlines: [

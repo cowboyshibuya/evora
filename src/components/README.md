@@ -11,6 +11,9 @@ Follow the reuse rule in [AGENTS.md](../../AGENTS.md). Search here before creati
 | Cash-flow charts                                                 | `cash-flow-chart.tsx`         | `overview`, `report`; shared series, axes, tooltip and colors                                 |
 | Any calculated number                                            | `figure.tsx`                  | Opens to its formula, basis (fact or estimate) and records; "Not enough data" when unknown    |
 | Short forms in a dialog                                          | `form-dialog.tsx`             | One busy, error and close behavior                                                            |
+| Future money                                                     | `expected-money.tsx`          | `ExpectedTable` on Cash and Upcoming; `PlannedForm` for one-off amounts                       |
+| Repeating money                                                  | `repeating-form.tsx`          | One form for money in and out                                                                 |
+| Project name                                                     | `project-field.tsx`           | Suggests names in use                                                                         |
 | Forecast chart                                                   | `forecast-chart.tsx`          | Shares axes and tooltip with `cash-flow-chart.tsx`                                            |
 | Avatars                                                          | `Avatar` in `common.tsx`      | `default`, `party`; consistent company colors                                                 |
 | Company identity                                                 | `company-logo.tsx`            | `CompanyAvatar`, shared onboarding/settings `CompanyLogoUpload`; validated raster images      |

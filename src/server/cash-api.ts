@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { and, asc, eq, sql } from "drizzle-orm";
+import { format } from "date-fns";
 import type { database } from "./db";
 import {
   balanceChecks,
@@ -26,6 +27,8 @@ import {
   ruleInput,
 } from "../lib/validation";
 import { supplierKey, supplierName } from "../lib/classification";
+import { repeatFrom } from "../lib/recurring";
+import type { EntryInput, OriginalPayment } from "../lib/types";
 import { importedTransaction, planImport } from "../lib/import";
 
 type Database = ReturnType<typeof database>;
@@ -97,6 +100,76 @@ export async function cashRecords(db: Database, companyId?: string) {
     presets,
     plans: planRows,
     payouts: payoutRows,
+  };
+}
+
+/**
+ * Starts, changes or stops the repeating item behind a transaction. Links the
+ * transaction to it and returns the statement, wrapped so that awaiting this
+ * function does not run it.
+ */
+export async function repeatStatement(
+  db: Database,
+  companyId: string,
+  input: EntryInput,
+) {
+  const { repeat } = input;
+  delete input.repeat;
+  if (!repeat) return;
+  const { id, frequency, endDate } = repeat;
+  const own = and(
+    eq(recurringBills.id, id ?? ""),
+    eq(recurringBills.companyId, companyId),
+  );
+  const [current] = id ? await db.select().from(recurringBills).where(own) : [];
+  if (id && !current) fail(404, "This repeating item could not be found.");
+  if (frequency === "none")
+    return current
+      ? {
+          statement: db
+            .update(recurringBills)
+            .set({ status: "cancelled" })
+            .where(own),
+        }
+      : undefined;
+  const now = new Date(),
+    schedule = repeatFrom(input.date, frequency, format(now, "yyyy-MM-dd"));
+  if (endDate && endDate < schedule.nextDate)
+    fail(400, "The last date is before the next payment.");
+  if (current)
+    return {
+      statement: db
+        .update(recurringBills)
+        .set({
+          endDate,
+          frequency,
+          status: "confirmed",
+          ...(frequency === current.frequency ? {} : schedule),
+        })
+        .where(own),
+    };
+  const supplier = supplierName(input),
+    newId = crypto.randomUUID(),
+    original = input.data.original as OriginalPayment | undefined;
+  input.data.repeatId = newId;
+  return {
+    statement: db.insert(recurringBills).values({
+      id: newId,
+      companyId,
+      supplier,
+      match: supplierKey(supplier),
+      amount: Math.abs(input.amount),
+      direction: input.amount > 0 ? "in" : "out",
+      frequency,
+      ...schedule,
+      endDate,
+      project: String(input.data.project || "").slice(0, 100),
+      importance: "useful",
+      scope: input.scope ?? "business",
+      foreignCurrency: original?.currency || "",
+      status: "confirmed",
+      createdAt: now.toISOString(),
+    }),
   };
 }
 

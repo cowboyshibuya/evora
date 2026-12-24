@@ -100,6 +100,9 @@ const check = (
   createdAt,
 });
 const bill = (extra: Partial<RecurringBill> = {}): RecurringBill => ({
+  direction: "out",
+  endDate: null,
+  project: "",
   id: `b${++id}`,
   match: "hostly",
   supplier: "Hostly",
@@ -445,6 +448,7 @@ test("the forecast finds its lowest point, date and cause; refunds stay possible
       amount: 5000,
       date: "2026-06-20",
       certainty: "expected",
+      project: "",
     },
     {
       id: "p2",
@@ -453,6 +457,7 @@ test("the forecast finds its lowest point, date and cause; refunds stay possible
       amount: 9000,
       date: "2026-06-05",
       certainty: "certain",
+      project: "",
     },
   ];
   const input = {
