@@ -23,13 +23,22 @@ const CERTAINTY = {
 };
 
 /** Future money, each line opening the record behind it. */
-export function ExpectedTable({ items }: { items: ForecastItem[] }) {
+export function ExpectedTable({
+  items,
+  limit,
+}: {
+  items: ForecastItem[];
+  /** Start with this many rows; the rest open on request. */
+  limit?: number;
+}) {
   useI18n();
   const { workspace, openEntry, createEntry, canEdit } = useWorkspace(),
     { bills, income } = useCash(),
     currency = workspace.company?.currency,
     [planned, setPlanned] = useState<PlannedItem | null>(null),
-    [repeating, setRepeating] = useState<RecurringBill | null>(null);
+    [repeating, setRepeating] = useState<RecurringBill | null>(null),
+    [all, setAll] = useState(!limit),
+    shown = all ? items : items.slice(0, limit);
   const source = (i: ForecastItem) => {
     if (i.source === "invoice") {
       const entry = workspace.entries.find((e) => e.id === i.sourceId);
@@ -96,7 +105,7 @@ export function ExpectedTable({ items }: { items: ForecastItem[] }) {
   return (
     <>
       <DataTable
-        rows={items}
+        rows={shown}
         rowKey={(i) => i.id}
         columns={[
           {
@@ -158,7 +167,7 @@ export function ExpectedTable({ items }: { items: ForecastItem[] }) {
                 record && (
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="ghost"
                     aria-label={`${i.amount > 0 ? t("Mark as received") : t("Mark as paid")}: ${i.title}, ${shortDate(i.date)}`}
                     onClick={record}
                   >
@@ -172,6 +181,13 @@ export function ExpectedTable({ items }: { items: ForecastItem[] }) {
           },
         ]}
       />
+      {shown.length < items.length && (
+        <div className="table-footer">
+          <Button variant="ghost" size="sm" onClick={() => setAll(true)}>
+            {t("Show all {count}", { count: items.length })}
+          </Button>
+        </div>
+      )}
       {planned && (
         <PlannedForm item={planned} onClose={() => setPlanned(null)} />
       )}

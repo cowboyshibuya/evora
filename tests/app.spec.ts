@@ -43,7 +43,9 @@ test("demo: persistent bookkeeping, company switching, notes and original docume
     page.getByRole("button", { name: "Switch company" }),
   ).toContainText("North Ventures");
   await expect(page.getByRole("table").getByText(title)).toHaveCount(0);
-  await page.getByRole("link", { name: "Notes", exact: true }).click();
+  await page.getByRole("link", { name: "Documents", exact: true }).click();
+  const files = page.getByRole("navigation", { name: "Documents" });
+  await files.getByRole("link", { name: "Notes", exact: true }).click();
   await page.getByRole("button", { name: "Write a note", exact: true }).click();
   await page.getByLabel("Title", { exact: true }).fill("A note that stays");
   await page
@@ -57,7 +59,7 @@ test("demo: persistent bookkeeping, company switching, notes and original docume
   await expect(
     page.getByRole("heading", { name: "A note that stays" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Documents", exact: true }).click();
+  await files.getByRole("link", { name: "Documents", exact: true }).click();
   await page.getByLabel("Upload company documents").setInputFiles({
     name: "original-test.txt",
     mimeType: "text/plain",

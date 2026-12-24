@@ -39,6 +39,7 @@ import {
   Users,
   Wallet,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
@@ -48,8 +49,8 @@ import { cn, today } from "@/lib/utils";
 import type { Entry, EntryInput, Kind, Page, Workspace } from "@/lib/types";
 import { Avatar, Empty, Loading, Logo } from "./common";
 import { invoiceStatus } from "@/lib/invoices";
+import { Halftone } from "./halftone";
 import { Button } from "./ui/button";
-import { Separator } from "./ui/separator";
 import { Dialog } from "./ui/dialog";
 import {
   Dropdown,
@@ -84,48 +85,37 @@ import { Contacts } from "./contacts";
 import { Reports } from "./reports";
 import { Settings } from "./settings";
 
-const navigation = [
-  {
-    page: "overview",
-    label: "Overview",
-    icon: LayoutDashboard,
-    group: "Workspace",
-  },
-  {
-    page: "transactions",
-    label: "Transactions",
-    icon: ArrowDownUp,
-    group: "Finance",
-  },
-  { page: "invoices", label: "Invoices", icon: FileText, group: "Finance" },
-  { page: "cash", label: "Cash", icon: Landmark, group: "Finance" },
-  {
-    page: "upcoming",
-    label: "Upcoming",
-    icon: CalendarArrowDown,
-    group: "Finance",
-  },
-  { page: "bills", label: "Repeating", icon: Repeat, group: "Finance" },
-  { page: "revenue", label: "Revenue", icon: Sprout, group: "Finance" },
-  { page: "spending", label: "Spending", icon: Wallet, group: "Finance" },
-  { page: "reports", label: "Reports", icon: TrendingUp, group: "Finance" },
-  { page: "close", label: "Month end", icon: Lock, group: "Finance" },
-  { page: "calendar", label: "Calendar", icon: CalendarDays, group: "Company" },
-  {
-    page: "documents",
-    label: "Documents",
-    icon: FolderClosed,
-    group: "Company",
-  },
-  {
-    page: "deadlines",
-    label: "Deadlines",
-    icon: CalendarClock,
-    group: "Company",
-  },
-  { page: "notes", label: "Notes", icon: StickyNote, group: "Company" },
-  { page: "contacts", label: "Contacts", icon: Users, group: "Company" },
-] as const;
+/** The sidebar shows one link for each section; its pages sit side by side in the top bar. */
+const sections = [
+  [{ page: "overview", label: "Overview", icon: LayoutDashboard }],
+  [{ page: "transactions", label: "Transactions", icon: ArrowDownUp }],
+  [{ page: "invoices", label: "Invoices", icon: FileText }],
+  [
+    { page: "cash", label: "Cash", icon: Landmark },
+    { page: "upcoming", label: "Upcoming", icon: CalendarArrowDown },
+    { page: "bills", label: "Repeating", icon: Repeat },
+    { page: "spending", label: "Spending", icon: Wallet },
+  ],
+  [
+    { page: "reports", label: "Reports", icon: TrendingUp },
+    { page: "revenue", label: "Revenue", icon: Sprout },
+    { page: "close", label: "Month end", icon: Lock },
+  ],
+  [
+    { page: "calendar", label: "Calendar", icon: CalendarDays },
+    { page: "deadlines", label: "Deadlines", icon: CalendarClock },
+  ],
+  [
+    { page: "documents", label: "Documents", icon: FolderClosed },
+    { page: "notes", label: "Notes", icon: StickyNote },
+  ],
+  [{ page: "contacts", label: "Contacts", icon: Users }],
+] as const satisfies readonly (readonly {
+  page: Page;
+  label: string;
+  icon: LucideIcon;
+}[])[];
+const navigation = sections.flat();
 const kindPage: Record<Kind, Page> = {
   transaction: "transactions",
   invoice: "invoices",
@@ -410,10 +400,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
         )
         .slice(0, 12)
     : [];
-  const topLabel =
-    page === "settings"
-      ? "Settings"
-      : navigation.find((n) => n.page === page)?.label || "Overview";
+  const section = sections.find((pages) => pages.some((p) => p.page === page));
   const views = {
       overview: Overview,
       transactions: Transactions,
@@ -559,39 +546,34 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
             <kbd>⌘ K</kbd>
           </button>
           <nav className="sidebar-navigation">
-            {navigation.map((item, i) => (
-              <div key={item.page}>
-                {(i === 0 || navigation[i - 1].group !== item.group) && (
-                  <span className="nav-group-label">{t(item.group)}</span>
-                )}
+            {sections.map((pages) => {
+              const item = pages[0],
+                active = pages.some((p) => p.page === page);
+              return (
                 <Link
+                  key={item.page}
                   to={item.page === "overview" ? "/" : "/$page"}
                   params={item.page === "overview" ? {} : { page: item.page }}
-                  className={cn("nav-item", page === item.page && "active")}
+                  className={cn("nav-item", active && "active")}
                   aria-label={t(item.label)}
                   title={t(item.label)}
-                  aria-current={page === item.page ? "page" : undefined}
+                  aria-current={
+                    page === item.page ? "page" : active ? "true" : undefined
+                  }
                 >
-                  <item.icon size={17} />
+                  <item.icon size={18} />
                   <span>{t(item.label)}</span>
                   {item.page === "invoices" && overdueCount > 0 && (
                     <span className="nav-count">{overdueCount}</span>
                   )}
-                  {item.page === "overview" && (
-                    <span className="nav-active-dot" />
-                  )}
                 </Link>
-              </div>
-            ))}
+              );
+            })}
           </nav>
           <div className="sidebar-bottom">
             {workspace.user.isAnonymous && (
               <div className="demo-callout">
-                <span className="demo-callout-icon">
-                  <Building2 size={18} />
-                </span>
                 <strong>{t("A little less admin.")}</strong>
-                <p>{t("Make space for the work you love.")}</p>
                 <a href="/auth?mode=signup">
                   {t("Make it your workspace")}
                   <ArrowUpRight size={13} />
@@ -689,16 +671,22 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
               <Link to="/" className="breadcrumb-company">
                 {workspace.company?.name || t("Evora")}
               </Link>
-              <span className="breadcrumb-slash">/</span>
-              <span>{t(topLabel)}</span>
+              {section && section.length > 1 && (
+                <nav className="section-nav" aria-label={t(section[0].label)}>
+                  {section.map((item) => (
+                    <Link
+                      key={item.page}
+                      to="/$page"
+                      params={{ page: item.page }}
+                      aria-current={page === item.page ? "page" : undefined}
+                    >
+                      {t(item.label)}
+                    </Link>
+                  ))}
+                </nav>
+              )}
             </div>
             <div className="topbar-actions">
-              <span className="workspace-saved">
-                <span className="live-dot" />
-                {query.isFetching
-                  ? t("Updating workspace…")
-                  : t("Workspace up to date")}
-              </span>
               <Button
                 variant="ghost"
                 size="icon"
@@ -766,7 +754,6 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                   {t("Open your calendar")}
                 </DropdownItem>
               </Dropdown>
-              <Separator orientation="vertical" className="topbar-divider" />
               <QuickAddMenu />
             </div>
           </header>
@@ -775,7 +762,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
               <View />
             ) : (
               <div className="app-loading">
-                <Building2 size={34} />
+                <Halftone className="loading-tree" />
                 <h1>{t("Your next chapter starts here.")}</h1>
                 <p>{t("Create your first company to get started.")}</p>
               </div>
@@ -977,8 +964,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
             <kbd>{t("esc")}</kbd> {t("to close")}
           </span>
           <span>
-            {t("Searching")}
-            {workspace.company?.name}
+            {t("Searching")} {workspace.company?.name}
           </span>
         </div>
       </Dialog>

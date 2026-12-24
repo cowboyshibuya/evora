@@ -62,7 +62,7 @@ export function QuickAddMenu({
       onOpenChange={onOpenChange}
       trigger={
         trigger || (
-          <Button size="sm" disabled={!canEdit}>
+          <Button variant="outline" size="sm" disabled={!canEdit}>
             <Plus size={16} />
             {t("Quick add")}
             <ChevronDown size={13} />

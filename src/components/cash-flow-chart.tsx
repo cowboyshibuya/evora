@@ -12,8 +12,9 @@ import {
 import { monthlySeries } from "@/lib/finance";
 import type { Entry } from "@/lib/types";
 import { money } from "@/lib/utils";
+import { HalftoneFill } from "./halftone";
 
-export const axisTick = { fill: "var(--muted-foreground)", fontSize: 11 };
+export const axisTick = { fill: "var(--muted-foreground)", fontSize: 12 };
 /** Whole thousands for large values, plain amounts for small ones. */
 export const axisMoney = (value: number) =>
   Math.abs(value) >= 1000
@@ -22,7 +23,7 @@ export const axisMoney = (value: number) =>
 export const chartTooltip = {
   cursor: { stroke: "var(--border)" },
   contentStyle: {
-    borderRadius: 9,
+    borderRadius: 12,
     background: "var(--card)",
     color: "var(--foreground)",
     border: "1px solid var(--border)",
@@ -42,7 +43,7 @@ export function CashFlowChart({
   variant?: "overview" | "report";
 }) {
   useI18n();
-  const gradient = useId().replaceAll(":", "");
+  const pattern = useId().replaceAll(":", "");
   const report = variant === "report";
   return (
     <div
@@ -62,17 +63,8 @@ export function CashFlowChart({
               : { left: -18, right: 8, top: 12, bottom: 0 }
           }
         >
-          <defs>
-            <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.12} />
-              <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid
-            vertical={false}
-            stroke="var(--border)"
-            strokeDasharray="3 4"
-          />
+          <HalftoneFill id={pattern} />
+          <CartesianGrid vertical={false} stroke="var(--border-soft)" />
           <XAxis
             dataKey="month"
             axisLine={false}
@@ -85,7 +77,7 @@ export function CashFlowChart({
             tickLine={false}
             tick={axisTick}
             tickFormatter={axisMoney}
-            tickCount={5}
+            tickCount={4}
           />
           <Tooltip
             {...chartTooltip}
@@ -98,20 +90,20 @@ export function CashFlowChart({
             isAnimationActive={false}
             type="monotone"
             dataKey="expenses"
-            stroke="var(--chart-3)"
-            strokeWidth={1.8}
-            strokeDasharray="5 5"
+            stroke="var(--chart-2)"
+            strokeWidth={1.5}
+            strokeDasharray="4 4"
             fill="transparent"
-            dot={{ r: 2 }}
+            dot={false}
           />
           <Area
             isAnimationActive={false}
             type="monotone"
             dataKey="income"
-            stroke="var(--primary)"
-            strokeWidth={2.2}
-            fill={`url(#${gradient})`}
-            dot={{ r: 2 }}
+            stroke="var(--chart-1)"
+            strokeWidth={2}
+            fill={`url(#${pattern})`}
+            dot={false}
           />
         </AreaChart>
       </ResponsiveContainer>

@@ -22,7 +22,7 @@ export const Route = createRootRoute({
         content:
           "Your finances, invoices, documents, and plans. One thoughtful, open source workspace for your company.",
       },
-      { name: "theme-color", content: "#ffffff" },
+      { name: "theme-color", content: "#f9f8f3" },
     ],
     links: [
       { rel: "stylesheet", href: styles },

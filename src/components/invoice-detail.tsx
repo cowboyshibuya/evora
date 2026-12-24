@@ -136,8 +136,7 @@ export function InvoiceDetail({
               {shortDate(String(entry.data.issuedDate || entry.date))}
             </strong>
             <span className="field-hint">
-              {t("Due")}
-              {shortDate(entry.date)}
+              {t("Due")} {shortDate(entry.date)}
             </span>
           </div>
         </div>

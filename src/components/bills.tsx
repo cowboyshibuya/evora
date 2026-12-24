@@ -114,6 +114,7 @@ export function Bills() {
                   <div className="classify-actions">
                     <Button
                       size="sm"
+                      variant="outline"
                       aria-label={t("Confirm {supplier}", {
                         supplier: p.supplier,
                       })}
@@ -123,7 +124,7 @@ export function Bills() {
                     </Button>
                     <Button
                       size="sm"
-                      variant="outline"
+                      variant="ghost"
                       aria-label={t("{supplier} does not repeat", {
                         supplier: p.supplier,
                       })}

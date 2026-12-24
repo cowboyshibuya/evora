@@ -1,4 +1,5 @@
 import { t, useI18n } from "@/lib/i18n/react";
+import { useId } from "react";
 import {
   Area,
   AreaChart,
@@ -13,6 +14,7 @@ import {
 import type { Forecast } from "@/lib/forecast";
 import { longDate } from "@/lib/cash-view";
 import { money, shortDate } from "@/lib/utils";
+import { HalftoneFill } from "./halftone";
 import { axisTick, axisMoney, chartTooltip } from "./cash-flow-chart";
 
 export function ForecastChart({
@@ -23,6 +25,7 @@ export function ForecastChart({
   currency?: string;
 }) {
   useI18n();
+  const pattern = useId().replaceAll(":", "");
   const { days, lowest } = forecast;
   return (
     <div
@@ -44,11 +47,8 @@ export function ForecastChart({
           data={days.map((d) => ({ date: d.date, balance: d.balance / 100 }))}
           margin={{ left: 0, right: 12, top: 12, bottom: 0 }}
         >
-          <CartesianGrid
-            vertical={false}
-            stroke="var(--border)"
-            strokeDasharray="3 4"
-          />
+          <HalftoneFill id={pattern} />
+          <CartesianGrid vertical={false} stroke="var(--border-soft)" />
           <XAxis
             dataKey="date"
             axisLine={false}
@@ -77,17 +77,16 @@ export function ForecastChart({
             isAnimationActive={false}
             type="stepAfter"
             dataKey="balance"
-            stroke="var(--primary)"
+            stroke="var(--chart-1)"
             strokeWidth={2}
-            fill="var(--primary)"
-            fillOpacity={0.07}
+            fill={`url(#${pattern})`}
           />
           <ReferenceDot
             x={lowest.date}
             y={lowest.balance / 100}
-            r={4}
+            r={5}
             fill="var(--card)"
-            stroke="var(--primary)"
+            stroke="var(--foreground)"
             strokeWidth={2}
           />
         </AreaChart>

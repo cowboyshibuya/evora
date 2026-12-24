@@ -3,14 +3,7 @@ import { SummaryStrip } from "./summary-strip";
 import { SearchInput } from "./ui/search-input";
 import { DataTable, TableToolbar, TableFooter } from "./ui/data-table";
 import { useState } from "react";
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  Download,
-  Plus,
-  Wallet,
-  Upload,
-} from "lucide-react";
+import { Download, Plus, Upload } from "lucide-react";
 import type { Entry, OriginalPayment } from "@/lib/types";
 import { useWorkspace } from "@/lib/workspace-context";
 import { money, shortDate } from "@/lib/utils";
@@ -117,13 +110,11 @@ export function Transactions() {
               t("The sum of business transactions with money coming in."),
               summary.business.moneyIn,
             ),
-            icon: ArrowDownLeft,
             tone: "income",
           },
           {
             label: t("Business costs"),
             amount: summary.expenses,
-            icon: ArrowUpRight,
             explanation: sumOf(
               t("Business costs"),
               t("The sum of business transactions with money going out."),
@@ -133,7 +124,6 @@ export function Transactions() {
           {
             label: t("Business net"),
             amount: summary.net,
-            icon: Wallet,
             explanation: sumOf(
               t("Business net"),
               t(
@@ -216,7 +206,8 @@ export function Transactions() {
                     <strong>{entry.title}</strong>
                     <small>
                       {[
-                        entry.data.counterparty || t("Manual transaction"),
+                        entry.data.counterparty !== entry.title &&
+                          (entry.data.counterparty || t("Manual transaction")),
                         repeats.has(entry.id) &&
                           t(`Repeats ${repeats.get(entry.id)}`),
                         entry.data.project &&

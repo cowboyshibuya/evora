@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   FileText,
   Inbox,
-  Loader2,
   MoreHorizontal,
   Pencil,
   Trash2,
@@ -15,6 +14,7 @@ import type { Entry } from "@/lib/types";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { Checkbox } from "./ui/checkbox";
+import { Halftone } from "./halftone";
 import { Dropdown, DropdownItem, DropdownSeparator } from "./ui/dropdown-menu";
 
 export function Logo({
@@ -97,8 +97,7 @@ export function Loading() {
   useI18n();
   return (
     <div className="app-loading">
-      <Logo />
-      <Loader2 className="spin" size={22} />
+      <Halftone className="loading-tree" />
       <p>{t("Getting your workspace ready…")}</p>
     </div>
   );

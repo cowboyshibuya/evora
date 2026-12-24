@@ -2,7 +2,7 @@ import { errorMessage } from "@/lib/i18n";
 import { t, useI18n } from "@/lib/i18n/react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Check, Loader2 } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { api } from "@/lib/api";
 import {
@@ -14,6 +14,7 @@ import {
 } from "@/lib/auth-providers";
 import { Button } from "./ui/button";
 import { Logo } from "./common";
+import { Halftone } from "./halftone";
 
 function ProviderIcon({ provider }: { provider: AuthProvider }) {
   useI18n();
@@ -96,7 +97,6 @@ export function AuthPage() {
           <Logo />
         </a>
         <div className="auth-form-container">
-          <span className="eyebrow">{t("Your company, together.")}</span>
           <h1>
             {params.get("mode") === "signup"
               ? t("A little more room for your business.")
@@ -175,55 +175,12 @@ export function AuthPage() {
         </div>
       </main>
       <aside className="auth-aside">
-        <div className="auth-aside-content">
-          <span className="eyebrow">{t("A clear space for your company")}</span>
-          <h2>
-            {t("Less admin.")}
-            <br />
-            {t("More possibility.")}
-          </h2>
-          <p>
-            {t(
-              "The finances, the plans, the little details. Finally, all in one place.",
-            )}
-          </p>
-          <div className="auth-paper-scene" aria-hidden="true">
-            <div className="auth-paper back">
-              <span />
-              <span />
-              <span />
-            </div>
-            <div className="auth-paper middle">
-              <span />
-              <span />
-              <span />
-            </div>
-            <div className="auth-paper front">
-              <Logo />
-              <span className="paper-heading">
-                {t("Everything, in its place.")}
-              </span>
-              <div className="paper-check">
-                <Check size={13} />
-                {t("Finances in perspective")}
-              </div>
-              <div className="paper-check">
-                <Check size={13} />
-                {t("Documents close at hand")}
-              </div>
-              <div className="paper-check">
-                <Check size={13} />
-                {t("Room for what’s next")}
-              </div>
-              <span className="paper-signature">
-                {t("A little peace of mind.")}
-              </span>
-            </div>
-          </div>
-          <div className="auth-aside-footer">
-            <Logo variant="monochrome" />
-          </div>
-        </div>
+        <Halftone tone="light" />
+        <h2>
+          {t("Less admin.")}
+          <br />
+          {t("More possibility.")}
+        </h2>
       </aside>
     </div>
   );

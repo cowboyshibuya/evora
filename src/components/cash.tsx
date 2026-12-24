@@ -263,7 +263,7 @@ export function Cash() {
           </p>
         </div>
         {forecast && <ForecastChart forecast={forecast} currency={currency} />}
-        <ExpectedTable items={view.items} />
+        <ExpectedTable items={view.items} limit={8} />
         <p className="panel-note">
           {t(
             "The line uses certain and expected items, at the end of each day. Possible items, such as a refund you asked for, are listed but not counted. New sales that nobody has invoiced are not in the forecast: add them if you expect them.",

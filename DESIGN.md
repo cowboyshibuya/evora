@@ -13,11 +13,15 @@ Keep one implementation of behavior, accessibility, loading, empty, error and di
 
 ## Visual language
 
-- Geist Variable is the interface font. Keep the existing compact typography and spacing. Use tabular numerals for comparable amounts; permit longer French labels to wrap.
-- Neutral surfaces, restrained green actions, amber warnings and red errors. Use `--background`, `--card`, `--foreground`, `--muted-foreground`, `--border`, `--primary`, and the existing semantic state tokens. Exact values live in CSS.
+- Two typefaces. **Source Serif 4** (`--font-display`) sets page titles, dialog titles and headline figures at regular weight. **Geist** sets everything else, at 13–16px; 11–12px is for secondary details only. Use tabular numerals for comparable amounts; permit longer French labels to wrap.
+- An ivory page, near-black ink and one green. Primary buttons are ink; green marks the selected item, links and money coming in. Amber warns and red reports errors. Use `--background`, `--card`, `--foreground`, `--muted-foreground`, `--border`, `--primary`, and the existing semantic state tokens. Exact values live in CSS.
+- `--brand` fills whole surfaces only: the cash card on Overview and the sign-in panel. Use at most one on a screen. Marks and text on a page use `--primary` or the chart tokens, which stay readable in dark mode.
+- The illustration is a cork oak printed in small marks (`halftone.tsx`). It appears on brand surfaces, while loading and before the first company exists; charts repeat the dots under their main line. Do not scatter it as decoration.
 - Theme follows the operating system by default. Light/dark overrides are personal browser preferences. Both modes must cover dialogs, menus, chart tooltips, authentication and form controls.
-- Borders express structure; subtle shadows express elevation. Do not stack decorative cards or invent per-screen colors, radii or spacing systems.
+- Space and a small change of surface express structure. Panels have no border or shadow; hairlines separate rows; shadows belong to floating layers only. Categories and statuses are plain text, not boxed badges. Do not stack decorative cards or invent per-screen colors, radii or spacing systems.
 - Lead pages with one title and their useful controls. Modal headers show the title and close action, with accessible descriptions kept visually hidden. Never reintroduce a subtitle merely to fill space.
+- The sidebar has one link for each section. Related pages, such as Cash, Upcoming, Repeating and Spending, sit side by side in the top bar. Add a page to `sections` in `workspace-app.tsx`; search always lists every page.
+- Show a figure once on a screen. Give each view one primary action and keep the others quiet.
 - Keep the workspace switcher concise: company identity, selection, and switching controls. The sidebar can collapse on desktop; mobile keeps the full navigation drawer and usable names.
 
 ## Information and scope
