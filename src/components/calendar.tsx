@@ -56,7 +56,7 @@ export function Calendar() {
   return (
     <>
       <PageHeader
-        title="Room to plan ahead."
+        title="Calendar"
         actions={
           <>
             <Button

@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { RuleOffer } from "@/components/rule-dialog";
 import type { Entry, EntryInput, Kind, Workspace } from "./types";
 
 export interface WorkspaceContextValue {
@@ -14,6 +15,8 @@ export interface WorkspaceContextValue {
   uploadFiles: (files: File[], folder?: string) => Promise<void>;
   chooseFiles: () => void;
   reload: () => Promise<void>;
+  /** Asks whether to classify this supplier the same way from now on. */
+  offerRule: (offer: RuleOffer) => void;
   canEdit: boolean;
 }
 export const WorkspaceContext = createContext<WorkspaceContextValue | null>(

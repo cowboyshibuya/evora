@@ -1,8 +1,16 @@
 import { invoiceLineAmount, recordedInvoiceTotals } from "./invoices";
 import { companyLogoUrl } from "./company-logo";
 import { format } from "date-fns";
-import type { Company, Entry, InvoiceLine, Kind, Workspace } from "./types";
-import { money } from "./utils";
+import type {
+  BankAccount,
+  Company,
+  Entry,
+  InvoiceLine,
+  Kind,
+  Workspace,
+} from "./types";
+import { cashView } from "./cash-view";
+import { money, today } from "./utils";
 
 export function download(
   content: BlobPart | Uint8Array,
@@ -23,7 +31,7 @@ const safe = (value: unknown) => {
   const text = String(value ?? "");
   return /^[=+@\-\t\r]/.test(text) ? `'${text}` : text;
 };
-const rowsFor = (records: Entry[]) =>
+const rowsFor = (records: Entry[], accounts: BankAccount[]) =>
   records.map((e) => ({
     Title: e.title,
     Date: e.date,
@@ -31,14 +39,81 @@ const rowsFor = (records: Entry[]) =>
     Category: e.category,
     Status: e.status,
     "Amount (minor units)": e.amount,
+    ...(e.kind === "transaction"
+      ? {
+          "Counts as": e.scope,
+          "Bank account":
+            accounts.find((a) => a.id === e.accountId)?.name || "",
+        }
+      : {}),
     ...Object.fromEntries(
       Object.entries(e.data)
         .filter(([k]) => k !== "key")
         .map(([k, v]) => [k, typeof v === "object" ? JSON.stringify(v) : v]),
     ),
   }));
-export function toCsv(records: Entry[]) {
-  const rows = rowsFor(records),
+/** Records beside the entries that a complete copy of the company needs. */
+const financeRecords = (w: Workspace) => ({
+  accounts: w.accounts,
+  balanceChecks: w.checks,
+  recurringBills: w.bills,
+  expectedMoney: w.planned,
+  supplierRules: w.rules,
+  importPresets: w.presets,
+});
+/** The figures on screen, from the same calculation. */
+function cashRows(workspace: Workspace) {
+  const { position, free, forecast, loan } = cashView(workspace, today());
+  const row = (
+    Figure: string,
+    Basis: string,
+    amount: number | null,
+    Note = "",
+  ) => ({
+    Figure,
+    Basis,
+    "Amount (minor units)": amount ?? "Not enough data",
+    Note,
+  });
+  return [
+    ...position.accounts.flatMap(({ account, check, expected, difference }) => [
+      row(`${account.name}: expected balance`, "Fact", expected),
+      row(
+        `${account.name}: bank balance`,
+        "Fact",
+        check?.balance ?? null,
+        check?.date,
+      ),
+      row(`${account.name}: unexplained`, "Fact", difference),
+    ]),
+    row(
+      "Cash in the bank",
+      "Fact",
+      position.confirmed,
+      position.confirmedOn ?? "",
+    ),
+    row(
+      "Free to spend",
+      "Estimate",
+      free.amount,
+      "Tax and prepaid plans are not included",
+    ),
+    row(
+      "Lowest point in 90 days",
+      "Estimate",
+      forecast?.lowest.balance ?? null,
+      forecast?.lowest.date,
+    ),
+    row(
+      "Director’s loan",
+      "Fact",
+      loan.balance,
+      "Positive: the company owes the director",
+    ),
+  ];
+}
+export function toCsv(records: Entry[], accounts: BankAccount[] = []) {
+  const rows = rowsFor(records, accounts),
     columns = [...new Set(rows.flatMap((r) => Object.keys(r)))],
     encode = (v: unknown) => `"${safe(v).replaceAll('"', '""')}"`;
   return (
@@ -114,7 +189,11 @@ export async function exportWorkspace(
 ) {
   const base = `${workspace.company!.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${format(new Date(), "yyyy-MM-dd")}`;
   if (output === "csv")
-    return download(toCsv(records), `${base}.csv`, "text/csv;charset=utf-8");
+    return download(
+      toCsv(records, workspace.accounts),
+      `${base}.csv`,
+      "text/csv;charset=utf-8",
+    );
   if (output === "json")
     return download(
       JSON.stringify(
@@ -123,6 +202,7 @@ export async function exportWorkspace(
           company: workspace.company,
           team: workspace.members,
           entries: records,
+          ...financeRecords(workspace),
         },
         null,
         2,
@@ -148,6 +228,14 @@ export async function exportWorkspace(
         value,
       })),
     );
+    if (workspace.accounts.length) {
+      const cash = workbook.addWorksheet("Cash");
+      cash.columns = ["Figure", "Basis", "Amount (minor units)", "Note"].map(
+        (key) => ({ header: key, key, width: 34 }),
+      );
+      cash.addRows(cashRows(workspace));
+      cash.getRow(1).font = { bold: true };
+    }
     for (const kind of [
       "transaction",
       "invoice",
@@ -156,7 +244,10 @@ export async function exportWorkspace(
       "contact",
       "document",
     ] as Kind[]) {
-      const rows = rowsFor(records.filter((e) => e.kind === kind));
+      const rows = rowsFor(
+        records.filter((e) => e.kind === kind),
+        workspace.accounts,
+      );
       if (kind === "invoice")
         for (const row of rows) delete (row as Record<string, unknown>).lines;
       if (!rows.length) continue;
@@ -240,7 +331,11 @@ export async function exportWorkspace(
     }
     zip.file("team.json", JSON.stringify(workspace.members, null, 2));
     zip.file("records.json", JSON.stringify(records, null, 2));
-    zip.file("records.csv", toCsv(records));
+    zip.file(
+      "finance.json",
+      JSON.stringify(financeRecords(workspace), null, 2),
+    );
+    zip.file("records.csv", toCsv(records, workspace.accounts));
     zip.file("calendar.ics", calendarExport(records));
     zip.file(
       "README.txt",

@@ -10,6 +10,7 @@ import {
   Wallet,
   Upload,
 } from "lucide-react";
+import type { Entry, OriginalPayment } from "@/lib/types";
 import { useWorkspace } from "@/lib/workspace-context";
 import { money, shortDate } from "@/lib/utils";
 import { summarize } from "@/lib/finance";
@@ -19,6 +20,9 @@ import { Tabs } from "./ui/tabs";
 import { Empty, PageHeader, RecordMenu, TransactionIcon } from "./common";
 import { PeriodPicker, usePeriod } from "./period-picker";
 import { ImportDialog } from "./import-dialog";
+import { ClassifyPanel, RulesPanel } from "./classify-panel";
+import { sumOf } from "@/lib/cash-view";
+import { SCOPE_OPTIONS } from "@/lib/transaction-options";
 
 export function Transactions() {
   const {
@@ -32,6 +36,7 @@ export function Transactions() {
     { period, setPeriod } = usePeriod();
   const [query, setQuery] = useState(""),
     [tab, setTab] = useState("all"),
+    [scope, setScope] = useState("all"),
     [category, setCategory] = useState("all"),
     [page, setPage] = useState(1),
     [importing, setImporting] = useState(false);
@@ -46,6 +51,7 @@ export function Transactions() {
         (!period.from || e.date >= period.from) &&
         (!period.to || e.date <= period.to) &&
         (tab === "all" || (tab === "income" ? e.amount > 0 : e.amount < 0)) &&
+        (scope === "all" || e.scope === scope) &&
         (category === "all" || e.category === category) &&
         `${e.title} ${e.category} ${e.data.counterparty || ""}`
           .toLowerCase()
@@ -58,7 +64,7 @@ export function Transactions() {
   return (
     <>
       <PageHeader
-        title="Every movement, accounted for."
+        title="Transactions"
         actions={
           <>
             <Button
@@ -90,15 +96,43 @@ export function Transactions() {
         currency={workspace.company?.currency}
         items={[
           {
-            label: "Money in",
+            label: "Business income",
             amount: summary.income,
+            explanation: sumOf(
+              "Business income",
+              "The sum of business transactions with money coming in.",
+              summary.business.moneyIn,
+            ),
             icon: ArrowDownLeft,
             tone: "income",
           },
-          { label: "Money out", amount: summary.expenses, icon: ArrowUpRight },
-          { label: "Net cash flow", amount: summary.net, icon: Wallet },
+          {
+            label: "Business costs",
+            amount: summary.expenses,
+            icon: ArrowUpRight,
+            explanation: sumOf(
+              "Business costs",
+              "The sum of business transactions with money going out.",
+              summary.business.moneyOut,
+            ),
+          },
+          {
+            label: "Business net",
+            amount: summary.net,
+            icon: Wallet,
+            explanation: sumOf(
+              "Business net",
+              "Business income − business costs. Personal, transfer and unclear transactions are left out.",
+              summary.business.entries,
+              [
+                { label: "Business income", amount: summary.income },
+                { label: "Business costs", amount: -summary.expenses },
+              ],
+            ),
+          },
         ]}
       />
+      <ClassifyPanel />
       <section className="panel full-table-panel">
         <div className="table-top">
           <Tabs
@@ -124,6 +158,15 @@ export function Transactions() {
             placeholder="Search transactions…"
           />
           <div className="filter-controls">
+            <Select
+              value={scope}
+              onValueChange={setScope}
+              label="Filter by what it counts as"
+              options={[
+                { value: "all", label: "Business and personal" },
+                ...SCOPE_OPTIONS,
+              ]}
+            />
             <Select
               value={category}
               onValueChange={setCategory}
@@ -165,7 +208,17 @@ export function Transactions() {
               id: "category",
               header: "Category",
               cell: (entry) => (
-                <span className="category-badge">{entry.category}</span>
+                <span className="cell-stack">
+                  <span className="category-badge">{entry.category}</span>
+                  {entry.scope !== "business" && (
+                    <small>
+                      {
+                        SCOPE_OPTIONS.find((o) => o.value === entry.scope)!
+                          .label
+                      }
+                    </small>
+                  )}
+                </span>
               ),
             },
             {
@@ -186,6 +239,7 @@ export function Transactions() {
                 <>
                   {entry.amount > 0 ? "+" : "−"}
                   {money(Math.abs(entry.amount), workspace.company?.currency)}
+                  <OriginalAmount entry={entry} />
                 </>
               ),
               align: "right",
@@ -208,7 +262,7 @@ export function Transactions() {
         />
         {!filtered.length && (
           <Empty
-            title={query ? `No transactions for “${query}”` : "A clean start"}
+            title={query ? `No transactions for “${query}”` : "No transactions"}
             description="Add a transaction or choose a different period."
             action={
               <Button
@@ -217,6 +271,7 @@ export function Transactions() {
                   setQuery("");
                   setTab("all");
                   setCategory("all");
+                  setScope("all");
                   setPeriod({ label: "All time", from: "", to: "" });
                 }}
               >
@@ -256,11 +311,23 @@ export function Transactions() {
           of {filtered.length} transactions
         </TableFooter>
       </section>
+      <RulesPanel />
       <p className="page-note">
         Amounts are recorded in {workspace.company?.currency}. Invoice payments
         are added to your income automatically.
       </p>
       {importing && <ImportDialog onClose={() => setImporting(false)} />}
     </>
+  );
+}
+
+/** What the supplier charged, when it was not the company's currency. */
+function OriginalAmount({ entry }: { entry: Entry }) {
+  const original = entry.data.original as OriginalPayment | undefined;
+  if (!original?.currency || !original.amount) return null;
+  return (
+    <small className="original-amount">
+      {money(Math.abs(original.amount), original.currency)}
+    </small>
   );
 }

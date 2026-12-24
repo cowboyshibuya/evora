@@ -1,0 +1,14 @@
+{
+  "enabledPlugins": {
+    "interface@jutsu": true,
+    "workflow@jutsu": true
+  },
+  "extraKnownMarketplaces": {
+    "jutsu": {
+      "source": {
+        "source": "github",
+        "repo": "cowboyshibuya/jutsu"
+      }
+    }
+  }
+}

@@ -28,7 +28,7 @@ export function Settings() {
   const [tab, setTab] = useState("company");
   return (
     <>
-      <PageHeader title="Make yourself at home." />
+      <PageHeader title="Settings" />
       <section className="panel settings-panel appearance-settings">
         <PanelHeading title="Appearance" />
         <div className="settings-form">

@@ -6,7 +6,17 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
-import type { Kind, Role } from "../lib/types";
+import type {
+  Certainty,
+  Frequency,
+  Importance,
+  Kind,
+  PlannedItem,
+  RecurringBill,
+  Role,
+  Scope,
+} from "../lib/types";
+import type { ImportSettings } from "../lib/import";
 
 const timestamp = (name: string) =>
   integer(name, { mode: "timestamp_ms" }).notNull();
@@ -92,6 +102,8 @@ export const companies = sqliteTable("companies", {
   address: text("address").notNull().default(""),
   taxId: text("tax_id").notNull().default(""),
   fiscalMonth: integer("fiscal_month").notNull().default(1),
+  directorLoanOpening: integer("director_loan_opening"),
+  directorLoanDate: text("director_loan_date"),
   createdAt: text("created_at").notNull(),
 });
 export const memberships = sqliteTable(
@@ -111,6 +123,95 @@ export const memberships = sqliteTable(
     index("membership_user_idx").on(t.userId),
   ],
 );
+const companyOwned = {
+  id: text("id").primaryKey(),
+  companyId: text("company_id")
+    .notNull()
+    .references(() => companies.id, { onDelete: "cascade" }),
+};
+export const bankAccounts = sqliteTable(
+  "bank_accounts",
+  {
+    ...companyOwned,
+    name: text("name").notNull(),
+    openingBalance: integer("opening_balance").notNull(),
+    openingDate: text("opening_date").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("bank_accounts_company_idx").on(t.companyId)],
+);
+export const balanceChecks = sqliteTable(
+  "balance_checks",
+  {
+    ...companyOwned,
+    accountId: text("account_id")
+      .notNull()
+      .references(() => bankAccounts.id, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+    balance: integer("balance").notNull(),
+    userId: text("user_id").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [
+    index("balance_checks_company_idx").on(t.companyId, t.accountId, t.date),
+  ],
+);
+export const transactionRules = sqliteTable(
+  "transaction_rules",
+  {
+    ...companyOwned,
+    match: text("match").notNull(),
+    supplier: text("supplier").notNull(),
+    scope: text("scope").$type<Scope>().notNull(),
+    category: text("category").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [uniqueIndex("transaction_rules_unique").on(t.companyId, t.match)],
+);
+export const recurringBills = sqliteTable(
+  "recurring_bills",
+  {
+    ...companyOwned,
+    match: text("match").notNull(),
+    supplier: text("supplier").notNull(),
+    amount: integer("amount").notNull(),
+    frequency: text("frequency").$type<Frequency>().notNull(),
+    nextDate: text("next_date").notNull(),
+    anchorDay: integer("anchor_day").notNull(),
+    importance: text("importance").$type<Importance>().notNull(),
+    scope: text("scope").$type<Scope>().notNull(),
+    foreignCurrency: text("foreign_currency").notNull().default(""),
+    status: text("status").$type<RecurringBill["status"]>().notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("recurring_bills_company_idx").on(t.companyId)],
+);
+export const plannedItems = sqliteTable(
+  "planned_items",
+  {
+    ...companyOwned,
+    type: text("type").$type<PlannedItem["type"]>().notNull(),
+    title: text("title").notNull(),
+    amount: integer("amount").notNull(),
+    date: text("date").notNull(),
+    certainty: text("certainty").$type<Certainty>().notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("planned_items_company_idx").on(t.companyId)],
+);
+export const importPresets = sqliteTable(
+  "import_presets",
+  {
+    ...companyOwned,
+    name: text("name").notNull(),
+    headers: text("headers", { mode: "json" }).$type<string[]>().notNull(),
+    settings: text("settings", { mode: "json" })
+      .$type<ImportSettings>()
+      .notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [uniqueIndex("import_presets_unique").on(t.companyId, t.name)],
+);
 export const entries = sqliteTable(
   "entries",
   {
@@ -127,11 +228,17 @@ export const entries = sqliteTable(
     data: text("data", { mode: "json" })
       .$type<Record<string, unknown>>()
       .notNull(),
+    accountId: text("account_id").references(() => bankAccounts.id),
+    scope: text("scope").$type<Scope>().notNull().default("business"),
+    importKey: text("import_key"),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
   },
   (t) => [
     index("entries_company_kind_date_idx").on(t.companyId, t.kind, t.date),
+    uniqueIndex("entries_import_key_unique")
+      .on(t.accountId, t.importKey)
+      .where(sql`${t.importKey} IS NOT NULL`),
     uniqueIndex("entries_sales_invoice_number_unique")
       .on(t.companyId, sql`json_extract(${t.data}, '$.number')`)
       .where(

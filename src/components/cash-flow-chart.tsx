@@ -12,6 +12,23 @@ import { monthlySeries } from "@/lib/finance";
 import type { Entry } from "@/lib/types";
 import { money } from "@/lib/utils";
 
+export const axisTick = { fill: "var(--muted-foreground)", fontSize: 11 };
+/** Whole thousands for large values, plain amounts for small ones. */
+export const axisMoney = (value: number) =>
+  Math.abs(value) >= 1000
+    ? `${Math.round(value / 100) / 10}k`
+    : String(Math.round(value * 100) / 100);
+export const chartTooltip = {
+  cursor: { stroke: "var(--border)" },
+  contentStyle: {
+    borderRadius: 9,
+    background: "var(--card)",
+    color: "var(--foreground)",
+    border: "1px solid var(--border)",
+    fontSize: 12,
+  },
+};
+
 export function CashFlowChart({
   entries,
   currency,
@@ -29,7 +46,7 @@ export function CashFlowChart({
     <div
       className={report ? "report-chart" : "cashflow-chart"}
       role="img"
-      aria-label={`Cash flow over the last ${months} months. Income and expenses shown monthly.`}
+      aria-label={`Cash flow over the last ${months} months. Business income and costs by month. Months without transactions are left blank.`}
     >
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart
@@ -55,34 +72,21 @@ export function CashFlowChart({
             dataKey="month"
             axisLine={false}
             tickLine={false}
-            tick={{
-              fill: "var(--muted-foreground)",
-              fontSize: report ? 10 : 11,
-            }}
+            tick={axisTick}
             dy={report ? 0 : 8}
           />
           <YAxis
             axisLine={false}
             tickLine={false}
-            tick={{
-              fill: "var(--muted-foreground)",
-              fontSize: report ? 10 : 11,
-            }}
-            tickFormatter={(n) => `${n / 1000}k`}
+            tick={axisTick}
+            tickFormatter={axisMoney}
             tickCount={5}
           />
           <Tooltip
-            cursor={{ stroke: "var(--border)" }}
-            contentStyle={{
-              borderRadius: 9,
-              background: "var(--card)",
-              color: "var(--foreground)",
-              border: "1px solid var(--border)",
-              fontSize: 12,
-            }}
+            {...chartTooltip}
             formatter={(value, name) => [
-              money(Number(value) * 100, currency),
-              name === "income" ? "Income" : "Expenses",
+              money(Math.round(Number(value) * 100), currency),
+              name === "income" ? "Business income" : "Business costs",
             ]}
           />
           <Area
@@ -93,6 +97,7 @@ export function CashFlowChart({
             strokeWidth={1.8}
             strokeDasharray="5 5"
             fill="transparent"
+            dot={{ r: 2 }}
           />
           <Area
             isAnimationActive={false}
@@ -101,6 +106,7 @@ export function CashFlowChart({
             stroke="var(--primary)"
             strokeWidth={2.2}
             fill={`url(#${gradient})`}
+            dot={{ r: 2 }}
           />
         </AreaChart>
       </ResponsiveContainer>

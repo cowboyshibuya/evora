@@ -5,15 +5,18 @@ import { toast } from "sonner";
 import { Dialog } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { Status } from "./common";
+import { Field, Input } from "./ui/input";
+import { Select } from "./ui/select";
 import {
   recordedInvoiceTotals,
   invoiceLineAmount,
   invoiceStatus,
+  isOutstandingInvoice,
 } from "@/lib/invoices";
 import { useWorkspace } from "@/lib/workspace-context";
 import { api } from "@/lib/api";
 import { download, invoicePdf } from "@/lib/export";
-import { money, shortDate } from "@/lib/utils";
+import { money, shortDate, today } from "@/lib/utils";
 import type { Entry, InvoiceLine } from "@/lib/types";
 
 export function InvoiceDetail({
@@ -26,10 +29,21 @@ export function InvoiceDetail({
   onEdit: () => void;
 }) {
   const { workspace, reload, saveEntry, canEdit } = useWorkspace(),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [paidOn, setPaidOn] = useState(today()),
+    [source, setSource] = useState(workspace.accounts[0]?.id || "none");
   const company = workspace.company!,
     lines = (entry.data.lines as InvoiceLine[]) || [],
     { subtotal, tax } = recordedInvoiceTotals(entry);
+  // A payment that was already imported must be linked, not added again.
+  const signed =
+      entry.data.direction === "payable" ? -entry.amount : entry.amount,
+    matches = workspace.entries.filter(
+      (e) =>
+        e.kind === "transaction" && e.amount === signed && !e.data.invoiceId,
+    ),
+    linked = matches.find((e) => e.id === source),
+    unpaid = isOutstandingInvoice(entry);
   const exportPdf = async () => {
     try {
       download(
@@ -47,7 +61,18 @@ export function InvoiceDetail({
   const pay = async () => {
     setBusy(true);
     try {
-      await api(`entries/${entry.id}/pay`, { method: "POST" }, company.id);
+      await api(
+        `entries/${entry.id}/pay`,
+        {
+          method: "POST",
+          body: JSON.stringify(
+            linked
+              ? { transactionId: linked.id }
+              : { date: paidOn, accountId: source === "none" ? null : source },
+          ),
+        },
+        company.id,
+      );
       await reload();
       toast.success("Payment recorded. Your accounts are up to date.");
       onClose();
@@ -152,6 +177,45 @@ export function InvoiceDetail({
           <div className="payment-details">
             <span className="field-hint">Payment details</span>
             <p>{String(entry.data.paymentDetails)}</p>
+          </div>
+        )}
+        {canEdit && unpaid && (
+          <div className="form-grid payment-form">
+            <Field
+              label="Where is the payment?"
+              hint={
+                matches.length
+                  ? "Transactions with this exact amount are listed first."
+                  : "No imported transaction has this exact amount yet."
+              }
+            >
+              <Select
+                label="Where is the payment?"
+                value={source}
+                onValueChange={setSource}
+                options={[
+                  ...matches.map((e) => ({
+                    value: e.id,
+                    label: `${shortDate(e.date)} · ${e.title}`,
+                  })),
+                  ...workspace.accounts.map((a) => ({
+                    value: a.id,
+                    label: `Add it to ${a.name}`,
+                  })),
+                  { value: "none", label: "Not from a bank account" },
+                ]}
+              />
+            </Field>
+            {!linked && (
+              <Field label="Payment date">
+                <Input
+                  type="date"
+                  required
+                  value={paidOn}
+                  onChange={(e) => setPaidOn(e.target.value)}
+                />
+              </Field>
+            )}
           </div>
         )}
         {entry.status === "paid" && (

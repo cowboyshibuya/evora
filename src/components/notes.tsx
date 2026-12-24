@@ -42,7 +42,7 @@ export function Notes() {
   return (
     <>
       <PageHeader
-        title="For the things worth keeping."
+        title="Notes"
         actions={
           <>
             <Button variant="outline" onClick={() => exportData("note")}>

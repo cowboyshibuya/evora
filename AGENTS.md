@@ -10,6 +10,10 @@
 - Extract a shared abstraction for repeated behavior or a repeated visual pattern. Do not create speculative variants, unused helpers, or a large configurable component for unrelated workflows. Similar markup is acceptable when it represents different behavior and sharing would make the code harder to understand.
 - Remove imports, helpers, props, and styles made obsolete by a refactor. Update all affected callers and run the relevant checks.
 
+## Jutsu
+
+The `interface` and `workflow` skill groups from [Jutsu](https://jutsu.cowboyshibuya.dev/docs/) are enabled for this project in `.claude/settings.json`. Use the matching skill for page headers, responsive layouts, tables, menus and motion. The rules in this file and Evora's existing tokens and components take precedence; do not install Jutsu's token registry alongside them.
+
 ## Tooling and verification
 
 - Use **Bun** for dependencies and scripts. Commit `bun.lock`; do not create npm, pnpm, or Yarn lockfiles.

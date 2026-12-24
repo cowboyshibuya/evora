@@ -12,47 +12,9 @@ import { seedDemo } from "./seed";
 import { companyInput, entryInput } from "../lib/validation";
 import { calculateInvoiceTotals } from "../lib/invoices";
 import { COMPANY_LOGO_MAX_BYTES, companyLogoError } from "../lib/company-logo";
+import { fail, HttpError, json, limitedBody, safeBody } from "./http";
+import { cashRecords, handleCash, ownAccount } from "./cash-api";
 import { canEditRecords, canManageCompany } from "../lib/permissions";
-
-class HttpError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-const json = (data: unknown, status = 200) =>
-  Response.json(data, {
-    status,
-    headers: {
-      "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
-function fail(status: number, message: string): never {
-  throw new HttpError(status, message);
-}
-const safeBody = async (request: Request) => {
-  const text = await new Response(limitedBody(request, 1_000_000)).text();
-  return JSON.parse(text);
-};
-
-function limitedBody(request: Request, limit: number) {
-  let bytes = 0;
-  return (
-    request.body?.pipeThrough(
-      new TransformStream<Uint8Array, Uint8Array>({
-        transform(chunk, controller) {
-          bytes += chunk.byteLength;
-          if (bytes > limit)
-            controller.error(new HttpError(413, "This upload is too large."));
-          else controller.enqueue(chunk);
-        },
-      }),
-    ) ?? null
-  );
-}
 
 // Resolve links only within the authorized company. New profiles and their
 // source record are written in the same batch by the caller.
@@ -306,6 +268,7 @@ export async function handleApi(request: Request): Promise<Response> {
               .where(eq(entries.companyId, companyId))
               .orderBy(desc(entries.createdAt))
           : [],
+        ...(await cashRecords(db, companyId)),
         members: companyId
           ? await db
               .select({
@@ -340,18 +303,21 @@ export async function handleApi(request: Request): Promise<Response> {
       const { input, logo, removeLogo } = await readCompanyRequest(request);
       if (
         input.currency !== membership.company.currency &&
-        (
+        ((
           await db
             .select({ id: entries.id, kind: entries.kind })
             .from(entries)
             .where(eq(entries.companyId, companyId))
         ).some(
           (entry) => entry.kind === "transaction" || entry.kind === "invoice",
-        )
+        ) ||
+          Object.values(await cashRecords(db, companyId)).some(
+            (records) => records.length > 0,
+          ))
       )
         fail(
           400,
-          "Currency cannot be changed after invoices or financial transactions have been recorded. Create a separate company for another currency.",
+          "Currency cannot be changed after invoices, financial transactions or bank accounts have been recorded. Create a separate company for another currency.",
         );
       const oldLogoKey = membership.company.logoKey;
       const logoKey = logo
@@ -472,44 +438,16 @@ export async function handleApi(request: Request): Promise<Response> {
       }
       return json({ id }, 201);
     }
-    if (path === "import" && method === "POST") {
-      requireWrite();
-      const input = z
-        .object({
-          hash: z.string().regex(/^[a-f0-9]{64}$/),
-          records: z.array(entryInput).min(1).max(100),
-        })
-        .parse(await safeBody(request));
-      if (
-        input.records.some(
-          (record) => record.kind !== "transaction" || record.data.invoiceId,
-        )
-      )
-        fail(400, "Only independent transactions can be imported.");
-      const existing = await db
-        .select({ id: entries.id })
-        .from(entries)
-        .where(eq(entries.id, `import_${companyId}_${input.hash}_0`))
-        .limit(1);
-      if (existing.length)
-        fail(409, "This file has already been imported into this company.");
-      const now = new Date().toISOString();
-      // Imported records retain their names, but cannot carry links from a
-      // different workspace or trigger profile creation as a side effect.
-      const statements = input.records.map((record, i) => {
-        delete record.data.profileId;
-        delete record.data.saveProfile;
-        return db.insert(entries).values({
-          ...record,
-          id: `import_${companyId}_${input.hash}_${i}`,
-          companyId,
-          createdAt: now,
-          updatedAt: now,
-        });
-      });
-      await db.batch([statements[0], ...statements.slice(1)]);
-      return json({ imported: input.records.length }, 201);
-    }
+    const cash = await handleCash({
+      db,
+      request,
+      path,
+      method,
+      companyId,
+      userId,
+      requireWrite,
+    });
+    if (cash) return cash;
     if (path === "entries" && method === "POST") {
       requireWrite();
       const input = entryInput.parse(await safeBody(request));
@@ -519,6 +457,7 @@ export async function handleApi(request: Request): Promise<Response> {
         fail(400, "Use file upload to add a document.");
       if (input.kind === "invoice" && input.status === "paid")
         fail(400, "Create the invoice first, then record the payment.");
+      await checkAccount(db, companyId, input);
       normalizeInvoice(input);
       const id = crypto.randomUUID(),
         now = new Date().toISOString();
@@ -560,23 +499,68 @@ export async function handleApi(request: Request): Promise<Response> {
         if (!["sent", "overdue", "paid"].includes(record.status))
           fail(400, "Mark the invoice as sent before recording payment.");
         const now = new Date().toISOString();
+        const text = await request.text();
+        const payment = z
+          .object({
+            date: z.iso.date().default(now.slice(0, 10)),
+            accountId: z.string().nullable().default(null),
+            transactionId: z.string().optional(),
+          })
+          .parse(text ? JSON.parse(text) : {});
+        if (payment.accountId)
+          await ownAccount(db, companyId, payment.accountId);
+        const linked = payment.transactionId
+          ? (
+              await db
+                .select()
+                .from(entries)
+                .where(
+                  and(
+                    eq(entries.id, payment.transactionId),
+                    eq(entries.companyId, companyId),
+                    eq(entries.kind, "transaction"),
+                  ),
+                )
+            )[0]
+          : undefined;
+        if (
+          payment.transactionId &&
+          (!linked ||
+            linked.data.invoiceId ||
+            record.status === "paid" ||
+            linked.amount !==
+              (record.data.direction === "payable"
+                ? -record.amount
+                : record.amount))
+        )
+          fail(400, "Choose an unused transaction with the invoice amount.");
+        const paidAt = linked?.date ?? payment.date;
         // Read the invoice inside the atomic batch so a concurrent edit cannot
-        // post an outdated amount or overwrite newer invoice details.
+        // post an outdated amount or overwrite newer invoice details. A payment
+        // linked to a bank transaction must not create a second transaction.
         const results = await env.DB.batch([
-          env.DB.prepare(
-            `INSERT INTO entries (id, company_id, kind, title, date, amount, category, status, data, created_at, updated_at)
+          linked
+            ? env.DB.prepare(
+                `UPDATE entries SET scope = 'business', data = json_set(data, '$.invoiceId', ?1), updated_at = ?2
+                WHERE id = ?3 AND company_id = ?4 AND json_extract(data, '$.invoiceId') IS NULL
+                AND abs(amount) = (SELECT amount FROM entries WHERE id = ?1 AND company_id = ?4 AND status IN ('sent', 'overdue'))`,
+              ).bind(id, now, linked.id, companyId)
+            : env.DB.prepare(
+                `INSERT INTO entries (id, company_id, kind, title, date, amount, category, status, data, account_id, created_at, updated_at)
             SELECT 'payment_' || id, company_id, 'transaction',
-              json_extract(data, '$.client') || ' · ' || json_extract(data, '$.number'), ?,
+              json_extract(data, '$.client') || ' · ' || json_extract(data, '$.number'), ?1,
               CASE WHEN json_extract(data, '$.direction') = 'payable' THEN -amount ELSE amount END,
               CASE WHEN json_extract(data, '$.direction') = 'payable' THEN category ELSE 'Client work' END,
-              'completed', json_object('counterparty', json_extract(data, '$.client'), 'invoiceId', id, 'method', 'Bank transfer', 'profileId', json_extract(data, '$.profileId')), ?, ?
-            FROM entries WHERE id = ? AND company_id = ? AND kind = 'invoice' AND status IN ('sent', 'overdue', 'paid')
+              'completed', json_object('counterparty', json_extract(data, '$.client'), 'invoiceId', id, 'method', 'Bank transfer', 'profileId', json_extract(data, '$.profileId')), ?2, ?3, ?3
+            FROM entries WHERE id = ?4 AND company_id = ?5 AND kind = 'invoice' AND status IN ('sent', 'overdue', 'paid')
+              AND NOT EXISTS (SELECT 1 FROM entries WHERE company_id = ?5 AND kind = 'transaction' AND json_extract(data, '$.invoiceId') = ?4)
             ON CONFLICT(id) DO NOTHING`,
-          ).bind(now.slice(0, 10), now, now, id, companyId),
+              ).bind(paidAt, payment.accountId, now, id, companyId),
           env.DB.prepare(
-            `UPDATE entries SET status = 'paid', data = json_set(data, '$.paidAt', ?), updated_at = ?
-            WHERE id = ? AND company_id = ? AND kind = 'invoice' AND status IN ('sent', 'overdue', 'paid')`,
-          ).bind(now, now, id, companyId),
+            `UPDATE entries SET status = 'paid', data = json_set(data, '$.paidAt', COALESCE(json_extract(data, '$.paidAt'), ?1)), updated_at = ?2
+            WHERE id = ?3 AND company_id = ?4 AND kind = 'invoice' AND status IN ('sent', 'overdue', 'paid')
+            AND EXISTS (SELECT 1 FROM entries WHERE company_id = ?4 AND kind = 'transaction' AND json_extract(data, '$.invoiceId') = ?3)`,
+          ).bind(paidAt, now, id, companyId),
         ]);
         if (!results[1].meta.changes)
           fail(
@@ -606,6 +590,12 @@ export async function handleApi(request: Request): Promise<Response> {
         if (input.kind !== record.kind)
           fail(400, "The item type cannot be changed.");
         if (record.kind === "document") input.data = record.data;
+        await checkAccount(db, companyId, input);
+        // What the bank reported stays as evidence when a person edits.
+        for (const key of ["imported", "original", "importFile"])
+          if (record.data[key] !== undefined)
+            input.data[key] = record.data[key];
+          else delete input.data[key];
         normalizeInvoice(input);
         if (input.kind === "invoice" && input.status === "paid")
           fail(400, "Use Record payment to mark an invoice as paid.");
@@ -706,6 +696,17 @@ export async function handleApi(request: Request): Promise<Response> {
   }
 }
 
+async function checkAccount(
+  db: ReturnType<typeof database>,
+  companyId: string,
+  input: EntryInput,
+) {
+  if (input.kind !== "transaction") {
+    delete input.accountId;
+    delete input.scope;
+  } else if (input.accountId) await ownAccount(db, companyId, input.accountId);
+}
+
 function normalizeInvoice(input: z.infer<typeof entryInput>) {
   if (input.kind !== "invoice") return;
   const lines = z
@@ -739,6 +740,7 @@ function normalizeInvoice(input: z.infer<typeof entryInput>) {
   const clientEmail = z
     .union([z.email(), z.literal("")])
     .parse(input.data.clientEmail ?? "");
+  if (input.data.expectedDate) z.iso.date().parse(input.data.expectedDate);
   const issuedDate = z.iso.date().parse(input.data.issuedDate ?? input.date);
   if (input.date < issuedDate)
     fail(400, "The due date must be on or after the issue date.");

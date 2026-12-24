@@ -1,0 +1,18 @@
+CREATE TABLE bank_accounts (id TEXT PRIMARY KEY, company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE, name TEXT NOT NULL, opening_balance INTEGER NOT NULL, opening_date TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE INDEX bank_accounts_company_idx ON bank_accounts(company_id);
+CREATE TABLE balance_checks (id TEXT PRIMARY KEY, company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE, account_id TEXT NOT NULL REFERENCES bank_accounts(id) ON DELETE CASCADE, date TEXT NOT NULL, balance INTEGER NOT NULL, user_id TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE INDEX balance_checks_company_idx ON balance_checks(company_id, account_id, date);
+CREATE TABLE transaction_rules (id TEXT PRIMARY KEY, company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE, match TEXT NOT NULL, supplier TEXT NOT NULL, scope TEXT NOT NULL, category TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE UNIQUE INDEX transaction_rules_unique ON transaction_rules(company_id, match);
+CREATE TABLE recurring_bills (id TEXT PRIMARY KEY, company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE, match TEXT NOT NULL, supplier TEXT NOT NULL, amount INTEGER NOT NULL, frequency TEXT NOT NULL, next_date TEXT NOT NULL, anchor_day INTEGER NOT NULL, importance TEXT NOT NULL, scope TEXT NOT NULL, foreign_currency TEXT NOT NULL DEFAULT '', status TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE INDEX recurring_bills_company_idx ON recurring_bills(company_id);
+CREATE TABLE planned_items (id TEXT PRIMARY KEY, company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE, type TEXT NOT NULL, title TEXT NOT NULL, amount INTEGER NOT NULL, date TEXT NOT NULL, certainty TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE INDEX planned_items_company_idx ON planned_items(company_id);
+CREATE TABLE import_presets (id TEXT PRIMARY KEY, company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE, name TEXT NOT NULL, headers TEXT NOT NULL, settings TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE UNIQUE INDEX import_presets_unique ON import_presets(company_id, name);
+ALTER TABLE entries ADD COLUMN account_id TEXT REFERENCES bank_accounts(id);
+ALTER TABLE entries ADD COLUMN scope TEXT NOT NULL DEFAULT 'business';
+ALTER TABLE entries ADD COLUMN import_key TEXT;
+CREATE UNIQUE INDEX entries_import_key_unique ON entries(account_id, import_key) WHERE import_key IS NOT NULL;
+ALTER TABLE companies ADD COLUMN director_loan_opening INTEGER;
+ALTER TABLE companies ADD COLUMN director_loan_date TEXT;

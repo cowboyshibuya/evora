@@ -19,12 +19,14 @@ import {
   FolderClosed,
   GitBranch,
   LayoutDashboard,
+  Landmark,
   Loader2,
   LogOut,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  Repeat,
   Search,
   Settings2,
   StickyNote,
@@ -60,6 +62,10 @@ import { ExportDialog } from "./export-dialog";
 import { Overview } from "./overview";
 import { Transactions } from "./transactions";
 import { Invoices } from "./invoices";
+import { Cash } from "./cash";
+import { Bills } from "./bills";
+import { RuleDialog, type RuleOffer } from "./rule-dialog";
+import { findRule } from "@/lib/classification";
 import { Calendar } from "./calendar";
 import { Documents } from "./documents";
 import { Notes } from "./notes";
@@ -81,6 +87,8 @@ const navigation = [
     group: "Finance",
   },
   { page: "invoices", label: "Invoices", icon: FileText, group: "Finance" },
+  { page: "cash", label: "Cash", icon: Landmark, group: "Finance" },
+  { page: "bills", label: "Bills", icon: Repeat, group: "Finance" },
   { page: "reports", label: "Reports", icon: TrendingUp, group: "Finance" },
   { page: "calendar", label: "Calendar", icon: CalendarDays, group: "Company" },
   {
@@ -154,6 +162,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
     [invoice, setInvoice] = useState<Entry | null>(null),
     [deleting, setDeleting] = useState<Entry | null>(null),
     [deleteBusy, setDeleteBusy] = useState(false);
+  const [ruleOffer, setRuleOffer] = useState<RuleOffer | null>(null);
   const [exportOptions, setExportOptions] = useState<{
     kind: string;
     from: string;
@@ -185,6 +194,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
     setInvoice(null);
     setDeleting(null);
     setExportOptions(null);
+    setRuleOffer(null);
   };
   useEffect(() => {
     setMobileNav(false);
@@ -244,6 +254,14 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
     } catch (e) {
       throw e;
     }
+  };
+  const offerRule = (offer: RuleOffer) => {
+    const rule = findRule(offer.supplier, workspace!.rules);
+    if (
+      offer.scope !== "unclear" &&
+      (rule?.scope !== offer.scope || rule.category !== offer.category)
+    )
+      setRuleOffer(offer);
   };
   const openEntry = (entry: Entry) => {
     if (entry.kind === "document") {
@@ -355,6 +373,8 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
       overview: Overview,
       transactions: Transactions,
       invoices: Invoices,
+      cash: Cash,
+      bills: Bills,
       calendar: Calendar,
       documents: Documents,
       notes: Notes,
@@ -373,6 +393,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
         openEntry,
         editEntry: (e) => setEditor({ kind: e.kind, entry: e }),
         createEntry,
+        offerRule,
         quickAdd,
         exportData: (kind = "all", from = "", to = "") =>
           setExportOptions({ kind, from, to }),
@@ -752,6 +773,9 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
             setInvoice(null);
           }}
         />
+      )}
+      {ruleOffer && (
+        <RuleDialog {...ruleOffer} onClose={() => setRuleOffer(null)} />
       )}
       {exportOptions && (
         <ExportDialog

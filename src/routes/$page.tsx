@@ -5,6 +5,8 @@ const pages = [
   "overview",
   "transactions",
   "invoices",
+  "cash",
+  "bills",
   "calendar",
   "documents",
   "notes",

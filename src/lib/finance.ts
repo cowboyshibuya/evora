@@ -1,15 +1,18 @@
 import {
-  addDays,
   addMonths,
-  differenceInCalendarDays,
   eachMonthOfInterval,
   endOfMonth,
   format,
-  parseISO,
   startOfMonth,
 } from "date-fns";
-import type { Entry } from "./types";
+import type { Entry, Scope } from "./types";
 
+const total = (entries: Entry[]) => entries.reduce((s, e) => s + e.amount, 0);
+
+/**
+ * Business income and costs for a period. Personal money, transfers and
+ * unclear transactions are reported beside them and never mixed in.
+ */
 export function summarize(records: Entry[], from = "", to = "") {
   const transactions = records.filter(
     (e) =>
@@ -17,17 +20,29 @@ export function summarize(records: Entry[], from = "", to = "") {
       (!from || e.date >= from) &&
       (!to || e.date <= to),
   );
-  const income = transactions
-    .filter((e) => e.amount > 0)
-    .reduce((s, e) => s + e.amount, 0);
-  const expenses = -transactions
-    .filter((e) => e.amount < 0)
-    .reduce((s, e) => s + e.amount, 0);
+  const split = (scope: Scope) => {
+    const entries = transactions.filter((e) => e.scope === scope),
+      moneyIn = entries.filter((e) => e.amount > 0),
+      moneyOut = entries.filter((e) => e.amount < 0);
+    return {
+      entries,
+      moneyIn,
+      moneyOut,
+      in: total(moneyIn),
+      out: total(moneyOut) ? -total(moneyOut) : 0,
+    };
+  };
+  const business = split("business");
   return {
-    income,
-    expenses,
-    net: income - expenses,
+    income: business.in,
+    expenses: business.out,
+    net: business.in - business.out,
     count: transactions.length,
+    transactions,
+    business,
+    personal: split("personal"),
+    transfer: split("transfer"),
+    unclear: split("unclear"),
   };
 }
 export function monthlySeries(records: Entry[], months = 6) {
@@ -41,11 +56,12 @@ export function monthlySeries(records: Entry[], months = 6) {
       format(date, "yyyy-MM-dd"),
       format(endOfMonth(date), "yyyy-MM-dd"),
     );
+    // A month without transactions is unknown, which is not the same as €0.
+    const known = summary.count > 0;
     return {
       month: format(date, "MMM"),
-      income: summary.income / 100,
-      expenses: summary.expenses / 100,
-      net: summary.net / 100,
+      income: known ? summary.income / 100 : null,
+      expenses: known ? summary.expenses / 100 : null,
     };
   });
 }
@@ -54,6 +70,7 @@ export function categoryTotals(records: Entry[], from = "", to = "") {
   for (const entry of records)
     if (
       entry.kind === "transaction" &&
+      entry.scope === "business" &&
       entry.amount < 0 &&
       (!from || entry.date >= from) &&
       (!to || entry.date <= to)
@@ -62,30 +79,4 @@ export function categoryTotals(records: Entry[], from = "", to = "") {
   return Object.entries(grouped)
     .map(([name, amount]) => ({ name, amount }))
     .sort((a, b) => b.amount - a.amount);
-}
-
-export function priorPeriod(from: string, to: string, label: string) {
-  if (!from || !to) return { from: "", to: "" };
-  const start = parseISO(from),
-    end = parseISO(to);
-  const months =
-    label === "This year"
-      ? 12
-      : label === "This quarter"
-        ? 3
-        : ["This month", "Last month"].includes(label)
-          ? 1
-          : 0;
-  return months
-    ? {
-        from: format(addMonths(start, -months), "yyyy-MM-dd"),
-        to: format(endOfMonth(addMonths(end, -months)), "yyyy-MM-dd"),
-      }
-    : {
-        from: format(
-          addDays(start, -differenceInCalendarDays(end, start) - 1),
-          "yyyy-MM-dd",
-        ),
-        to: format(addDays(start, -1), "yyyy-MM-dd"),
-      };
 }

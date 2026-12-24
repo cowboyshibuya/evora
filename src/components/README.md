@@ -9,6 +9,9 @@ Follow the reuse rule in [AGENTS.md](../../AGENTS.md). Search here before creati
 | Table controls                                                   | `TableToolbar`, `TableFooter` | Composed search, filters, counts and pagination actions                                       |
 | Financial summaries                                              | `summary-strip.tsx`           | Three or four columns; semantic amount tones and optional icons                               |
 | Cash-flow charts                                                 | `cash-flow-chart.tsx`         | `overview`, `report`; shared series, axes, tooltip and colors                                 |
+| Any calculated number                                            | `figure.tsx`                  | Opens to its formula, basis (fact or estimate) and records; "Not enough data" when unknown    |
+| Short forms in a dialog                                          | `form-dialog.tsx`             | One busy, error and close behavior                                                            |
+| Forecast chart                                                   | `forecast-chart.tsx`          | Shares axes and tooltip with `cash-flow-chart.tsx`                                            |
 | Avatars                                                          | `Avatar` in `common.tsx`      | `default`, `party`; consistent company colors                                                 |
 | Company identity                                                 | `company-logo.tsx`            | `CompanyAvatar`, shared onboarding/settings `CompanyLogoUpload`; validated raster images      |
 | Quick add                                                        | `quick-add-menu.tsx`          | Toolbar and calendar-day menus, shared shortcut labels; actions in `src/lib/quick-actions.ts` |
@@ -18,4 +21,4 @@ Follow the reuse rule in [AGENTS.md](../../AGENTS.md). Search here before creati
 
 Use semantic CSS tokens and these components' existing classes instead of copying styles to a page. Add a typed variant when an actual caller needs another presentation; avoid speculative variants and unrelated configuration flags.
 
-Business rules belong in `src/lib`, not UI modules. Invoice line rounding, totals and due status live in `invoices.ts`; company access rules live in `permissions.ts`; currency and financial-year choices live in `company-options.ts`. The API validates inputs and enforces the shared permission rules independently of the UI.
+Business rules belong in `src/lib`, not UI modules. Cash figures are calculated once in `cash-view.ts` and read through `useCash`; change records through `useCompanyApi`. Invoice line rounding, totals and due status live in `invoices.ts`; company access rules live in `permissions.ts`; currency and financial-year choices live in `company-options.ts`. The API validates inputs and enforces the shared permission rules independently of the UI.

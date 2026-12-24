@@ -5,23 +5,29 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
 import {
-  ArrowDownLeft,
   ArrowUpRight,
-  ArrowDownRight,
   ArrowRight,
   ChevronRight,
   Download,
+  Landmark,
   Plus,
-  Receipt,
-  TrendingUp,
+  Repeat,
+  TrendingDown,
+  Wallet,
 } from "lucide-react";
 import { useWorkspace } from "@/lib/workspace-context";
+import { addDays, format, parseISO } from "date-fns";
+import { useCash } from "@/hooks/use-cash";
+import { likelyCauses } from "@/lib/cash";
 import {
-  categoryTotals,
-  monthlySeries,
-  summarize,
-  priorPeriod,
-} from "@/lib/finance";
+  longDate,
+  lowestPointReason,
+  sumOf,
+  type Explanation,
+} from "@/lib/cash-view";
+import { categoryTotals, summarize } from "@/lib/finance";
+import { Figure } from "./figure";
+import { SummaryStrip } from "./summary-strip";
 import { cn, money, shortDate, today } from "@/lib/utils";
 import {
   Avatar,
@@ -37,19 +43,18 @@ import { Button } from "./ui/button";
 import { PeriodPicker, usePeriod } from "./period-picker";
 import { Select } from "./ui/select";
 
+const DUE_SOON_DAYS = 14;
+
 export function Overview() {
   const { workspace, createEntry, openEntry, saveEntry, exportData, canEdit } =
       useWorkspace(),
-    { entries, company, user } = workspace,
+    { entries, company } = workspace,
     { period, setPeriod } = usePeriod(),
     [months, setMonths] = useState("6");
-  const current = summarize(entries, period.from, period.to),
-    comparison = priorPeriod(period.from, period.to, period.label),
-    previous = summarize(entries, comparison.from, comparison.to);
+  const current = summarize(entries, period.from, period.to);
   const outstanding = entries.filter(
-      (e) => isOutstandingInvoice(e) && e.data.direction !== "payable",
-    ),
-    unpaid = outstanding.reduce((s, e) => s + e.amount, 0);
+    (e) => isOutstandingInvoice(e) && e.data.direction !== "payable",
+  );
   const events = entries
       .filter((e) => e.kind === "event" && e.status === "pending")
       .sort((a, b) => a.date.localeCompare(b.date)),
@@ -62,69 +67,70 @@ export function Overview() {
       "var(--chart-4)",
       "var(--chart-5)",
     ];
-  const delta = (value: number, before: number) =>
-    before ? Math.round(((value - before) / Math.abs(before)) * 100) : 0;
-  const hour = new Date().getHours(),
-    greeting =
-      hour < 12
-        ? "Good morning"
-        : hour < 18
-          ? "Good afternoon"
-          : "Good evening";
-  const sparkData = monthlySeries(entries, 6);
-  const spark = (key: "income" | "expenses" | "net") => {
-    const values = sparkData.map((d) => d[key]),
-      min = Math.min(...values),
-      max = Math.max(...values);
-    return values
-      .map(
-        (v, i) =>
-          `${i * 16},${max === min ? 17 : 30 - ((v - min) / (max - min)) * 27}`,
-      )
-      .join(" ");
-  };
-  const stats = [
+  const view = useCash(),
+    { position, forecast, explain, free } = view,
+    currency = company?.currency,
+    soon = format(addDays(parseISO(today()), DUE_SOON_DAYS), "yyyy-MM-dd"),
+    due = view.items.filter((i) => i.amount < 0 && i.date <= soon),
+    differences = position.accounts.filter((r) => r.difference);
+  const stats: {
+    label: string;
+    amount: number | null;
+    icon: typeof Wallet;
+    explanation: Explanation;
+    note: string;
+  }[] = [
     {
-      label: "Total income",
-      amount: current.income,
-      icon: ArrowDownLeft,
-      delta: delta(current.income, previous.income),
-      note: period.label === "All time" ? "all time" : "vs. previous period",
-      className: "income",
-      spark: spark("income"),
+      label: "Cash in the bank",
+      amount: position.confirmed,
+      icon: Landmark,
+      explanation: explain.cash,
+      note: position.confirmedOn
+        ? `Confirmed for ${longDate(position.confirmedOn)}`
+        : explain.cash.note!,
     },
     {
-      label: "Total expenses",
-      amount: current.expenses,
-      icon: ArrowUpRight,
-      delta: delta(current.expenses, previous.expenses),
-      note: period.label === "All time" ? "all time" : "vs. previous period",
-      className: "expense",
-      spark: spark("expenses"),
+      label: "Free to spend",
+      amount: free.amount,
+      icon: Wallet,
+      explanation: explain.free,
+      note:
+        free.amount === null
+          ? explain.free.note
+          : `Estimate. ${
+              free.reserved
+                ? `${money(free.reserved, currency)} is set aside for yearly bills`
+                : "Nothing is set aside for yearly bills"
+            }. Tax and prepaid plans are not included yet.`,
     },
     {
-      label: "Net cash flow",
-      amount: current.net,
-      icon: TrendingUp,
-      delta: delta(current.net, previous.net),
-      note: period.label === "All time" ? "all time" : "vs. previous period",
-      className: "income",
-      spark: spark("net"),
+      label: "Lowest point in 90 days",
+      amount: forecast?.lowest.balance ?? null,
+      icon: TrendingDown,
+      explanation: explain.lowest,
+      note: forecast
+        ? `Estimate. ${lowestPointReason(view, today())}.`
+        : explain.lowest.note!,
     },
     {
-      label: "Outstanding invoices",
-      amount: unpaid,
-      icon: Receipt,
-      delta: null,
-      note: `${outstanding.length} awaiting payment`,
-      className: "neutral",
-      spark: "",
+      label: "Monthly recurring revenue",
+      amount: null,
+      icon: Repeat,
+      explanation: {
+        title: "Monthly recurring revenue",
+        basis: "estimate",
+        formula:
+          "Active monthly plans + yearly plans ÷ 12, before tax and fees.",
+        lines: [],
+        note: "Evora does not track plans yet, so it cannot tell a yearly payment from a good month.",
+      },
+      note: "Needs your customers’ plans, which Evora does not track yet.",
     },
   ];
   return (
     <>
       <PageHeader
-        title={`${greeting}, ${user.name.split(" ")[0]}.`}
+        title="Overview"
         actions={
           <>
             <PeriodPicker period={period} onChange={setPeriod} />
@@ -138,6 +144,27 @@ export function Overview() {
           </>
         }
       />
+      {differences.map((r) => (
+        <div className="notice" role="status" key={r.account.id}>
+          <strong>
+            {money(Math.abs(r.difference!), currency)} is unexplained in{" "}
+            {r.account.name}
+          </strong>
+          <p>
+            The bank showed {money(r.check!.balance, currency)} on{" "}
+            {longDate(r.check!.date)}. Your transactions add up to{" "}
+            {money(r.expected, currency)}. Likely causes:
+          </p>
+          <ul>
+            {likelyCauses(r, entries).map((cause) => (
+              <li key={cause}>{cause}</li>
+            ))}
+          </ul>
+          <Link className="text-link" to="/$page" params={{ page: "cash" }}>
+            Compare on the Cash page
+          </Link>
+        </div>
+      ))}
       <div className="metrics-grid">
         {stats.map((stat) => (
           <section className="metric-card" key={stat.label}>
@@ -146,53 +173,123 @@ export function Overview() {
               <stat.icon size={17} />
             </div>
             <div className="metric-value">
-              {money(stat.amount, company?.currency)}
+              <Figure
+                amount={stat.amount}
+                currency={currency}
+                explanation={stat.explanation}
+              />
             </div>
-            <div className="metric-bottom">
-              <span
-                className={cn(
-                  "metric-change",
-                  stat.delta !== null && stat.className,
-                )}
-              >
-                {stat.delta !== null ? (
-                  <>
-                    {stat.delta < 0 ? (
-                      <ArrowDownRight size={12} />
-                    ) : (
-                      <ArrowUpRight size={12} />
-                    )}
-                    {Math.abs(stat.delta)}%
-                  </>
-                ) : (
-                  <span className="tiny-dot" />
-                )}
-              </span>
-              <span>{stat.note}</span>
-              {stat.spark && (
-                <svg
-                  className={cn("sparkline", stat.className)}
-                  viewBox="0 0 80 34"
-                  aria-hidden="true"
-                >
-                  <polyline
-                    points={stat.spark}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinejoin="round"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              )}
-            </div>
+            <p className="metric-note">{stat.note}</p>
           </section>
         ))}
       </div>
+      <div className="overview-equal-grid">
+        <section className="panel" aria-label="Bills due in 14 days">
+          <PanelHeading
+            title={`Due in the next ${DUE_SOON_DAYS} days`}
+            action={
+              <Link
+                className="text-link"
+                to="/$page"
+                params={{ page: "bills" }}
+              >
+                All bills
+                <ArrowUpRight size={14} />
+              </Link>
+            }
+          />
+          <div className="statement-body">
+            {due.map((item) => (
+              <div className="statement-row" key={item.id}>
+                <span>
+                  {item.title}
+                  <small>
+                    {shortDate(item.date, "d MMM")}
+                    {item.note ? ` · ${item.note}` : ""}
+                  </small>
+                </span>
+                <strong>{money(-item.amount, currency)}</strong>
+              </div>
+            ))}
+            {due.length > 0 ? (
+              <div className="statement-total">
+                <span>Total</span>
+                <strong>
+                  {money(-due.reduce((s, i) => s + i.amount, 0), currency)}
+                </strong>
+              </div>
+            ) : (
+              <p className="field-hint">
+                {view.bills.length
+                  ? "No known bill is due before then."
+                  : "Not enough data. Confirm your recurring bills to see what is due."}
+              </p>
+            )}
+          </div>
+        </section>
+        <section className="panel" aria-label="This week">
+          <PanelHeading title="What to do this week" />
+          <ol className="action-list">
+            {view.actions.map(({ id, title, reason, target }) => (
+              <li key={id}>
+                {"page" in target ? (
+                  <Link to="/$page" params={{ page: target.page }}>
+                    {title}
+                  </Link>
+                ) : (
+                  <button onClick={() => openEntry(target.entry)}>
+                    {title}
+                  </button>
+                )}
+                <p>{reason}</p>
+              </li>
+            ))}
+          </ol>
+          {!view.actions.length && (
+            <p className="panel-note">
+              {position.confirmed === null
+                ? explain.cash.note
+                : "Nothing needs you this week, as far as these records show."}
+            </p>
+          )}
+        </section>
+      </div>
+      <SummaryStrip
+        currency={currency}
+        items={[
+          {
+            label: `Business income · ${period.label}`,
+            amount: current.income,
+            explanation: sumOf(
+              "Business income",
+              "The sum of business transactions with money coming in.",
+              current.business.moneyIn,
+            ),
+          },
+          {
+            label: `Business costs · ${period.label}`,
+            amount: current.expenses,
+            explanation: sumOf(
+              "Business costs",
+              "The sum of business transactions with money going out.",
+              current.business.moneyOut,
+            ),
+          },
+          {
+            label: "Unpaid client invoices",
+            amount: outstanding.reduce((s, e) => s + e.amount, 0),
+            explanation: sumOf(
+              "Unpaid client invoices",
+              "The sum of sent invoices that are not paid, including VAT.",
+              outstanding,
+            ),
+          },
+        ]}
+      />
       <div className="overview-top-grid">
         <section className="panel cashflow-panel">
           <PanelHeading
-            title="Cash flow"
+            title="Business income and costs"
             action={
               <Select
                 className="compact-select"
@@ -226,7 +323,7 @@ export function Overview() {
           <div className="chart-footer">
             <span>
               <span className="live-dot" />
-              Your finances, in perspective
+              Months without transactions are blank
             </span>
             <Link to="/$page" params={{ page: "reports" }}>
               View reports
@@ -282,7 +379,7 @@ export function Overview() {
             ))}
             {!events.length && (
               <Empty
-                title="A clear calendar"
+                title="No reminders"
                 description="Add a reminder for your next important date."
               />
             )}
@@ -300,7 +397,7 @@ export function Overview() {
       <div className="overview-middle-grid">
         <section className="panel invoices-panel">
           <PanelHeading
-            title="Invoices to keep an eye on"
+            title="Unpaid client invoices"
             action={
               <Link
                 className="text-link"
@@ -355,14 +452,14 @@ export function Overview() {
             />
             {!outstanding.length && (
               <Empty
-                title="All caught up"
-                description="Your next invoice will appear here."
+                title="No unpaid invoices"
+                description="Sent invoices stay here until they are paid."
               />
             )}
           </>
         </section>
         <section className="panel expense-panel">
-          <PanelHeading title="Where it goes" />
+          <PanelHeading title="Business costs by category" />
           <div className="expense-total">
             {money(current.expenses, company?.currency)}
             <span>{period.label.toLowerCase()}</span>
@@ -424,9 +521,7 @@ export function Overview() {
             </button>
           ))}
           {!docs.length && (
-            <div className="muted no-documents">
-              Your company’s documents will find a home here.
-            </div>
+            <div className="muted no-documents">No documents yet.</div>
           )}
         </div>
       </section>

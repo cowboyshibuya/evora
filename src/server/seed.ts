@@ -3,7 +3,16 @@ import { addDays, addMonths, format, startOfMonth } from "date-fns";
 import { env } from "cloudflare:workers";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { database } from "./db";
-import { companies, entries, memberships } from "./schema";
+import {
+  balanceChecks,
+  bankAccounts,
+  companies,
+  entries,
+  memberships,
+  plannedItems,
+  recurringBills,
+} from "./schema";
+import { supplierKey } from "../lib/classification";
 import type { EntryInput } from "../lib/types";
 
 const iso = (date: Date) => format(date, "yyyy-MM-dd");
@@ -279,16 +288,117 @@ export async function seedDemo(userId: string) {
         description,
       });
     }
-    for (let offset = 0; offset < records.length; offset += 5) {
-      await db.insert(entries).values(
-        records.slice(offset, offset + 5).map((r) => ({
-          ...r,
-          id: crypto.randomUUID(),
-          companyId,
-          createdAt: timestamp,
-          updatedAt: timestamp,
-        })),
-      );
-    }
+    record(
+      "transaction",
+      "Corner Bakery",
+      iso(now),
+      -1840,
+      "Meals",
+      "completed",
+      {
+        counterparty: "Corner Bakery",
+        method: "Card",
+      },
+    );
+    records.at(-1)!.scope = "personal";
+    record(
+      "transaction",
+      "Card payment 8841",
+      iso(now),
+      -4200,
+      "Uncategorised",
+      "completed",
+      {
+        method: "Card",
+      },
+    );
+    records.at(-1)!.scope = "unclear";
+    const accountId = crypto.randomUUID(),
+      opening = 1500000;
+    const movement = records
+      .filter((r) => r.kind === "transaction")
+      .reduce((s, r) => s + r.amount, 0);
+    const owned = () => ({
+      id: crypto.randomUUID(),
+      companyId,
+      createdAt: timestamp,
+    });
+    await db.batch([
+      db.insert(bankAccounts).values({
+        ...owned(),
+        id: accountId,
+        name: "Main account",
+        openingBalance: opening,
+        openingDate: iso(startOfMonth(addMonths(now, -5))),
+      }),
+      // The first company shows what an unexplained difference looks like.
+      db.insert(balanceChecks).values({
+        ...owned(),
+        accountId,
+        date: iso(now),
+        balance: opening + movement - (index ? 0 : 3000),
+        userId,
+      }),
+      db.insert(plannedItems).values([
+        {
+          ...owned(),
+          type: "payout",
+          title: "Card payments payout",
+          amount: 48000,
+          date: iso(addDays(now, 5)),
+          certainty: "expected",
+        },
+        {
+          ...owned(),
+          type: "refund",
+          title: "Refund requested from a supplier",
+          amount: 12000,
+          date: iso(addDays(now, 10)),
+          certainty: "possible",
+        },
+      ]),
+      ...(
+        [
+          ["Figma", 4500, 0, "useful"],
+          ["Workspace rent", 180000, 2, "essential"],
+          ["Team payroll", 1240000, 3, "essential"],
+        ] as const
+      ).map(([supplier, amount, i, importance]) => {
+        const day = i * 2 + 2,
+          thisMonth = addDays(startOfMonth(now), day),
+          next =
+            thisMonth > now
+              ? thisMonth
+              : addDays(startOfMonth(addMonths(now, 1)), day);
+        return db.insert(recurringBills).values({
+          ...owned(),
+          match: supplierKey(supplier),
+          supplier,
+          amount: Math.round(amount * (index ? 0.3 : 1)),
+          frequency: "monthly",
+          nextDate: iso(next),
+          anchorDay: day + 1,
+          importance,
+          scope: "business",
+          status: "confirmed",
+        });
+      }),
+    ]);
+    // One batch is one round trip; five rows stay under D1's parameter limit.
+    const [first, ...rest] = Array.from(
+      { length: Math.ceil(records.length / 5) },
+      (_, i) =>
+        db.insert(entries).values(
+          records.slice(i * 5, i * 5 + 5).map((r) => ({
+            ...r,
+            accountId: r.kind === "transaction" ? accountId : null,
+            id: crypto.randomUUID(),
+            companyId,
+            createdAt: timestamp,
+            updatedAt: timestamp,
+          })),
+        ),
+    );
+    await db.batch([first, ...rest]);
   }
 }

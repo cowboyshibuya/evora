@@ -29,7 +29,7 @@ export function Contacts() {
   return (
     <>
       <PageHeader
-        title="The people behind the work."
+        title="Contacts"
         actions={
           <>
             <Button variant="outline" onClick={() => exportData("contact")}>

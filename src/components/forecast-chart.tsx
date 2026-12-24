@@ -1,0 +1,86 @@
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ReferenceDot,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import type { Forecast } from "@/lib/forecast";
+import { longDate } from "@/lib/cash-view";
+import { money, shortDate } from "@/lib/utils";
+import { axisTick, axisMoney, chartTooltip } from "./cash-flow-chart";
+
+export function ForecastChart({
+  forecast,
+  currency,
+}: {
+  forecast: Forecast;
+  currency?: string;
+}) {
+  const { days, lowest } = forecast;
+  return (
+    <div
+      className="cashflow-chart"
+      role="img"
+      aria-label={`Projected balance for ${days.length - 1} days. It starts at ${money(days[0].balance, currency)}, is lowest at ${money(lowest.balance, currency)} on ${longDate(lowest.date)} and ends at ${money(days.at(-1)!.balance, currency)}.`}
+    >
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart
+          data={days.map((d) => ({ date: d.date, balance: d.balance / 100 }))}
+          margin={{ left: 0, right: 12, top: 12, bottom: 0 }}
+        >
+          <CartesianGrid
+            vertical={false}
+            stroke="var(--border)"
+            strokeDasharray="3 4"
+          />
+          <XAxis
+            dataKey="date"
+            axisLine={false}
+            tickLine={false}
+            tick={axisTick}
+            minTickGap={40}
+            tickFormatter={(date) => shortDate(date, "d MMM")}
+          />
+          <YAxis
+            axisLine={false}
+            tickLine={false}
+            tick={axisTick}
+            width={52}
+            tickFormatter={axisMoney}
+          />
+          <Tooltip
+            {...chartTooltip}
+            labelFormatter={(date) => longDate(String(date))}
+            formatter={(value) => [
+              money(Math.round(Number(value) * 100), currency),
+              "Projected balance",
+            ]}
+          />
+          <ReferenceLine y={0} stroke="var(--destructive)" />
+          <Area
+            isAnimationActive={false}
+            type="stepAfter"
+            dataKey="balance"
+            stroke="var(--primary)"
+            strokeWidth={2}
+            fill="var(--primary)"
+            fillOpacity={0.07}
+          />
+          <ReferenceDot
+            x={lowest.date}
+            y={lowest.balance / 100}
+            r={4}
+            fill="var(--card)"
+            stroke="var(--primary)"
+            strokeWidth={2}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

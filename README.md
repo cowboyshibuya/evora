@@ -39,7 +39,11 @@ Pending SQL migrations are applied automatically during local development. In pr
 - Multiple companies, a company switcher, onboarding and company settings with private company-logo uploads
 - Owner, admin, member and viewer access; expiring email-bound invitation links
 - Income and expense transactions, category filters, period filters, search and pagination
-- CSV import with column mapping, validation, previews and duplicate-file protection
+- Bank accounts with an opening balance, dated balance checks and any unexplained difference with its likely causes
+- A 90-day forecast with its lowest point, the date money runs out and every item behind it, labeled certain, expected or possible
+- Recurring bills found in your transactions, with monthly cost, price increases and missed charges
+- Business, personal, transfer and unclear transactions, supplier rules and a director’s loan balance
+- CSV import of up to 5,000 rows with column mapping, a built-in Revolut Business setup, your own saved setups, original currency and fees, and a preview of new, duplicate and unclear rows; importing a file twice adds nothing
 - Sales invoices and supplier bills, quantity and VAT calculation, drafts, due dates, overdue detection, PDF generation and payment recording
 - Atomic, idempotent invoice payments; paid invoices and their payment records are locked against editing and deletion
 - Calendar with invoice due dates, reminders and monthly/annual recurrence; completing a repeating reminder creates its next occurrence
@@ -53,6 +57,12 @@ Pending SQL migrations are applied automatically during local development. In pr
 - Period and collection exports to Excel, CSV, JSON and ICS; complete ZIP archives with original documents, Markdown notes and generated invoice PDFs
 
 All monetary values are stored as integer minor units (cents). A company has a single currency. Company currency cannot be changed once transactions exist. Date-only values are stored as ISO `YYYY-MM-DD`; timestamps use UTC.
+
+## Cash
+
+Expected balance = opening balance + transactions since. **Cash in the bank** is always the figure you copied from your bank; Evora shows a difference and never corrects it. **Free to spend** is confirmed cash minus one twelfth of each yearly bill per month started. It does not include tax or prepaid plans yet, and says so.
+
+Migration `0004_cash.sql` only adds tables and columns. Existing transactions become business transactions that are not in any account, so past totals stay the same. Add an account on the Cash page and move them there in one step.
 
 ## Company logos
 

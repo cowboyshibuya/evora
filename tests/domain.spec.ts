@@ -25,6 +25,9 @@ const invoice: Entry = {
       { description: "Support", quantity: 3, unitPrice: 99 },
     ],
   },
+  accountId: null,
+  scope: "business",
+  importKey: null,
   createdAt: "2026-10-01T00:00:00Z",
   updatedAt: "2026-10-01T00:00:00Z",
 };

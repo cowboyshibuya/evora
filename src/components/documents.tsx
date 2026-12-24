@@ -57,7 +57,7 @@ export function Documents() {
   return (
     <>
       <PageHeader
-        title="Everything has a home here."
+        title="Documents"
         actions={
           <>
             <Button variant="outline" onClick={() => exportData("document")}>

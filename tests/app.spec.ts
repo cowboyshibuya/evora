@@ -19,7 +19,7 @@ test("demo: persistent bookkeeping, company switching, notes and original docume
   await page.goto("/");
   await expect(
     page.getByRole("heading", {
-      name: /Good (morning|afternoon|evening), Alex/,
+      name: "Overview",
     }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Transactions", exact: true }).click();
@@ -243,6 +243,26 @@ test("shareable invitations enforce verified email and viewer access; sessions c
       })
     ).status(),
   ).toBe(403);
+  for (const [method, path] of [
+    ["POST", "accounts"],
+    ["POST", "import"],
+    ["POST", "classify"],
+    ["POST", "rules"],
+    ["POST", "presets"],
+    ["POST", "bills"],
+    ["POST", "planned"],
+    ["PUT", "director-loan"],
+    ["DELETE", "planned/any"],
+  ])
+    expect(
+      (
+        await viewer.request.fetch(`/api/${path}?company=${companyId}`, {
+          method,
+          data: {},
+        })
+      ).status(),
+      `${method} ${path}`,
+    ).toBe(403);
   const recurring = await owner.request.post(
     `/api/entries?company=${companyId}`,
     {
@@ -303,7 +323,7 @@ test("desktop and mobile layouts, keyboard search, and accessible controls", asy
   await page.goto("/");
   await expect(
     page.getByRole("heading", {
-      name: /Good (morning|afternoon|evening), Alex/,
+      name: "Overview",
     }),
   ).toBeVisible();
   await page.keyboard.press("Control+k");
@@ -362,7 +382,7 @@ test("desktop and mobile layouts, keyboard search, and accessible controls", asy
   ).toBeTruthy();
   await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("link", { name: "Calendar", exact: true }).click();
-  await expect(page.locator("main h1")).toContainText("Room to plan ahead");
+  await expect(page.locator("main h1")).toContainText("Calendar");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -416,6 +436,17 @@ test("CSV import, duplicate protection, supplier payments and a complete portabl
     page.context(),
     "Import & Bills Studio",
   );
+  const account = await page.request.post(
+    `/api/accounts?company=${companyId}`,
+    {
+      data: {
+        name: "Main account",
+        openingBalance: 0,
+        openingDate: "2026-10-01",
+      },
+    },
+  );
+  expect(account.ok(), await account.text()).toBeTruthy();
   await page.goto("/transactions");
   await expect(page.locator("main h1")).toBeVisible();
   const file = {
@@ -427,17 +458,16 @@ test("CSV import, duplicate protection, supplier payments and a complete portabl
   };
   await page.getByRole("button", { name: "Import CSV" }).click();
   await page.getByLabel("Import CSV file").setInputFiles(file);
-  await expect(page.getByRole("dialog")).toContainText("2 transactions ready");
+  await expect(page.getByRole("dialog")).toContainText("2 rows found");
   await page
     .getByRole("button", { name: "Import 2 transactions", exact: true })
     .click();
   await expect(page.getByRole("dialog")).not.toBeVisible();
   await page.getByRole("button", { name: "Import CSV" }).click();
   await page.getByLabel("Import CSV file").setInputFiles(file);
-  await page
-    .getByRole("button", { name: "Import 2 transactions", exact: true })
-    .click();
-  await expect(page.getByRole("alert")).toContainText("already been imported");
+  await expect(
+    page.getByRole("button", { name: "Nothing new to import" }),
+  ).toBeDisabled();
   await page.getByRole("button", { name: "Close dialog" }).click();
   let workspace = await (await page.request.get("/api/workspace")).json();
   expect(workspace.entries).toHaveLength(2);

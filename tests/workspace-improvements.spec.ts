@@ -417,6 +417,8 @@ test("headers have only titles, breadcrumb returns to overview, and footers keep
     "/",
     "/transactions",
     "/invoices",
+    "/cash",
+    "/bills",
     "/calendar",
     "/documents",
     "/notes",
@@ -436,7 +438,7 @@ test("headers have only titles, breadcrumb returns to overview, and footers keep
   await expect(page).toHaveURL(`${TEST_ORIGIN}/`);
   await expect(
     page.getByRole("heading", {
-      name: /Good (morning|afternoon|evening), Alex/,
+      name: "Overview",
     }),
   ).toBeVisible();
   await page.screenshot({

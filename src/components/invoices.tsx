@@ -4,6 +4,8 @@ import { SearchInput } from "./ui/search-input";
 import { DataTable, TableToolbar, TableFooter } from "./ui/data-table";
 import { useState } from "react";
 import { Download, Plus } from "lucide-react";
+import { sumOf } from "@/lib/cash-view";
+import type { Entry } from "@/lib/types";
 import { useWorkspace } from "@/lib/workspace-context";
 import { shortDate } from "@/lib/utils";
 import { Button } from "./ui/button";
@@ -39,18 +41,27 @@ export function Invoices() {
             .includes(query.toLowerCase()),
       )
       .sort((a, b) => b.date.localeCompare(a.date));
-  const total = (status: string) =>
-    invoices
-      .filter((e) =>
-        status === "outstanding"
-          ? isOutstandingInvoice(e)
-          : invoiceStatus(e) === status,
-      )
-      .reduce((s, e) => s + e.amount, 0);
+  const summary = (
+    label: string,
+    include: (entry: Entry) => boolean,
+    tone?: "income" | "danger",
+  ) => {
+    const included = invoices.filter(include);
+    return {
+      label,
+      tone,
+      amount: included.reduce((s, e) => s + e.amount, 0),
+      explanation: sumOf(
+        label,
+        "The sum of these invoices, including VAT.",
+        included,
+      ),
+    };
+  };
   return (
     <>
       <PageHeader
-        title="Good work deserves to be paid."
+        title="Invoices"
         actions={
           <>
             <Button variant="outline" onClick={() => exportData("invoice")}>
@@ -79,19 +90,17 @@ export function Invoices() {
         columns="four"
         currency={workspace.company?.currency}
         items={[
-          {
-            label: direction === "payable" ? "Total bills" : "Total invoiced",
-            amount: invoices
-              .filter((e) => e.status !== "draft")
-              .reduce((sum, e) => sum + e.amount, 0),
-          },
-          { label: "Awaiting payment", amount: total("outstanding") },
-          { label: "Overdue", amount: total("overdue"), tone: "danger" },
-          {
-            label: direction === "payable" ? "Paid to suppliers" : "Paid",
-            amount: total("paid"),
-            tone: "income",
-          },
+          summary(
+            direction === "payable" ? "Total bills" : "Total invoiced",
+            (e) => e.status !== "draft",
+          ),
+          summary("Awaiting payment", isOutstandingInvoice),
+          summary("Overdue", (e) => invoiceStatus(e) === "overdue", "danger"),
+          summary(
+            direction === "payable" ? "Paid to suppliers" : "Paid",
+            (e) => e.status === "paid",
+            "income",
+          ),
         ]}
       />
       <section className="panel full-table-panel">

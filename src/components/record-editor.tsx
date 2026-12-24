@@ -1,6 +1,7 @@
 import {
   TRANSACTION_CATEGORIES,
   PAYMENT_METHODS,
+  SCOPE_OPTIONS,
 } from "@/lib/transaction-options";
 import { profileDefaults } from "@/lib/profiles";
 import { CompanyProfileField } from "./company-profile-field";
@@ -13,7 +14,9 @@ import { Field, Input, Textarea } from "./ui/input";
 import { Select } from "./ui/select";
 import { useWorkspace } from "@/lib/workspace-context";
 import { money, today } from "@/lib/utils";
-import type { Entry, EntryInput, InvoiceLine, Kind } from "@/lib/types";
+import { minorToInput, parseTyped } from "@/lib/money";
+import { supplierName } from "@/lib/classification";
+import type { Entry, EntryInput, InvoiceLine, Kind, Scope } from "@/lib/types";
 
 const titles: Record<Kind, string> = {
   transaction: "transaction",
@@ -34,7 +37,8 @@ export function RecordEditor({
   defaults?: Partial<EntryInput>;
   onClose: () => void;
 }) {
-  const { workspace, saveEntry, canEdit } = useWorkspace();
+  const { workspace, saveEntry, canEdit, offerRule } = useWorkspace(),
+    currency = workspace.company?.currency;
   const initial = {
     title: "",
     date: today(),
@@ -67,7 +71,9 @@ export function RecordEditor({
     [date, setDate] = useState(initial.date),
     [category, setCategory] = useState(initial.category),
     [status, setStatus] = useState(initial.status);
-  const [amount, setAmount] = useState(Math.abs(initial.amount) / 100 + ""),
+  const [amount, setAmount] = useState(
+      initial.amount ? minorToInput(Math.abs(initial.amount), currency) : "",
+    ),
     [direction, setDirection] = useState(
       initial.amount < 0 ? "expense" : "income",
     );
@@ -91,6 +97,10 @@ export function RecordEditor({
       { description: "", quantity: 1, unitPrice: 0 },
     ],
   );
+  const [scope, setScope] = useState<Scope>(entry?.scope ?? "business"),
+    [accountId, setAccountId] = useState(
+      entry ? entry.accountId : (workspace.accounts[0]?.id ?? null),
+    );
   const [saveProfile, setSaveProfile] = useState(false);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -133,7 +143,7 @@ export function RecordEditor({
         kind === "invoice"
           ? invoiceTotal
           : kind === "transaction"
-            ? Math.round(Number(amount) * 100) *
+            ? Math.abs(parseTyped(amount, currency)) *
               (direction === "expense" ? -1 : 1)
             : 0;
       await saveEntry(
@@ -144,6 +154,7 @@ export function RecordEditor({
           amount: total,
           category,
           status,
+          ...(kind === "transaction" ? { scope, accountId } : {}),
           data: {
             ...data,
             ...(["transaction", "invoice"].includes(kind)
@@ -155,6 +166,12 @@ export function RecordEditor({
         entry?.id,
       );
       onClose();
+      if (
+        kind === "transaction" &&
+        entry &&
+        (entry.scope !== scope || entry.category !== category)
+      )
+        offerRule({ supplier: supplierName({ title, data }), scope, category });
     } catch (error) {
       setError((error as Error).message);
     } finally {
@@ -233,7 +250,7 @@ export function RecordEditor({
                   (record) => record.title === e.target.value,
                 );
                 if (!previous) return;
-                setAmount(String(Math.abs(previous.amount) / 100));
+                setAmount(minorToInput(Math.abs(previous.amount), currency));
                 setCategory(previous.category);
                 setData((current) => ({
                   ...current,
@@ -297,6 +314,34 @@ export function RecordEditor({
                     options={PAYMENT_METHODS.map((method) => method)}
                   />
                 </Field>
+              </div>
+              <div className="form-grid">
+                <Field label="Counts as">
+                  <Select
+                    label="Counts as"
+                    value={scope}
+                    onValueChange={(value) => setScope(value as Scope)}
+                    options={SCOPE_OPTIONS}
+                  />
+                </Field>
+                {workspace.accounts.length > 0 && (
+                  <Field label="Bank account">
+                    <Select
+                      label="Bank account"
+                      value={accountId || "none"}
+                      onValueChange={(value) =>
+                        setAccountId(value === "none" ? null : value)
+                      }
+                      options={[
+                        ...workspace.accounts.map((a) => ({
+                          value: a.id,
+                          label: a.name,
+                        })),
+                        { value: "none", label: "Not from a bank account" },
+                      ]}
+                    />
+                  </Field>
+                )}
               </div>
               <CompanyProfileField
                 label="Client or supplier"
@@ -534,6 +579,16 @@ export function RecordEditor({
                   />
                 </Field>
               )}
+              <Field
+                label="Expected payment date (optional)"
+                hint="The forecast uses this instead of the due date."
+              >
+                <Input
+                  type="date"
+                  value={String(data.expectedDate || "")}
+                  onChange={(e) => put("expectedDate", e.target.value)}
+                />
+              </Field>
               <Field label="Payment details">
                 <Input
                   value={String(data.paymentDetails || "")}
