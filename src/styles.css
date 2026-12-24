@@ -980,7 +980,7 @@ kbd {
   top: 0;
   z-index: 30;
 }
-.breadcrumb {
+.topbar-lead {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -990,8 +990,15 @@ kbd {
   min-width: 0;
   flex: 1;
 }
-.breadcrumb-company {
-  padding-inline-end: 10px;
+.topbar-title {
+  min-width: 0;
+  overflow: hidden;
+  padding-inline-end: 12px;
+  color: var(--foreground);
+  font-size: 22px;
+  line-height: 32px;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
 }
 .sidebar-toggle {
   margin-inline-start: -7px;
@@ -1038,9 +1045,6 @@ kbd {
   color: var(--foreground);
   background: var(--primary-soft);
   font-weight: 500;
-}
-.breadcrumb-company {
-  color: var(--muted-foreground);
 }
 .topbar-actions {
   display: flex;
@@ -1099,21 +1103,12 @@ kbd {
   max-width: 1320px;
   margin-inline: auto;
 }
-.page-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 32px;
-}
-.page-heading > div:first-child {
-  min-width: 0;
-}
 .page-actions {
   display: flex;
   gap: 6px;
   align-items: center;
-  flex-shrink: 0;
+  justify-content: flex-end;
+  margin-bottom: 20px;
 }
 .period-button > svg:last-child {
   margin-inline-start: 4px;
@@ -1851,18 +1846,6 @@ i {
 .file-sheet > span {
   background: var(--primary);
 }
-.overview-footnote {
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-  gap: 16px;
-  font-size: 11px;
-  color: var(--subtle-foreground);
-  margin-top: 30px;
-  padding-top: 18px;
-  border-top: 0;
-}
-
 .summary-strip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3565,9 +3548,6 @@ dl.settings-list > div {
   .topbar {
     padding-inline: 25px;
   }
-  .page-heading {
-    gap: 17px;
-  }
   .upcoming-item {
     gap: 9px;
   }
@@ -3604,18 +3584,34 @@ dl.settings-list > div {
     max-width: 300px;
   }
 }
+/* Section tabs take their own line once a long title would crowd them. */
+@media (max-width: 1100px) {
+  .topbar {
+    height: auto;
+    flex-wrap: wrap;
+    min-height: 48px;
+    padding-block: 8px;
+    row-gap: 6px;
+  }
+  .topbar-lead {
+    display: contents;
+  }
+  .topbar-title {
+    flex: 1 1 0;
+    padding-inline-end: 0;
+    white-space: nowrap;
+  }
+  .topbar-actions {
+    margin-inline-start: auto;
+  }
+  .section-nav {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
 @media (max-width: 1000px) {
   .main-content {
     padding: 25px 23px;
-  }
-  .page-heading {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 19px;
-    margin-bottom: 23px;
-  }
-  .page-actions {
-    width: 100%;
   }
   .cashflow-chart {
     height: 225px;
@@ -3719,7 +3715,7 @@ dl.settings-list > div {
     padding-inline: 16px;
     gap: 10px;
   }
-  .breadcrumb {
+  .topbar-lead {
     gap: 8px;
   }
   .topbar-actions {
@@ -3775,30 +3771,11 @@ dl.settings-list > div {
   .sidebar {
     background: var(--background);
   }
-  .topbar {
-    height: auto;
-    flex-wrap: wrap;
-    padding-block: 10px;
-    row-gap: 6px;
-  }
-  .breadcrumb {
-    display: contents;
-  }
-  .topbar-actions {
-    margin-inline-start: auto;
-  }
-  .section-nav {
-    order: 1;
-    flex-basis: 100%;
-  }
   .filter-controls {
     flex-wrap: wrap;
   }
   .table-footer > div > span {
     white-space: nowrap;
-  }
-  .page-heading h1 {
-    font-size: 34px;
   }
   .panel-heading {
     padding: 20px 20px 0;
@@ -3865,6 +3842,13 @@ dl.settings-list > div {
   }
   .topbar-actions {
     gap: 3px;
+  }
+  .topbar-title {
+    font-size: 20px;
+  }
+  .quick-add-trigger > span,
+  .quick-add-trigger > svg:last-child {
+    display: none;
   }
   .page-actions {
     flex-wrap: wrap;
@@ -4086,22 +4070,8 @@ dl.settings-list > div {
   .summary-strip.four > div > strong {
     font-size: 25px;
   }
-  .breadcrumb-company {
-    max-width: 130px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    padding: 0;
-  }
 }
 
-.brand-monochrome > span {
-  font-size: 16px;
-  color: var(--muted-foreground);
-  letter-spacing: -0.06em;
-}
-.brand-monochrome .brand-dot {
-  color: inherit;
-}
 .company-avatar {
   flex-shrink: 0;
   overflow: hidden;
@@ -4202,11 +4172,6 @@ dl.settings-list > div {
 .mobile-event-dots {
   position: relative;
   pointer-events: none;
-}
-.breadcrumb-company:hover {
-  color: var(--foreground);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 @media (hover: none), (max-width: 640px) {
   .calendar-day-plus {

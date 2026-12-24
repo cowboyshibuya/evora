@@ -14,7 +14,7 @@ import { vatSummary, type VatLine } from "@/lib/vat";
 import { useWorkspace } from "@/lib/workspace-context";
 import { Button } from "./ui/button";
 import { Tabs } from "./ui/tabs";
-import { PageHeader, PanelHeading } from "./common";
+import { PageActions, PanelHeading } from "./common";
 import { PeriodPicker, usePeriod } from "./period-picker";
 
 export function Reports() {
@@ -91,26 +91,21 @@ export function Reports() {
       .reduce((s, e) => s + recordedInvoiceTotals(e).tax, 0);
   return (
     <>
-      <PageHeader
-        title={t("Reports")}
-        actions={
-          <>
-            <PeriodPicker period={period} onChange={setPeriod} />
-            <Button
-              onClick={() =>
-                exportData(
-                  tab === "vat" ? "invoice" : "transaction",
-                  period.from,
-                  period.to,
-                )
-              }
-            >
-              <Download size={15} />
-              {t("Export report")}
-            </Button>
-          </>
-        }
-      />
+      <PageActions>
+        <PeriodPicker period={period} onChange={setPeriod} />
+        <Button
+          onClick={() =>
+            exportData(
+              tab === "vat" ? "invoice" : "transaction",
+              period.from,
+              period.to,
+            )
+          }
+        >
+          <Download size={15} />
+          {t("Export report")}
+        </Button>
+      </PageActions>
       <Tabs
         label={t("Report type")}
         value={tab}

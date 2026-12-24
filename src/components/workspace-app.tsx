@@ -85,20 +85,38 @@ import { Contacts } from "./contacts";
 import { Reports } from "./reports";
 import { Settings } from "./settings";
 
-/** The sidebar shows one link for each section; its pages sit side by side in the top bar. */
+/**
+ * The sidebar shows one link for each section; its pages sit side by side in the top bar.
+ * `title` heads the page when its short label needs the full name.
+ */
 const sections = [
   [{ page: "overview", label: "Overview", icon: LayoutDashboard }],
   [{ page: "transactions", label: "Transactions", icon: ArrowDownUp }],
   [{ page: "invoices", label: "Invoices", icon: FileText }],
   [
     { page: "cash", label: "Cash", icon: Landmark },
-    { page: "upcoming", label: "Upcoming", icon: CalendarArrowDown },
-    { page: "bills", label: "Repeating", icon: Repeat },
+    {
+      page: "upcoming",
+      label: "Upcoming",
+      title: "Upcoming money",
+      icon: CalendarArrowDown,
+    },
+    {
+      page: "bills",
+      label: "Repeating",
+      title: "Repeating payments",
+      icon: Repeat,
+    },
     { page: "spending", label: "Spending", icon: Wallet },
   ],
   [
     { page: "reports", label: "Reports", icon: TrendingUp },
-    { page: "revenue", label: "Revenue", icon: Sprout },
+    {
+      page: "revenue",
+      label: "Revenue",
+      title: "Recurring revenue",
+      icon: Sprout,
+    },
     { page: "close", label: "Month end", icon: Lock },
   ],
   [
@@ -113,9 +131,15 @@ const sections = [
 ] as const satisfies readonly (readonly {
   page: Page;
   label: string;
+  title?: string;
   icon: LucideIcon;
 }[])[];
 const navigation = sections.flat();
+function pageTitle(page: Page) {
+  const item = navigation.find((item) => item.page === page);
+  if (!item) return "Settings";
+  return "title" in item ? item.title : item.label;
+}
 const kindPage: Record<Kind, Page> = {
   transaction: "transactions",
   invoice: "invoices",
@@ -609,7 +633,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
         </aside>
         <div className="main-shell" inert={mobileNav}>
           <header className="topbar">
-            <div className="breadcrumb">
+            <div className="topbar-lead">
               <Button
                 className="mobile-menu"
                 variant="ghost"
@@ -652,9 +676,9 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                   />
                 </svg>
               </Button>
-              <Link to="/" className="breadcrumb-company">
-                {workspace.company?.name || t("Evora")}
-              </Link>
+              {workspace.company && (
+                <h1 className="topbar-title">{t(pageTitle(page))}</h1>
+              )}
               {section && section.length > 1 && (
                 <nav className="section-nav" aria-label={t(section[0].label)}>
                   {section.map((item) => (

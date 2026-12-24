@@ -7,7 +7,7 @@ import type { ForecastItem } from "@/lib/forecast";
 import { projectTotals, upcomingView } from "@/lib/upcoming";
 import { money, shortDate, today } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace-context";
-import { Empty, PageHeader, PanelHeading } from "./common";
+import { Empty, PageActions, PanelHeading } from "./common";
 import { ExpectedTable, PlannedForm } from "./expected-money";
 import { Figure } from "./figure";
 import { SummaryStrip } from "./summary-strip";
@@ -52,28 +52,23 @@ export function Upcoming() {
     .filter((m) => m.items.length);
   return (
     <>
-      <PageHeader
-        title={t("Upcoming money")}
-        actions={
-          <>
-            <Select
-              className="compact-select"
-              label={t("How far ahead")}
-              value={days}
-              onValueChange={setDays}
-              options={[
-                { value: "30", label: t("Next 30 days") },
-                { value: "90", label: t("Next 90 days") },
-                { value: "365", label: t("Next 12 months") },
-              ]}
-            />
-            <Button disabled={!canEdit} onClick={() => setAdding(true)}>
-              <Plus size={16} />
-              {t("Add expected money")}
-            </Button>
-          </>
-        }
-      />
+      <PageActions>
+        <Select
+          className="compact-select"
+          label={t("How far ahead")}
+          value={days}
+          onValueChange={setDays}
+          options={[
+            { value: "30", label: t("Next 30 days") },
+            { value: "90", label: t("Next 90 days") },
+            { value: "365", label: t("Next 12 months") },
+          ]}
+        />
+        <Button disabled={!canEdit} onClick={() => setAdding(true)}>
+          <Plus size={16} />
+          {t("Add expected money")}
+        </Button>
+      </PageActions>
       <SummaryStrip
         currency={currency}
         items={[

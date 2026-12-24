@@ -46,7 +46,7 @@ for (const { id, name } of AUTH_PROVIDERS) {
     const urls = await mockProviderConsent(page, id, email);
     // Start in the isolated demo to exercise anonymous-to-OAuth sign-in too.
     await page.goto("/");
-    await expect(page.locator("main h1")).toBeVisible();
+    await expect(page.locator(".topbar h1")).toBeVisible();
     await page.goto("/auth");
     await expect(
       page.getByRole("button", { name: `Continue with ${name}` }),
@@ -319,5 +319,5 @@ test("the sign-in panel settles into real text and respects reduced motion", asy
   await expect(page.locator(".living-tree")).toHaveCount(0);
   await expect(page.locator(".auth-aside > .halftone")).toBeVisible();
   await page.getByRole("link", { name: "Take a look around first" }).click();
-  await expect(page.locator("main h1")).toHaveText("Overview");
+  await expect(page.locator(".topbar h1")).toHaveText("Overview");
 });

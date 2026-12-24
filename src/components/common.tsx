@@ -17,21 +17,15 @@ import { Checkbox } from "./ui/checkbox";
 import { Halftone } from "./halftone";
 import { Dropdown, DropdownItem, DropdownSeparator } from "./ui/dropdown-menu";
 
-export function Logo({
-  variant = "default",
-}: { variant?: "default" | "monochrome" } = {}) {
+export function Logo() {
   useI18n();
   return (
-    <span
-      className={cn("brand", variant === "monochrome" && "brand-monochrome")}
-    >
-      {variant === "default" && (
-        <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-          <path d="m4 23 8-15h7L11 23H4Z" fill="currentColor" />
-          <path d="m14 23 8-15h6l-8 15h-6Z" fill="currentColor" opacity=".5" />
-          <path d="M10 26h18v-5H13l-3 5Z" fill="currentColor" />
-        </svg>
-      )}
+    <span className="brand">
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path d="m4 23 8-15h7L11 23H4Z" fill="currentColor" />
+        <path d="m14 23 8-15h6l-8 15h-6Z" fill="currentColor" opacity=".5" />
+        <path d="M10 26h18v-5H13l-3 5Z" fill="currentColor" />
+      </svg>
       <span>
         {t("evora")}
         <span className="brand-dot">.</span>
@@ -102,22 +96,9 @@ export function Loading() {
     </div>
   );
 }
-export function PageHeader({
-  title,
-  actions,
-}: {
-  title: string;
-  actions?: ReactNode;
-}) {
-  useI18n();
-  return (
-    <div className="page-heading">
-      <div>
-        <h1>{t(title)}</h1>
-      </div>
-      <div className="page-actions">{actions}</div>
-    </div>
-  );
+/** The controls that lead a page. Its title sits in the top bar. */
+export function PageActions({ children }: { children: ReactNode }) {
+  return <div className="page-actions">{children}</div>;
 }
 export function PanelHeading({
   title,

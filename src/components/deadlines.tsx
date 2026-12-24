@@ -10,7 +10,7 @@ import type { Deadline } from "@/lib/types";
 import { shortDate, today } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace-context";
 import { showError, useCompanyApi } from "@/hooks/use-company-api";
-import { Empty, PageHeader, PanelHeading } from "./common";
+import { Empty, PageActions, PanelHeading } from "./common";
 import { FormDialog } from "./form-dialog";
 import { Button } from "./ui/button";
 import { DataTable } from "./ui/data-table";
@@ -43,15 +43,12 @@ export function Deadlines() {
     setEditing({ ...template, status: "to confirm" });
   return (
     <>
-      <PageHeader
-        title={t("Deadlines")}
-        actions={
-          <Button disabled={!canEdit} onClick={() => setEditing({})}>
-            <Plus size={16} />
-            {t("Add deadline")}
-          </Button>
-        }
-      />
+      <PageActions>
+        <Button disabled={!canEdit} onClick={() => setEditing({})}>
+          <Plus size={16} />
+          {t("Add deadline")}
+        </Button>
+      </PageActions>
       <section
         className="panel full-table-panel cash-section"
         aria-label={t("Recorded deadlines")}

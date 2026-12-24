@@ -14,7 +14,7 @@ import {
 import { useWorkspace } from "@/lib/workspace-context";
 import { cn, readableSize, shortDate } from "@/lib/utils";
 import { Button } from "./ui/button";
-import { Empty, FileIcon, PageHeader, RecordMenu } from "./common";
+import { Empty, FileIcon, PageActions, RecordMenu } from "./common";
 
 export function Documents() {
   useI18n();
@@ -58,21 +58,16 @@ export function Documents() {
   };
   return (
     <>
-      <PageHeader
-        title={t("Documents")}
-        actions={
-          <>
-            <Button variant="outline" onClick={() => exportData("document")}>
-              <Download size={15} />
-              {t("Export documents")}
-            </Button>
-            <Button disabled={!canEdit} onClick={chooseFiles}>
-              <Plus size={16} />
-              {t("Upload document")}
-            </Button>
-          </>
-        }
-      />
+      <PageActions>
+        <Button variant="outline" onClick={() => exportData("document")}>
+          <Download size={15} />
+          {t("Export documents")}
+        </Button>
+        <Button disabled={!canEdit} onClick={chooseFiles}>
+          <Plus size={16} />
+          {t("Upload document")}
+        </Button>
+      </PageActions>
       <div className="folder-grid">
         <button
           onClick={() => setFolder("all")}

@@ -11,7 +11,7 @@ import { money, shortDate, today } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace-context";
 import { useCash } from "@/hooks/use-cash";
 import { showError, useCompanyApi } from "@/hooks/use-company-api";
-import { PageHeader, PanelHeading } from "./common";
+import { PageActions, PanelHeading } from "./common";
 import { Button } from "./ui/button";
 import { Select } from "./ui/select";
 
@@ -50,27 +50,24 @@ export function MonthEnd() {
     amount === null ? t("Not enough data") : money(amount, currency);
   return (
     <>
-      <PageHeader
-        title={t("Month end, {value}", { value: monthName(month) })}
-        actions={
-          <Select
-            className="compact-select"
-            label={t("Month")}
-            value={month}
-            onValueChange={setMonth}
-            options={Array.from({ length: 24 }, (_, i) => {
-              const value = format(
-                addMonths(parseISO(`${last}-01`), -i),
-                "yyyy-MM",
-              );
-              return {
-                value,
-                label: `${monthName(value)}${workspace.locks.some((l) => l.month === value) ? t(", locked") : ""}`,
-              };
-            })}
-          />
-        }
-      />
+      <PageActions>
+        <Select
+          className="compact-select"
+          label={t("Month")}
+          value={month}
+          onValueChange={setMonth}
+          options={Array.from({ length: 24 }, (_, i) => {
+            const value = format(
+              addMonths(parseISO(`${last}-01`), -i),
+              "yyyy-MM",
+            );
+            return {
+              value,
+              label: `${monthName(value)}${workspace.locks.some((l) => l.month === value) ? t(", locked") : ""}`,
+            };
+          })}
+        />
+      </PageActions>
       <div className="cash-grid">
         <section className="panel" aria-label={t("Checklist")}>
           <PanelHeading title={t("Checklist")} />

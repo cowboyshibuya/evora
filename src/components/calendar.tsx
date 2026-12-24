@@ -26,7 +26,7 @@ import { cn, money, shortDate, today } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace-context";
 import { Button } from "./ui/button";
 import { Select } from "./ui/select";
-import { CheckButton, Empty, PageHeader } from "./common";
+import { CheckButton, Empty, PageActions } from "./common";
 
 export function Calendar() {
   useI18n();
@@ -58,35 +58,28 @@ export function Calendar() {
     .sort((a, b) => a.date.localeCompare(b.date));
   return (
     <>
-      <PageHeader
-        title={t("Calendar")}
-        actions={
-          <>
-            <Button
-              variant="outline"
-              onClick={() =>
-                exportData(
-                  "all",
-                  format(month, "yyyy-MM-dd"),
-                  format(endOfMonth(month), "yyyy-MM-dd"),
-                )
-              }
-            >
-              <Download size={15} />
-              {t("Export calendar")}
-            </Button>
-            <Button
-              disabled={!canEdit}
-              onClick={() =>
-                createEntry("event", { date: selected || today() })
-              }
-            >
-              <Plus size={16} />
-              {t("Add reminder")}
-            </Button>
-          </>
-        }
-      />
+      <PageActions>
+        <Button
+          variant="outline"
+          onClick={() =>
+            exportData(
+              "all",
+              format(month, "yyyy-MM-dd"),
+              format(endOfMonth(month), "yyyy-MM-dd"),
+            )
+          }
+        >
+          <Download size={15} />
+          {t("Export calendar")}
+        </Button>
+        <Button
+          disabled={!canEdit}
+          onClick={() => createEntry("event", { date: selected || today() })}
+        >
+          <Plus size={16} />
+          {t("Add reminder")}
+        </Button>
+      </PageActions>
       <div className="calendar-layout">
         <section className="panel calendar-panel">
           <div className="calendar-toolbar">

@@ -9,7 +9,7 @@ import { money, today } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace-context";
 import { useCash } from "@/hooks/use-cash";
 import { showError, useCompanyApi } from "@/hooks/use-company-api";
-import { Empty, PageHeader, PanelHeading } from "./common";
+import { Empty, PageActions, PanelHeading } from "./common";
 import { Figure } from "./figure";
 import { ForecastChart } from "./forecast-chart";
 import { ExpectedTable, PlannedForm } from "./expected-money";
@@ -37,19 +37,16 @@ export function Cash() {
   const close = () => setEditing(null);
   return (
     <>
-      <PageHeader
-        title={t("Cash")}
-        actions={
-          <Button
-            variant={workspace.accounts.length ? "outline" : "default"}
-            disabled={!canEdit}
-            onClick={() => setEditing({ form: "account" })}
-          >
-            <Plus size={16} />
-            {t("Add bank account")}
-          </Button>
-        }
-      />
+      <PageActions>
+        <Button
+          variant={workspace.accounts.length ? "outline" : "default"}
+          disabled={!canEdit}
+          onClick={() => setEditing({ form: "account" })}
+        >
+          <Plus size={16} />
+          {t("Add bank account")}
+        </Button>
+      </PageActions>
       {!workspace.accounts.length && (
         <section className="panel">
           <Empty

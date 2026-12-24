@@ -18,7 +18,7 @@ import { SegmentedControl } from "./ui/segmented-control";
 import { Select } from "./ui/select";
 import { Tabs } from "./ui/tabs";
 import { AiAccess } from "./ai-access";
-import { Avatar, PageHeader } from "./common";
+import { Avatar } from "./common";
 import { SettingsSection } from "./settings-section";
 import { CompanyLogoUpload } from "./company-logo";
 import { companyLogoUrl, companyRequestBody } from "@/lib/company-logo";
@@ -28,7 +28,6 @@ export function Settings() {
   const [tab, setTab] = useState("company");
   return (
     <>
-      <PageHeader title={t("Settings")} />
       <Tabs
         label={t("Settings sections")}
         value={tab}

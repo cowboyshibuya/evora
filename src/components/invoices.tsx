@@ -12,7 +12,7 @@ import { shortDate } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Select } from "./ui/select";
 import { Tabs } from "./ui/tabs";
-import { Avatar, Empty, PageHeader, RecordMenu } from "./common";
+import { Avatar, Empty, PageActions, RecordMenu } from "./common";
 import { invoiceStatus, isOutstandingInvoice } from "@/lib/invoices";
 
 export function Invoices() {
@@ -62,34 +62,27 @@ export function Invoices() {
   };
   return (
     <>
-      <PageHeader
-        title={t("Invoices")}
-        actions={
-          <>
-            <Button variant="outline" onClick={() => exportData("invoice")}>
-              <Download size={15} />
-              {t("Export")}
-            </Button>
-            <Button
-              disabled={!canEdit}
-              onClick={() =>
-                createEntry("invoice", {
-                  category:
-                    direction === "payable"
-                      ? "Professional services"
-                      : "Services",
-                  data: { direction },
-                })
-              }
-            >
-              <Plus size={16} />
-              {direction === "payable"
-                ? t("Add supplier bill")
-                : t("Create invoice")}
-            </Button>
-          </>
-        }
-      />
+      <PageActions>
+        <Button variant="outline" onClick={() => exportData("invoice")}>
+          <Download size={15} />
+          {t("Export")}
+        </Button>
+        <Button
+          disabled={!canEdit}
+          onClick={() =>
+            createEntry("invoice", {
+              category:
+                direction === "payable" ? "Professional services" : "Services",
+              data: { direction },
+            })
+          }
+        >
+          <Plus size={16} />
+          {direction === "payable"
+            ? t("Add supplier bill")
+            : t("Create invoice")}
+        </Button>
+      </PageActions>
       <SummaryStrip
         columns="four"
         currency={workspace.company?.currency}

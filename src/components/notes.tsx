@@ -8,7 +8,7 @@ import { download } from "@/lib/export";
 import { shortDate } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Tabs } from "./ui/tabs";
-import { Empty, PageHeader, RecordMenu } from "./common";
+import { Empty, PageActions, RecordMenu } from "./common";
 import { DropdownItem } from "./ui/dropdown-menu";
 
 export function Notes() {
@@ -43,21 +43,16 @@ export function Notes() {
       );
   return (
     <>
-      <PageHeader
-        title={t("Notes")}
-        actions={
-          <>
-            <Button variant="outline" onClick={() => exportData("note")}>
-              <Download size={15} />
-              {t("Export notes")}
-            </Button>
-            <Button disabled={!canEdit} onClick={() => createEntry("note")}>
-              <Plus size={16} />
-              {t("Write a note")}
-            </Button>
-          </>
-        }
-      />
+      <PageActions>
+        <Button variant="outline" onClick={() => exportData("note")}>
+          <Download size={15} />
+          {t("Export notes")}
+        </Button>
+        <Button disabled={!canEdit} onClick={() => createEntry("note")}>
+          <Plus size={16} />
+          {t("Write a note")}
+        </Button>
+      </PageActions>
       <div className="notes-toolbar">
         <Tabs
           value={tab}

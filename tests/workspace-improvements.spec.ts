@@ -24,7 +24,7 @@ async function imageFile(page: Page, color = "#277455") {
 
 async function openDemo(page: Page, route = "/") {
   await page.goto(route);
-  await expect(page.locator("main h1")).toBeVisible();
+  await expect(page.locator(".topbar h1")).toBeVisible();
 }
 
 async function sequence(page: Page, key: string) {
@@ -315,7 +315,7 @@ test("quick-add hotkeys open all editors, upload documents, and pause while typi
   await sequence(page, "i");
   await expect(search).toHaveValue("ni");
   await expect(page.getByRole("dialog")).not.toBeVisible();
-  await page.locator("main h1").click();
+  await page.locator(".topbar h1").click();
   const chooserEvent = page.waitForEvent("filechooser");
   await sequence(page, "d");
   const chooser = await chooserEvent;
@@ -407,14 +407,11 @@ test("calendar day quick-add carries dates, preserves event clicks and works on 
   });
 });
 
-test("headers have only titles, breadcrumb returns to overview, and footers keep only the wordmark", async ({
+test("the top bar holds the only page title, and pages have no branded footer", async ({
   page,
 }) => {
   await openDemo(page);
-  await expect(page.locator(".overview-footnote")).toHaveText("evora.");
-  await expect(
-    page.locator(".overview-footnote .brand-monochrome"),
-  ).toBeVisible();
+  await expect(page.locator("main footer, main .brand")).toHaveCount(0);
   await expect(page.locator(".open-source-badge")).toHaveCount(0);
   for (const route of [
     "/",
@@ -430,20 +427,14 @@ test("headers have only titles, breadcrumb returns to overview, and footers keep
     "/settings",
   ]) {
     await page.goto(route);
-    await expect(page.locator("main h1")).toBeVisible();
-    await expect(
-      page.locator(".page-heading p, .page-heading .eyebrow, .panel-heading p"),
-    ).toHaveCount(0);
+    await expect(page.locator(".topbar h1")).toBeVisible();
+    await expect(page.locator("h1")).toHaveCount(1);
+    await expect(page.locator(".panel-heading p")).toHaveCount(0);
   }
-  const company = (await (await page.request.get("/api/workspace")).json())
-    .company;
-  await page.getByRole("link", { name: company.name, exact: true }).click();
-  await expect(page).toHaveURL(`${TEST_ORIGIN}/`);
-  await expect(
-    page.getByRole("heading", {
-      name: "Overview",
-    }),
-  ).toBeVisible();
+  await page.goto("/upcoming");
+  await expect(page.locator(".topbar h1")).toHaveText("Upcoming money");
+  await page.goto("/");
+  await expect(page.locator(".topbar h1")).toHaveText("Overview");
   await page.screenshot({
     path: "test-results/overview-simplified.png",
     fullPage: true,
@@ -480,7 +471,7 @@ test("viewers cannot use creation shortcuts or logo controls", async ({
     ).ok(),
   ).toBeTruthy();
   await page.goto("/calendar");
-  await expect(page.locator("main h1")).toBeVisible();
+  await expect(page.locator(".topbar h1")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Quick add", exact: true }),
   ).toBeDisabled();
@@ -531,7 +522,7 @@ test("create forms fold optional fields, keep actions in view and reopen for err
 }) => {
   await page.setViewportSize({ width: 1280, height: 620 });
   await page.goto("/");
-  await expect(page.locator("main h1")).toBeVisible();
+  await expect(page.locator(".topbar h1")).toBeVisible();
   const sidebar = page.getByRole("complementary", { name: "Main navigation" });
   await expect(sidebar.getByRole("link", { name: "Settings" })).toHaveCount(0);
   await page.getByRole("button", { name: "Account menu" }).click();

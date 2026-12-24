@@ -10,7 +10,7 @@ import { money, shortDate, today } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace-context";
 import { useCash } from "@/hooks/use-cash";
 import { showError, useCompanyApi } from "@/hooks/use-company-api";
-import { Empty, PageHeader, PanelHeading } from "./common";
+import { Empty, PageActions, PanelHeading } from "./common";
 import { Figure } from "./figure";
 import { FormDialog } from "./form-dialog";
 import { SummaryStrip } from "./summary-strip";
@@ -49,15 +49,12 @@ export function Revenue() {
   );
   return (
     <>
-      <PageHeader
-        title={t("Recurring revenue")}
-        actions={
-          <Button disabled={!canEdit} onClick={() => setEditing({})}>
-            <Plus size={16} />
-            {t("Add plan")}
-          </Button>
-        }
-      />
+      <PageActions>
+        <Button disabled={!canEdit} onClick={() => setEditing({})}>
+          <Plus size={16} />
+          {t("Add plan")}
+        </Button>
+      </PageActions>
       <SummaryStrip
         columns="four"
         currency={currency}

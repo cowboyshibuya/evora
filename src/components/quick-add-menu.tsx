@@ -62,9 +62,14 @@ export function QuickAddMenu({
       onOpenChange={onOpenChange}
       trigger={
         trigger || (
-          <Button variant="outline" disabled={!canEdit}>
+          <Button
+            className="quick-add-trigger"
+            variant="outline"
+            disabled={!canEdit}
+            aria-label={t("Quick add")}
+          >
             <Plus size={16} />
-            {t("Quick add")}
+            <span>{t("Quick add")}</span>
             <ChevronDown size={13} />
           </Button>
         )

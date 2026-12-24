@@ -32,9 +32,8 @@ import { cn, money, shortDate, today } from "@/lib/utils";
 import {
   Avatar,
   CheckButton,
-  Logo,
   Empty,
-  PageHeader,
+  PageActions,
   PanelHeading,
 } from "./common";
 import { isOutstandingInvoice } from "@/lib/invoices";
@@ -127,25 +126,20 @@ export function Overview() {
   ];
   return (
     <>
-      <PageHeader
-        title={t("Overview")}
-        actions={
-          <>
-            <PeriodPicker period={period} onChange={setPeriod} />
-            <Button variant="outline" onClick={() => setBrief(true)}>
-              <ScrollText size={15} />
-              {t("CFO brief")}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => exportData("all", period.from, period.to)}
-            >
-              <Download size={15} />
-              {t("Export")}
-            </Button>
-          </>
-        }
-      />
+      <PageActions>
+        <PeriodPicker period={period} onChange={setPeriod} />
+        <Button variant="outline" onClick={() => setBrief(true)}>
+          <ScrollText size={15} />
+          {t("CFO brief")}
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => exportData("all", period.from, period.to)}
+        >
+          <Download size={15} />
+          {t("Export")}
+        </Button>
+      </PageActions>
       {brief && <BriefDialog onClose={() => setBrief(false)} />}
       <section className="cash-hero">
         <Halftone tone="light" />
@@ -528,9 +522,6 @@ export function Overview() {
           </div>
         </section>
       </div>
-      <footer className="overview-footnote">
-        <Logo variant="monochrome" />
-      </footer>
     </>
   );
 }

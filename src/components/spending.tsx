@@ -17,7 +17,7 @@ import { money, shortDate, today } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace-context";
 import { useCash } from "@/hooks/use-cash";
 import { useCompanyApi } from "@/hooks/use-company-api";
-import { PageHeader, PanelHeading } from "./common";
+import { PanelHeading } from "./common";
 import { Figure } from "./figure";
 import { FormDialog } from "./form-dialog";
 import { Button } from "./ui/button";
@@ -41,7 +41,6 @@ export function Spending() {
     );
   return (
     <>
-      <PageHeader title={t("Spending")} />
       <div className="cash-grid">
         <AffordPanel />
         <section className="panel" aria-label={t("Free to spend")}>

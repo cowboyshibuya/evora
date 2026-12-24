@@ -12,7 +12,7 @@ import { useCash } from "@/hooks/use-cash";
 import { Button } from "./ui/button";
 import { Select } from "./ui/select";
 import { Tabs } from "./ui/tabs";
-import { Empty, PageHeader, RecordMenu, TransactionIcon } from "./common";
+import { Empty, PageActions, RecordMenu, TransactionIcon } from "./common";
 import { PeriodPicker, usePeriod } from "./period-picker";
 import { ImportDialog } from "./import-dialog";
 import { ClassifyPanel, RulesPanel } from "./classify-panel";
@@ -70,35 +70,27 @@ export function Transactions() {
     visible = filtered.slice((currentPage - 1) * 12, currentPage * 12);
   return (
     <>
-      <PageHeader
-        title={t("Transactions")}
-        actions={
-          <>
-            <Button
-              variant="outline"
-              disabled={!canEdit}
-              onClick={() => setImporting(true)}
-            >
-              <Upload size={15} />
-              {t("Import CSV")}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => exportData("transaction", period.from, period.to)}
-            >
-              <Download size={15} />
-              {t("Export")}
-            </Button>
-            <Button
-              disabled={!canEdit}
-              onClick={() => createEntry("transaction")}
-            >
-              <Plus size={16} />
-              {t("Add transaction")}
-            </Button>
-          </>
-        }
-      />
+      <PageActions>
+        <Button
+          variant="outline"
+          disabled={!canEdit}
+          onClick={() => setImporting(true)}
+        >
+          <Upload size={15} />
+          {t("Import CSV")}
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => exportData("transaction", period.from, period.to)}
+        >
+          <Download size={15} />
+          {t("Export")}
+        </Button>
+        <Button disabled={!canEdit} onClick={() => createEntry("transaction")}>
+          <Plus size={16} />
+          {t("Add transaction")}
+        </Button>
+      </PageActions>
       <SummaryStrip
         currency={workspace.company?.currency}
         items={[

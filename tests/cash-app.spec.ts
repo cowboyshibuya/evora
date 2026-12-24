@@ -433,7 +433,7 @@ test("the new screens are accessible and fit a phone", async ({
     for (const path of ["", "cash", "bills", "transactions", "reports"]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/${path}`);
-      await expect(page.locator("main h1")).toBeVisible();
+      await expect(page.locator(".topbar h1")).toBeVisible();
       if (path === "reports")
         await page.getByRole("tab", { name: "Cash flow" }).click();
       await page.screenshot({

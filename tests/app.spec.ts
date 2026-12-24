@@ -363,7 +363,7 @@ test("desktop and mobile layouts, keyboard search, and accessible controls", asy
     "/settings",
   ]) {
     await page.goto(route);
-    await expect(page.locator("main h1")).toBeVisible();
+    await expect(page.locator(".topbar h1")).toBeVisible();
     await pageSettled(page);
     const errors = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
@@ -378,7 +378,7 @@ test("desktop and mobile layouts, keyboard search, and accessible controls", asy
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.locator("main h1")).toBeVisible();
+  await expect(page.locator(".topbar h1")).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -386,7 +386,7 @@ test("desktop and mobile layouts, keyboard search, and accessible controls", asy
   ).toBeTruthy();
   await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("link", { name: "Calendar", exact: true }).click();
-  await expect(page.locator("main h1")).toContainText("Calendar");
+  await expect(page.locator(".topbar h1")).toContainText("Calendar");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -409,7 +409,7 @@ test("desktop and mobile layouts, keyboard search, and accessible controls", asy
     "/settings",
   ]) {
     await page.goto(route);
-    await expect(page.locator("main h1")).toBeVisible();
+    await expect(page.locator(".topbar h1")).toBeVisible();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -453,7 +453,7 @@ test("CSV import, duplicate protection, supplier payments and a complete portabl
   );
   expect(account.ok(), await account.text()).toBeTruthy();
   await page.goto("/transactions");
-  await expect(page.locator("main h1")).toBeVisible();
+  await expect(page.locator(".topbar h1")).toBeVisible();
   const file = {
     name: "bank-records.csv",
     mimeType: "text/csv",

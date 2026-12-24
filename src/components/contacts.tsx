@@ -6,7 +6,7 @@ import { Download, Plus } from "lucide-react";
 import { useWorkspace } from "@/lib/workspace-context";
 import { Button } from "./ui/button";
 import { Select } from "./ui/select";
-import { Avatar, Empty, PageHeader, RecordMenu } from "./common";
+import { Avatar, Empty, PageActions, RecordMenu } from "./common";
 
 export function Contacts() {
   useI18n();
@@ -30,21 +30,16 @@ export function Contacts() {
   );
   return (
     <>
-      <PageHeader
-        title={t("Contacts")}
-        actions={
-          <>
-            <Button variant="outline" onClick={() => exportData("contact")}>
-              <Download size={15} />
-              {t("Export")}
-            </Button>
-            <Button disabled={!canEdit} onClick={() => createEntry("contact")}>
-              <Plus size={16} />
-              {t("Add contact")}
-            </Button>
-          </>
-        }
-      />
+      <PageActions>
+        <Button variant="outline" onClick={() => exportData("contact")}>
+          <Download size={15} />
+          {t("Export")}
+        </Button>
+        <Button disabled={!canEdit} onClick={() => createEntry("contact")}>
+          <Plus size={16} />
+          {t("Add contact")}
+        </Button>
+      </PageActions>
       <section className="panel full-table-panel">
         <TableToolbar>
           <SearchInput

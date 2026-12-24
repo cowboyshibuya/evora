@@ -88,7 +88,7 @@ test("French API errors are scoped per request and translated pages reflow on mo
   page,
 }) => {
   await page.goto("/");
-  await expect(page.locator("main h1")).toBeVisible();
+  await expect(page.locator(".topbar h1")).toBeVisible();
   const data = {
     kind: "transaction",
     title: "Bad profile",
@@ -125,7 +125,7 @@ test("French API errors are scoped per request and translated pages reflow on mo
     "/settings",
   ]) {
     await page.goto(route);
-    await expect(page.locator("main h1")).toBeVisible();
+    await expect(page.locator(".topbar h1")).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   }
   await page.setViewportSize({ width: 390, height: 844 });
@@ -181,7 +181,7 @@ test("every page leaves no known English text in French", async ({ page }) => {
     .filter(([english, french]) => english !== french)
     .map(([english]) => english);
   await page.goto("/");
-  await expect(page.locator("main h1")).toBeVisible();
+  await expect(page.locator(".topbar h1")).toBeVisible();
   // Names stay as typed, even when one is also an English label.
   const { entries, companies } = await (
     await page.request.get("/api/workspace")
@@ -215,7 +215,7 @@ test("every page leaves no known English text in French", async ({ page }) => {
   ]) {
     await page.goto(route);
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
-    await expect(page.locator("main h1")).toBeVisible();
+    await expect(page.locator(".topbar h1")).toBeVisible();
     const left = await page.locator("main").evaluate((main, keys) => {
       const known = new Set(keys),
         found: string[] = [],

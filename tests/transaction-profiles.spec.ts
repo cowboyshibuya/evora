@@ -5,7 +5,7 @@ test("system theme, saved appearance, collapsed navigation and mobile navigation
 }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/settings");
-  await expect(page.locator("main h1")).toBeVisible();
+  await expect(page.locator(".topbar h1")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.emulateMedia({ colorScheme: "light" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
@@ -24,7 +24,7 @@ test("system theme, saved appearance, collapsed navigation and mobile navigation
   await expect(page.locator(".sidebar")).toBeHidden();
   await expect(page.locator(".main-shell")).toHaveCSS("margin-left", "0px");
   await page.reload();
-  await expect(page.locator("main h1")).toBeVisible();
+  await expect(page.locator(".topbar h1")).toBeVisible();
   await expect(page.locator(".sidebar")).toBeHidden();
   await page.keyboard.press("Control+b");
   await expect(page.locator(".sidebar")).toBeVisible();
@@ -64,7 +64,7 @@ test("transactions save reusable company profiles, suggest by keyboard and prese
   page,
 }) => {
   await page.goto("/transactions");
-  await expect(page.locator("main h1")).toBeVisible();
+  await expect(page.locator(".topbar h1")).toBeVisible();
   const company = `Vercel ${Date.now()}`;
   await page
     .getByRole("button", { name: "Add transaction", exact: true })
@@ -146,7 +146,7 @@ test("invoice profiles carry through payments and reject links across companies"
   page,
 }) => {
   await page.goto("/");
-  await expect(page.locator("main h1")).toBeVisible();
+  await expect(page.locator(".topbar h1")).toBeVisible();
   const workspace = await (await page.request.get("/api/workspace")).json();
   const title = `Profile client ${Date.now()}`;
   const input = {
