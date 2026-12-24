@@ -12,19 +12,17 @@ test("French follows the browser, settings override persists, and system can be 
   await expect(
     page.getByRole("link", { name: "Vue d’ensemble", exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("combobox", { name: "Langue", exact: true }),
-  ).toContainText("Système");
-  await page.getByRole("combobox", { name: "Langue", exact: true }).click();
-  await page.getByRole("option", { name: "English", exact: true }).click();
+  await page.getByRole("tab", { name: "Préférences" }).click();
+  const french = page.getByRole("radiogroup", { name: "Langue" });
+  await expect(french.getByRole("radio", { name: "Système" })).toBeChecked();
+  await french.getByRole("radio", { name: "English" }).check();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await page.reload();
-  await expect(
-    page.getByRole("combobox", { name: "Language", exact: true }),
-  ).toContainText("English");
-  await page.getByRole("combobox", { name: "Language", exact: true }).click();
-  await page.getByRole("option", { name: "System", exact: true }).click();
+  await page.getByRole("tab", { name: "Preferences" }).click();
+  const english = page.getByRole("radiogroup", { name: "Language" });
+  await expect(english.getByRole("radio", { name: "English" })).toBeChecked();
+  await english.getByRole("radio", { name: "System" }).check();
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   await expect(page).toHaveTitle(
     "Evora — Plus de clarté pour votre entreprise",
@@ -45,9 +43,10 @@ test("French transactions preserve canonical data and company profile names", as
   await expect(
     dialog.getByRole("heading", { name: "Nouvelle transaction" }),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "Sorties", exact: true }).click();
+  await dialog.getByRole("radio", { name: "Sorties", exact: true }).check();
   await dialog.getByLabel("Titre", { exact: true }).fill("French test invoice");
   await dialog.getByLabel("Montant (EUR)", { exact: true }).fill("12.99");
+  await dialog.getByText("Plus de détails").click();
   await dialog
     .getByRole("combobox", { name: "Mode de paiement", exact: true })
     .click();
@@ -130,9 +129,8 @@ test("French API errors are scoped per request and translated pages reflow on mo
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(
-    page.getByRole("combobox", { name: "Langue", exact: true }),
-  ).toBeVisible();
+  await page.getByRole("tab", { name: "Préférences" }).click();
+  await expect(page.getByRole("radiogroup", { name: "Langue" })).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

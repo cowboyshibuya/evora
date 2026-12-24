@@ -37,14 +37,16 @@ export function FormDialog({
           }
         }}
       >
-        <fieldset className="dialog-body" disabled={busy}>
-          {children}
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          )}
-        </fieldset>
+        <div className="dialog-body">
+          <fieldset className="dialog-fields" disabled={busy}>
+            {children}
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+          </fieldset>
+        </div>
         <div className="dialog-footer">
           <Button type="button" variant="outline" onClick={onClose}>
             {t("Cancel")}

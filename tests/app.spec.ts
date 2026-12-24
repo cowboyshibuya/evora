@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext } from "@playwright/test";
-import { pageSettled } from "./page-helpers";
+import { openSettings, pageSettled } from "./page-helpers";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
 import JSZip from "jszip";
@@ -90,7 +90,6 @@ test("OAuth signup, onboarding, invoices, payment idempotency, exports and compa
     "A home for your company",
   );
   await page.getByLabel("Company name", { exact: true }).fill("Parker Studio");
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page
     .getByRole("button", { name: "Create company", exact: true })
     .click();
@@ -540,8 +539,7 @@ test("CSV import, duplicate protection, supplier payments and a complete portabl
   expect(upload.status()).toBe(201);
   // The fixtures above use the API directly; refresh the browser's query cache.
   await page.reload();
-  await page.getByRole("link", { name: "Settings", exact: true }).click();
-  await page.getByRole("tab", { name: "Data & exports" }).click();
+  await openSettings(page, "Data & exports");
   await page.getByRole("button", { name: "Export company data" }).click();
   await page
     .getByRole("button", { name: "Complete archive Records, PDFs & files" })

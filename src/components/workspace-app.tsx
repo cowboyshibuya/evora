@@ -542,26 +542,6 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                 </a>
               </div>
             )}
-            <Link
-              to="/$page"
-              params={{ page: "settings" }}
-              aria-label={t("Settings")}
-              title={t("Settings")}
-              className={cn("nav-item", page === "settings" && "active")}
-            >
-              <Settings2 size={14} />
-              <span>{t("Settings")}</span>
-            </Link>
-            <button
-              className="nav-item help-button"
-              aria-label={t("Help & shortcuts")}
-              title={t("Help & shortcuts")}
-              onClick={() => setHelp(true)}
-            >
-              <CircleHelp size={14} />
-              <span>{t("Help & shortcuts")}</span>
-              <span className="help-key">?</span>
-            </button>
             <div className="sidebar-user">
               <Dropdown
                 align="start"
@@ -605,7 +585,16 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                   }
                 >
                   <Settings2 size={15} />
-                  {t("Account settings")}
+                  {t("Settings")}
+                </DropdownItem>
+                <DropdownItem
+                  onSelect={() => {
+                    setMobileNav(false);
+                    setHelp(true);
+                  }}
+                >
+                  <CircleHelp size={15} />
+                  {t("Help & shortcuts")}
                 </DropdownItem>
                 <DropdownSeparator />
                 <DropdownItem onSelect={signOut}>

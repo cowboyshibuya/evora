@@ -6,7 +6,7 @@ import { longDate } from "@/lib/cash-view";
 import { canManageCompany } from "@/lib/permissions";
 import { useWorkspace } from "@/lib/workspace-context";
 import { showError, useCompanyApi } from "@/hooks/use-company-api";
-import { PanelHeading } from "./common";
+import { SettingsSection } from "./settings-section";
 import { FormDialog } from "./form-dialog";
 import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
@@ -24,56 +24,90 @@ export function AiAccess() {
   const address = `${window.location.origin}/api/mcp`;
   return (
     <section className="panel settings-panel" aria-label={t("AI access")}>
-      <PanelHeading
-        title={t("AI access")}
+      <SettingsSection
+        title={t("Access tokens")}
+        description={t(
+          "Off until you create a token. Each token lets one AI assistant read this company through MCP.",
+        )}
         action={
           admin && (
-            <Button onClick={() => setAdding(true)}>
+            <Button variant="outline" onClick={() => setAdding(true)}>
               <Plus size={14} />
               {t("Create token")}
             </Button>
           )
         }
-      />
-      <p className="panel-note">
-        {t(
-          "Off until you create a token. A token lets one AI assistant read this company’s CFO brief, forecast, transactions, bills and customer plans through MCP. It cannot change anything, and it cannot read documents, notes, contacts or your Stripe key. What it reads goes to that assistant’s provider.",
-        )}
-      </p>
-      {workspace.tokens.map((token) => (
-        <div className="classify-row" key={token.id}>
-          <div>
-            <strong>{token.name}</strong>
-            <small>
-              {t("Ends in {hint}. Created {date}. ", {
-                hint: token.hint,
-                date: longDate(token.createdAt.slice(0, 10)),
-              })}
-              {token.lastUsedAt
-                ? t("Last used {date}.", {
-                    date: longDate(token.lastUsedAt.slice(0, 10)),
-                  })
-                : t("Never used.")}
-            </small>
+      >
+        {workspace.tokens.length ? (
+          <div className="settings-list">
+            {workspace.tokens.map((token) => (
+              <div key={token.id}>
+                <div>
+                  <strong>{token.name}</strong>
+                  <small>
+                    {t("Ends in {hint}. Created {date}. ", {
+                      hint: token.hint,
+                      date: longDate(token.createdAt.slice(0, 10)),
+                    })}
+                    {token.lastUsedAt
+                      ? t("Last used {date}.", {
+                          date: longDate(token.lastUsedAt.slice(0, 10)),
+                        })
+                      : t("Never used.")}
+                  </small>
+                </div>
+                {admin && (
+                  <Button
+                    variant="outline"
+                    aria-label={t("Revoke {name}", { name: token.name })}
+                    onClick={() =>
+                      send(
+                        "DELETE",
+                        `tokens/${token.id}`,
+                        undefined,
+                        t("Token revoked. It no longer works."),
+                      ).catch(showError)
+                    }
+                  >
+                    {t("Revoke")}
+                  </Button>
+                )}
+              </div>
+            ))}
           </div>
-          {admin && (
-            <Button
-              variant="outline"
-              aria-label={t("Revoke {name}", { name: token.name })}
-              onClick={() =>
-                send(
-                  "DELETE",
-                  `tokens/${token.id}`,
-                  undefined,
-                  t("Token revoked. It no longer works."),
-                ).catch(showError)
-              }
-            >
-              {t("Revoke")}
-            </Button>
-          )}
-        </div>
-      ))}
+        ) : (
+          <p className="muted">
+            {t("No tokens yet. No assistant can read this company.")}
+          </p>
+        )}
+      </SettingsSection>
+      <SettingsSection
+        title={t("What an assistant sees")}
+        description={t("Access is read-only.")}
+      >
+        <dl className="settings-list">
+          <div>
+            <dt>{t("It can read")}</dt>
+            <dd>
+              {t(
+                "The CFO brief, forecast, transactions, bills and customer plans.",
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>{t("It cannot read")}</dt>
+            <dd>{t("Documents, notes, contacts or your Stripe key.")}</dd>
+          </div>
+          <div>
+            <dt>{t("It cannot change")}</dt>
+            <dd>{t("Anything in this company.")}</dd>
+          </div>
+          <div>
+            <dt>{t("Where it goes")}</dt>
+            <dd>{t("What it reads goes to that assistant’s provider.")}</dd>
+          </div>
+        </dl>
+      </SettingsSection>
       {adding && (
         <FormDialog
           title={t("Create token")}

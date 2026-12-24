@@ -14,6 +14,7 @@ import { Empty, PageHeader, PanelHeading } from "./common";
 import { FormDialog } from "./form-dialog";
 import { Button } from "./ui/button";
 import { DataTable } from "./ui/data-table";
+import { FormMore } from "./ui/form-more";
 import { Field, Input, Textarea } from "./ui/input";
 import { Select } from "./ui/select";
 
@@ -248,28 +249,30 @@ function DeadlineForm({
           />
         </Field>
       </div>
-      <Field
-        label={t("Proof")}
-        hint={t("Upload the receipt or acknowledgement in Documents first.")}
-      >
-        <Select
+      <FormMore open={Boolean(deadline.id)} contains={t("Proof, note")}>
+        <Field
           label={t("Proof")}
-          value={documentId}
-          onValueChange={setDocumentId}
-          options={[
-            { value: "none", label: t("None attached") },
-            ...documents.map((d) => ({ value: d.id, label: d.title })),
-          ]}
-        />
-      </Field>
-      <Field label={t("Note")}>
-        <Textarea
-          rows={3}
-          maxLength={1000}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
-      </Field>
+          hint={t("Upload the receipt or acknowledgement in Documents first.")}
+        >
+          <Select
+            label={t("Proof")}
+            value={documentId}
+            onValueChange={setDocumentId}
+            options={[
+              { value: "none", label: t("None attached") },
+              ...documents.map((d) => ({ value: d.id, label: d.title })),
+            ]}
+          />
+        </Field>
+        <Field label={t("Note")}>
+          <Textarea
+            rows={3}
+            maxLength={1000}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </Field>
+      </FormMore>
       {deadline.id && (
         <Button
           type="button"

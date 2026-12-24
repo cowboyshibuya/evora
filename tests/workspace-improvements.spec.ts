@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { pageSettled } from "./page-helpers";
+import { openSettings, pageSettled } from "./page-helpers";
 import { addDays, format, startOfMonth } from "date-fns";
 import AxeBuilder from "@axe-core/playwright";
 import JSZip from "jszip";
@@ -42,6 +42,7 @@ test("company logos persist from onboarding, replace, export, switch and remove"
   await signIn(page.context());
   await page.goto("/");
   await page.getByLabel("Company name", { exact: true }).fill("Logo Studio");
+  await page.getByText("More details").click();
   const original = await imageFile(page);
   await page
     .getByLabel("Upload company logo", { exact: true })
@@ -49,7 +50,6 @@ test("company logos persist from onboarding, replace, export, switch and remove"
   await expect(
     page.getByRole("img", { name: "Logo Studio logo" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page
     .getByRole("button", { name: "Create company", exact: true })
     .click();
@@ -74,7 +74,7 @@ test("company logos persist from onboarding, replace, export, switch and remove"
   ).toEqual(original.buffer);
   await page.reload();
   await expect(page.locator(".company-switcher img")).toBeVisible();
-  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await openSettings(page);
   const replacement = await imageFile(page, "#405080");
   await page
     .getByLabel("Upload company logo", { exact: true })
@@ -292,7 +292,7 @@ test("quick-add hotkeys open all editors, upload documents, and pause while typi
     ).toBeVisible();
     const field = page
       .getByRole("dialog")
-      .locator('input:not([type="hidden"])')
+      .locator('input:not([type="hidden"], [type="radio"])')
       .first();
     await field.fill("");
     await field.focus();
@@ -524,4 +524,51 @@ test("calendar add controls remain available on touch screens", async ({
     ),
   ).toBeTruthy();
   await context.close();
+});
+
+test("create forms fold optional fields, keep actions in view and reopen for errors", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 620 });
+  await page.goto("/");
+  await expect(page.locator("main h1")).toBeVisible();
+  const sidebar = page.getByRole("complementary", { name: "Main navigation" });
+  await expect(sidebar.getByRole("link", { name: "Settings" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await page.getByRole("menuitem", { name: "Help & shortcuts" }).click();
+  await expect(page.getByText("Quick add shortcuts")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await sequence(page, "t");
+  const dialog = page.getByRole("dialog", { name: "New transaction" });
+  const receipt = dialog.getByRole("combobox", { name: "Receipt" });
+  await expect(dialog.getByLabel("Title", { exact: true })).toBeFocused();
+  await expect(receipt).toBeHidden();
+  await dialog.getByText("More details").click();
+  await receipt.scrollIntoViewIfNeeded();
+  await expect(receipt).toBeInViewport();
+  // Only the fields scroll, and without a scrollbar.
+  await expect(dialog.getByRole("heading")).toBeInViewport();
+  await expect(
+    dialog.getByRole("button", { name: "Add transaction" }),
+  ).toBeInViewport();
+  const body = dialog.locator(".dialog-body");
+  await expect(body).toHaveCSS("scrollbar-width", "none");
+  expect(
+    await body.evaluate((el) => el.scrollHeight > el.clientHeight),
+  ).toBeTruthy();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Switch company" }).click();
+  await page.getByRole("menuitem", { name: "Add a company" }).click();
+  const company = page.getByRole("dialog", { name: "Add a company" });
+  await company.getByLabel("Company name", { exact: true }).fill("Folded");
+  const email = company.getByLabel("Company email");
+  await company.getByText("More details").click();
+  await email.fill("not an email");
+  await company.getByText("More details").click();
+  await expect(email).toBeHidden();
+  await company.getByRole("button", { name: "Create company" }).click();
+  await expect(email).toBeFocused();
 });

@@ -16,6 +16,7 @@ test("a transaction is set to repeat, tracked, paid and stopped", async ({
     .click();
   await page.getByPlaceholder("e.g. Monthly design retainer").fill("Willow");
   await page.getByLabel("Amount (EUR)", { exact: true }).fill("500");
+  await page.getByText("More details").click();
   await page.getByRole("combobox", { name: "Repeats" }).click();
   await page.getByRole("option", { name: "Every month" }).click();
   await expect(page.getByText(/^Next on/)).toBeVisible();
@@ -158,6 +159,7 @@ test("upcoming and repeating screens are accessible and fit a phone", async ({
   await page
     .getByRole("button", { name: "Add transaction", exact: true })
     .click();
+  await page.getByText("More details").click();
   await page.getByRole("combobox", { name: "Repeats" }).click();
   await page.getByRole("option", { name: "Every year" }).click();
   await page.screenshot({ path: "test-results/shots/editor-320.png" });

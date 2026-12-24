@@ -17,11 +17,12 @@ Keep one implementation of behavior, accessibility, loading, empty, error and di
 - An ivory page, near-black ink and one green. Primary buttons are ink; green marks the selected item, links and money coming in. Amber warns and red reports errors. Use `--background`, `--card`, `--foreground`, `--muted-foreground`, `--border`, `--primary`, and the existing semantic state tokens. Exact values live in CSS.
 - `--brand` fills whole surfaces only: the cash card on Overview and the sign-in panel. Use at most one on a screen. Marks and text on a page use `--primary` or the chart tokens, which stay readable in dark mode.
 - The illustration is a cork oak printed in small marks (`halftone.tsx`). It appears on brand surfaces, while loading and before the first company exists; charts repeat the dots under their main line. Do not scatter it as decoration.
-- Theme follows the operating system by default. Light/dark overrides are personal browser preferences. Both modes must cover dialogs, menus, chart tooltips, authentication and form controls.
+- Theme follows the operating system by default. Light/dark overrides are personal browser preferences. Dark is warm graphite rather than tinted green: surfaces are neutral, and green stays an accent. Theme tokens hang on `data-theme`, so a preview can show the other theme. Both modes must cover dialogs, menus, chart tooltips, authentication and form controls.
 - Space and a small change of surface express structure. Panels have no border or shadow; hairlines separate rows; shadows belong to floating layers only. Categories and statuses are plain text, not boxed badges. Do not stack decorative cards or invent per-screen colors, radii or spacing systems.
 - Lead pages with one title and their useful controls. Modal headers show the title and close action, with accessible descriptions kept visually hidden. Never reintroduce a subtitle merely to fill space.
 - The sidebar opens with the workspace switcher; the product name is not repeated in the shell. It follows the [Jutsu](https://jutsu.cowboyshibuya.dev/docs/) frame: 232px wide with 16px sides, a 32px header, 28px rows one pixel apart, and a 14px glyph in a 16px slot. Labels stay at Evora’s 13px. Hover and selection change only surface and ink. Search lives in the top bar and on ⌘ K.
 - The sidebar has one link for each section. Related pages, such as Cash, Upcoming, Repeating and Spending, sit side by side in the top bar. Add a page to `sections` in `workspace-app.tsx`; search always lists every page.
+- Settings and help open from the profile menu, not the sidebar. A settings tab is one full-width panel of `SettingsSection` rows: the subject and what it affects on the left, its controls on the right.
 - Show a figure once on a screen. Give each view one primary action and keep the others quiet.
 - Keep the workspace switcher concise: company identity, selection, and switching controls. The sidebar folds away completely on desktop, from the top bar or with ⌘ B; mobile keeps the full navigation drawer and usable names.
 
@@ -35,6 +36,8 @@ Contacts are the reusable company profiles for clients, suppliers and partners. 
 
 - Use native elements and existing Radix primitives for keyboard behavior, focus, escape, outside interaction and overlays. Accessible names use the selected language.
 - Disable duplicate submissions and preserve input on recoverable failures. Show pending, success and actionable errors where the work happens.
+- Create forms show the fields a record needs, then fold the rest into `FormMore`, whose line names what is inside. Editing starts unfolded. Never fold a required field that starts empty.
+- In a dialog the title and actions stay in view and only the body scrolls, without a scrollbar; its edge fades when there is more.
 - Keep destructive actions in an overflow menu or a clearly separated action area, with a consequence and confirmation.
 - Hover enhances an interaction; touch and keyboard must work independently. Verify narrow screens, long names, French text, focus order and reduced motion for affected flows.
 - One button shape: 32px high (40px on touch) with a 10px radius. The outlined button is the default for actions, including links in a panel heading; ink is kept for the one primary action. A trailing arrow leans the way it leads on hover.

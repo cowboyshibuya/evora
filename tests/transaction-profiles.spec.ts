@@ -11,8 +11,10 @@ test("system theme, saved appearance, collapsed navigation and mobile navigation
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.getByRole("combobox", { name: "Theme", exact: true }).click();
-  await page.getByRole("option", { name: "Light", exact: true }).click();
+  await page.getByRole("tab", { name: "Preferences" }).click();
+  const theme = page.getByRole("radiogroup", { name: "Theme" });
+  await expect(theme.getByRole("radio", { name: "System" })).toBeChecked();
+  await theme.getByRole("radio", { name: "Light" }).check();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
@@ -72,7 +74,7 @@ test("transactions save reusable company profiles, suggest by keyboard and prese
     "position",
     "absolute",
   );
-  await dialog.getByRole("button", { name: "Money out" }).click();
+  await dialog.getByRole("radio", { name: "Money out" }).check();
   await dialog.getByLabel("Title", { exact: true }).fill("Hosting invoice");
   await dialog.getByLabel(/^Amount/).fill("20");
   await dialog
@@ -98,7 +100,7 @@ test("transactions save reusable company profiles, suggest by keyboard and prese
   await page
     .getByRole("button", { name: "Add transaction", exact: true })
     .click();
-  await dialog.getByRole("button", { name: "Money out" }).click();
+  await dialog.getByRole("radio", { name: "Money out" }).check();
   const supplier = dialog.getByRole("combobox", { name: "Client or supplier" });
   await supplier.fill("V");
   await expect(

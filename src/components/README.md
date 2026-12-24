@@ -11,6 +11,9 @@ Follow the reuse rule in [AGENTS.md](../../AGENTS.md). Search here before creati
 | Cash-flow charts                                                 | `cash-flow-chart.tsx`               | `overview`, `report`; shared series, axes, tooltip and colors                                  |
 | Any calculated number                                            | `figure.tsx`                        | Opens to its formula, basis (fact or estimate) and records; "Not enough data" when unknown     |
 | Short forms in a dialog                                          | `form-dialog.tsx`                   | One busy, error and close behavior                                                             |
+| Optional form fields                                             | `ui/form-more.tsx`                  | Folded in create forms, open when editing; opens itself when a field inside is invalid         |
+| Two or three short options                                       | `ui/segmented-control.tsx`          | Native radio buttons; direction, invoice type, language                                        |
+| Settings rows                                                    | `settings-section.tsx`              | Title, effect and optional action beside the controls                                          |
 | Future money                                                     | `expected-money.tsx`                | `ExpectedTable` on Cash (first rows, then all) and Upcoming; `PlannedForm` for one-off amounts |
 | Sign-in panel motion                                             | `living-tree.tsx`, `pixel-text.tsx` | The animated oak and the headline that resolves word by word; both still under reduced motion  |
 | Page entrance                                                    | `page-arrival.tsx`                  | Once per page and company; styles in `.page-arriving`                                          |

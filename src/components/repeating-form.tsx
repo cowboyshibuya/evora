@@ -10,7 +10,9 @@ import { showError, useCompanyApi } from "@/hooks/use-company-api";
 import { FormDialog } from "./form-dialog";
 import { ProjectField } from "./project-field";
 import { Button } from "./ui/button";
+import { FormMore } from "./ui/form-more";
 import { Field, Input } from "./ui/input";
+import { SegmentedControl } from "./ui/segmented-control";
 import { Select } from "./ui/select";
 
 const labels = (values: readonly string[]) =>
@@ -80,17 +82,15 @@ export function RepeatingForm({
         )
       }
     >
-      <Field label={t("Direction")}>
-        <Select
-          label={t("Direction")}
-          value={direction}
-          onValueChange={setDirection}
-          options={[
-            { value: "out", label: t("Money out") },
-            { value: "in", label: t("Money in") },
-          ]}
-        />
-      </Field>
+      <SegmentedControl
+        label={t("Direction")}
+        value={direction}
+        onValueChange={setDirection}
+        options={[
+          { value: "in", label: t("Money in") },
+          { value: "out", label: t("Money out") },
+        ]}
+      />
       <Field
         label={income ? t("Client") : t("Supplier")}
         hint={t("Use the name your bank shows, so new payments are matched.")}
@@ -131,15 +131,20 @@ export function RepeatingForm({
           />
         </Field>
       </div>
-      <div className="form-grid">
-        <Field label={t("Next date")}>
-          <Input
-            required
-            type="date"
-            value={nextDate}
-            onChange={(e) => setNextDate(e.target.value)}
-          />
-        </Field>
+      <Field label={t("Next date")}>
+        <Input
+          required
+          type="date"
+          value={nextDate}
+          onChange={(e) => setNextDate(e.target.value)}
+        />
+      </Field>
+      <FormMore
+        open={Boolean(bill.id)}
+        contains={
+          income ? t("Last date, project") : t("Last date, importance, project")
+        }
+      >
         <Field label={t("Last date (optional)")}>
           <Input
             type="date"
@@ -148,31 +153,31 @@ export function RepeatingForm({
             onChange={(e) => setEndDate(e.target.value)}
           />
         </Field>
-      </div>
-      {!income && (
-        <div className="form-grid">
-          <Field label={t("Importance")}>
-            <Select
-              label={t("Importance")}
-              value={importance}
-              onValueChange={setImportance}
-              options={labels(IMPORTANCE)}
-            />
-          </Field>
-          <Field label={t("Counts as")}>
-            <Select
-              label={t("Counts as")}
-              value={scope}
-              onValueChange={setScope}
-              options={[
-                { value: "business", label: t("A business cost") },
-                { value: "personal", label: t("Personal spending") },
-              ]}
-            />
-          </Field>
-        </div>
-      )}
-      <ProjectField value={project} onChange={setProject} />
+        {!income && (
+          <div className="form-grid">
+            <Field label={t("Importance")}>
+              <Select
+                label={t("Importance")}
+                value={importance}
+                onValueChange={setImportance}
+                options={labels(IMPORTANCE)}
+              />
+            </Field>
+            <Field label={t("Counts as")}>
+              <Select
+                label={t("Counts as")}
+                value={scope}
+                onValueChange={setScope}
+                options={[
+                  { value: "business", label: t("A business cost") },
+                  { value: "personal", label: t("Personal spending") },
+                ]}
+              />
+            </Field>
+          </div>
+        )}
+        <ProjectField value={project} onChange={setProject} />
+      </FormMore>
       {bill.id && bill.status === "confirmed" && (
         <Button
           type="button"

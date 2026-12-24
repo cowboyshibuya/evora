@@ -13,7 +13,9 @@ import { ProjectField } from "./project-field";
 import { RepeatingForm } from "./repeating-form";
 import { Button } from "./ui/button";
 import { DataTable } from "./ui/data-table";
+import { FormMore } from "./ui/form-more";
 import { Field, Input } from "./ui/input";
+import { SegmentedControl } from "./ui/segmented-control";
 import { Select } from "./ui/select";
 
 const CERTAINTY = {
@@ -244,18 +246,16 @@ export function PlannedForm({
         )
       }
     >
-      <Field label={t("What is it?")}>
-        <Select
-          label={t("Type of expected money")}
-          value={type}
-          onValueChange={setType}
-          options={[
-            { value: "other", label: t("Income or a cost") },
-            { value: "payout", label: t("A payout, such as Stripe") },
-            { value: "refund", label: t("A refund you asked for") },
-          ]}
-        />
-      </Field>
+      <SegmentedControl
+        label={t("Direction")}
+        value={other ? direction : "in"}
+        disabled={!other}
+        onValueChange={setDirection}
+        options={[
+          { value: "in", label: t("Money in") },
+          { value: "out", label: t("Money out") },
+        ]}
+      />
       <Field label={t("Description")}>
         <Input
           required
@@ -283,27 +283,29 @@ export function PlannedForm({
           />
         </Field>
       </div>
-      {type === "refund" ? (
-        <p className="field-hint">
-          {t(
-            "A refund stays “possible” until the money arrives, so it does not change the main forecast.",
-          )}
-        </p>
-      ) : (
-        <div className="form-grid">
-          {other && (
-            <Field label={t("Direction")}>
-              <Select
-                label={t("Direction")}
-                value={direction}
-                onValueChange={setDirection}
-                options={[
-                  { value: "in", label: t("Money in") },
-                  { value: "out", label: t("Money out") },
-                ]}
-              />
-            </Field>
-          )}
+      <FormMore
+        open={Boolean(item)}
+        contains={t("Type, how sure you are, project")}
+      >
+        <Field label={t("What is it?")}>
+          <Select
+            label={t("Type of expected money")}
+            value={type}
+            onValueChange={setType}
+            options={[
+              { value: "other", label: t("Income or a cost") },
+              { value: "payout", label: t("A payout, such as Stripe") },
+              { value: "refund", label: t("A refund you asked for") },
+            ]}
+          />
+        </Field>
+        {type === "refund" ? (
+          <p className="field-hint">
+            {t(
+              "A refund stays “possible” until the money arrives, so it does not change the main forecast.",
+            )}
+          </p>
+        ) : (
           <Field label={t("How sure are you?")}>
             <Select
               label={t("How sure are you?")}
@@ -315,9 +317,9 @@ export function PlannedForm({
               }))}
             />
           </Field>
-        </div>
-      )}
-      <ProjectField value={project} onChange={setProject} />
+        )}
+        <ProjectField value={project} onChange={setProject} />
+      </FormMore>
       {item && (
         <Button
           type="button"

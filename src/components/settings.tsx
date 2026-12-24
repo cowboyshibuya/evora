@@ -6,14 +6,7 @@ import { useTheme, type Theme } from "@/lib/theme";
 import { CURRENCIES, FISCAL_MONTH_OPTIONS } from "@/lib/company-options";
 import { canManageCompany } from "@/lib/permissions";
 import { useEffect, useState } from "react";
-import {
-  Copy,
-  Download,
-  Laptop,
-  Loader2,
-  ShieldCheck,
-  UserPlus,
-} from "lucide-react";
+import { Check, Copy, Download, Laptop, Loader2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { useWorkspace } from "@/lib/workspace-context";
 import { authClient } from "@/lib/auth-client";
@@ -21,57 +14,32 @@ import { api } from "@/lib/api";
 import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
 import { Field, Input, Textarea } from "./ui/input";
+import { SegmentedControl } from "./ui/segmented-control";
 import { Select } from "./ui/select";
 import { Tabs } from "./ui/tabs";
 import { AiAccess } from "./ai-access";
-import { Avatar, PageHeader, PanelHeading } from "./common";
+import { Avatar, PageHeader } from "./common";
+import { SettingsSection } from "./settings-section";
 import { CompanyLogoUpload } from "./company-logo";
 import { companyLogoUrl, companyRequestBody } from "@/lib/company-logo";
 
 export function Settings() {
-  const { preference, setLanguage } = useI18n();
-  const { theme, setTheme } = useTheme();
+  useI18n();
   const [tab, setTab] = useState("company");
   return (
     <>
       <PageHeader title={t("Settings")} />
-      <section className="panel settings-panel appearance-settings">
-        <PanelHeading title={t("Appearance")} />
-        <div className="settings-form">
-          <Field label={t("Theme")}>
-            <Select
-              label={t("Theme")}
-              value={theme}
-              onValueChange={(value) => setTheme(value as Theme)}
-              options={[
-                { value: "system", label: t("System") },
-                { value: "light", label: t("Light") },
-                { value: "dark", label: t("Dark") },
-              ]}
-            />
-          </Field>
-          <Field label={t("Language")}>
-            <Select
-              label={t("Language")}
-              value={preference}
-              onValueChange={(value) =>
-                setLanguage(value as LanguagePreference)
-              }
-              options={languageOptions}
-            />
-          </Field>
-        </div>
-      </section>
       <Tabs
         label={t("Settings sections")}
         value={tab}
         onValueChange={setTab}
         items={[
           { value: "company", label: t("Company") },
-          { value: "account", label: t("My account") },
           { value: "team", label: t("Team & access") },
           { value: "ai", label: t("AI access") },
           { value: "data", label: t("Data & exports") },
+          { value: "account", label: t("My account") },
+          { value: "preferences", label: t("Preferences") },
         ]}
       />
       <div
@@ -88,11 +56,90 @@ export function Settings() {
           <TeamSettings />
         ) : tab === "ai" ? (
           <AiAccess />
+        ) : tab === "preferences" ? (
+          <Preferences />
         ) : (
           <DataSettings />
         )}
       </div>
     </>
+  );
+}
+const THEMES: { value: Theme; label: string }[] = [
+  { value: "system", label: "System" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+];
+/** A small Evora in the given theme, whatever theme the page uses. */
+const ThemePreview = ({ theme }: { theme: "light" | "dark" }) => (
+  <span className="theme-preview" data-theme={theme}>
+    <span>
+      <i />
+      <i />
+      <i />
+      <i />
+    </span>
+    <span>
+      <b />
+      <b />
+    </span>
+  </span>
+);
+function Preferences() {
+  const { preference, setLanguage } = useI18n();
+  const { theme, setTheme } = useTheme();
+  return (
+    <section className="panel settings-panel" aria-label={t("Preferences")}>
+      <SettingsSection
+        title={t("Theme")}
+        description={t("Only changes how Evora looks in this browser.")}
+      >
+        <div
+          className="theme-options"
+          role="radiogroup"
+          aria-label={t("Theme")}
+        >
+          {THEMES.map((option) => (
+            <label key={option.value}>
+              <input
+                type="radio"
+                name="theme"
+                value={option.value}
+                checked={theme === option.value}
+                onChange={() => setTheme(option.value)}
+              />
+              <span className="theme-frame" aria-hidden="true">
+                {option.value === "system" ? (
+                  <>
+                    <ThemePreview theme="light" />
+                    <ThemePreview theme="dark" />
+                  </>
+                ) : (
+                  <ThemePreview theme={option.value} />
+                )}
+              </span>
+              <span>
+                {t(option.label)}
+                <Check size={14} />
+              </span>
+            </label>
+          ))}
+        </div>
+      </SettingsSection>
+      <SettingsSection
+        title={t("Language")}
+        description={t(
+          "Changes menus, dates and exports. Your own records stay as you wrote them.",
+        )}
+      >
+        <SegmentedControl
+          label={t("Language")}
+          value={preference}
+          onValueChange={(value) => setLanguage(value as LanguagePreference)}
+          options={languageOptions}
+        />
+      </SettingsSection>
+    </section>
   );
 }
 function CompanySettings() {
@@ -111,8 +158,7 @@ function CompanySettings() {
   const update = (key: string, value: string | number) =>
     setValues((v) => ({ ...v, [key]: value }));
   return (
-    <section className="panel settings-panel">
-      <PanelHeading title={t("Company details")} />
+    <section className="panel settings-panel" aria-label={t("Company details")}>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -134,60 +180,61 @@ function CompanySettings() {
           }
         }}
       >
-        <fieldset disabled={!canAdmin || busy} className="settings-form">
-          <div className="company-identity">
-            <div>
-              <h3>{company.name}</h3>
-              <p>{company.industry}</p>
-            </div>
-            <span className="category-badge">{t(company.role)}</span>
-          </div>
-          <CompanyLogoUpload
-            name={values.name}
-            currentUrl={companyLogoUrl(company)}
-            file={logo}
-            onChange={setLogo}
-            disabled={!canAdmin || busy}
-          />
-          <div className="form-grid">
-            <Field label={t("Company name")}>
-              <Input
-                required
-                minLength={2}
-                value={values.name}
-                onChange={(e) => update("name", e.target.value)}
-              />
-            </Field>
-            <Field label={t("Industry")}>
-              <Input
-                value={values.industry}
-                onChange={(e) => update("industry", e.target.value)}
-              />
-            </Field>
-          </div>
-          <div className="form-grid">
-            <Field label={t("Company email")}>
-              <Input
-                type="email"
-                value={values.email}
-                onChange={(e) => update("email", e.target.value)}
-              />
-            </Field>
-            <Field label={t("VAT or tax number")}>
-              <Input
-                value={values.taxId}
-                onChange={(e) => update("taxId", e.target.value)}
-              />
-            </Field>
-          </div>
-          <Field label={t("Registered address")}>
-            <Textarea
-              rows={3}
-              value={values.address}
-              onChange={(e) => update("address", e.target.value)}
+        <fieldset disabled={!canAdmin || busy}>
+          <SettingsSection
+            title={t("Identity")}
+            description={t("How your team recognizes this company.")}
+          >
+            <CompanyLogoUpload
+              name={values.name}
+              currentUrl={companyLogoUrl(company)}
+              file={logo}
+              onChange={setLogo}
+              disabled={!canAdmin || busy}
             />
-          </Field>
-          <div className="form-grid">
+            <div className="form-grid">
+              <Field label={t("Company name")}>
+                <Input
+                  required
+                  minLength={2}
+                  value={values.name}
+                  onChange={(e) => update("name", e.target.value)}
+                />
+              </Field>
+              <Field label={t("Industry")}>
+                <Input
+                  value={values.industry}
+                  onChange={(e) => update("industry", e.target.value)}
+                />
+              </Field>
+            </div>
+          </SettingsSection>
+          <SettingsSection
+            title={t("Legal and contact details")}
+            description={t("Printed on the invoices you send.")}
+          >
+            <div className="form-grid">
+              <Field label={t("Company email")}>
+                <Input
+                  type="email"
+                  value={values.email}
+                  onChange={(e) => update("email", e.target.value)}
+                />
+              </Field>
+              <Field label={t("VAT or tax number")}>
+                <Input
+                  value={values.taxId}
+                  onChange={(e) => update("taxId", e.target.value)}
+                />
+              </Field>
+            </div>
+            <Field label={t("Registered address")}>
+              <Textarea
+                rows={3}
+                value={values.address}
+                onChange={(e) => update("address", e.target.value)}
+              />
+            </Field>
             <Field label={t("Country")}>
               <Input
                 required
@@ -195,32 +242,40 @@ function CompanySettings() {
                 onChange={(e) => update("country", e.target.value)}
               />
             </Field>
-            <Field
-              label={t("Currency")}
-              hint={t("Currency is fixed once financial records exist.")}
-            >
-              <Select
-                label={t("Company currency")}
-                value={values.currency}
-                onValueChange={(v) => update("currency", v)}
-                options={CURRENCIES}
-              />
-            </Field>
-          </div>
-          <Field label={t("Financial year starts in")}>
-            <Select
-              label={t("Financial year start")}
-              value={String(values.fiscalMonth)}
-              onValueChange={(v) => update("fiscalMonth", Number(v))}
-              options={FISCAL_MONTH_OPTIONS}
-            />
-          </Field>
+          </SettingsSection>
+          <SettingsSection
+            title={t("Accounting")}
+            description={t("Used by every report, total and forecast.")}
+          >
+            <div className="form-grid">
+              <Field
+                label={t("Currency")}
+                hint={t("Currency is fixed once financial records exist.")}
+              >
+                <Select
+                  label={t("Company currency")}
+                  value={values.currency}
+                  onValueChange={(v) => update("currency", v)}
+                  options={CURRENCIES}
+                />
+              </Field>
+              <Field label={t("Financial year starts in")}>
+                <Select
+                  label={t("Financial year start")}
+                  value={String(values.fiscalMonth)}
+                  onValueChange={(v) => update("fiscalMonth", Number(v))}
+                  options={FISCAL_MONTH_OPTIONS}
+                />
+              </Field>
+            </div>
+          </SettingsSection>
           {error && (
             <p role="alert" className="form-error">
               {errorMessage(error)}
             </p>
           )}
           <div className="settings-save">
+            {!canAdmin && t("Only owners and admins can change these details.")}
             <Button disabled={busy || !canAdmin} type="submit">
               {busy && <Loader2 className="spin" size={15} />}
               {t("Save company details")}
@@ -253,11 +308,13 @@ function AccountSettings() {
     if (!workspace.user.isAnonymous) loadSessions();
   }, []);
   return (
-    <div className="settings-stack">
-      <section className="panel settings-panel">
-        <PanelHeading title={t("Your profile")} />
+    <section className="panel settings-panel" aria-label={t("My account")}>
+      <SettingsSection
+        title={t("Your profile")}
+        description={t("Your teammates see this name.")}
+      >
         <form
-          className="settings-form"
+          className="stacked-form"
           onSubmit={async (e) => {
             e.preventDefault();
             setBusy(true);
@@ -295,68 +352,65 @@ function AccountSettings() {
               <Input value={workspace.user.email} disabled />
             </Field>
           )}
-          <div className="settings-save">
-            <Button disabled={busy}>{t("Save profile")}</Button>
-          </div>
+          <Button disabled={busy}>{t("Save profile")}</Button>
         </form>
-      </section>
+      </SettingsSection>
       {workspace.user.isAnonymous ? (
-        <section className="panel account-callout">
-          <ShieldCheck size={25} />
-          <div>
-            <h2>{t("A workspace of your own.")}</h2>
-            <p>
-              {t(
-                "Create an account to securely manage your company, invite your team, and make a fresh start.",
-              )}
-            </p>
-            <Button asChild>
-              <a href="/auth">{t("Create your account")}</a>
-            </Button>
-          </div>
-        </section>
+        <SettingsSection
+          title={t("A workspace of your own.")}
+          description={t("You are using a demo with sample data.")}
+        >
+          <p>
+            {t(
+              "Create an account to securely manage your company, invite your team, and make a fresh start.",
+            )}
+          </p>
+          <Button asChild>
+            <a href="/auth">{t("Create your account")}</a>
+          </Button>
+        </SettingsSection>
       ) : (
-        <>
-          <section className="panel settings-panel">
-            <PanelHeading title={t("Active sessions")} />
-            <div className="session-list">
-              {sessions.map((s) => (
-                <div className="session-item" key={s.token}>
-                  <Laptop size={20} />
-                  <div>
-                    <strong>
-                      {s.userAgent?.includes("Mobile")
-                        ? t("Mobile browser")
-                        : t("Desktop browser")}
-                    </strong>
-                    <small>
-                      {t("Signed in")}{" "}
-                      {new Date(s.createdAt).toLocaleDateString(
-                        intlLocale(clientLocale()),
-                      )}
-                    </small>
-                  </div>
-                  {s.token === session.data?.session.token ? (
-                    <span className="category-badge">{t("This device")}</span>
-                  ) : (
-                    <Button
-                      variant="outline"
-                      onClick={async () => {
-                        await authClient.revokeSession({ token: s.token });
-                        loadSessions();
-                        toast.success(t("Session signed out."));
-                      }}
-                    >
-                      {t("Sign out")}
-                    </Button>
-                  )}
+        <SettingsSection
+          title={t("Active sessions")}
+          description={t("Sign out any browser you no longer use.")}
+        >
+          <div className="settings-list">
+            {sessions.map((s) => (
+              <div key={s.token}>
+                <Laptop size={20} />
+                <div>
+                  <strong>
+                    {s.userAgent?.includes("Mobile")
+                      ? t("Mobile browser")
+                      : t("Desktop browser")}
+                  </strong>
+                  <small>
+                    {t("Signed in")}
+                    {new Date(s.createdAt).toLocaleDateString(
+                      intlLocale(clientLocale()),
+                    )}
+                  </small>
                 </div>
-              ))}
-            </div>
-          </section>
-        </>
+                {s.token === session.data?.session.token ? (
+                  <span className="category-badge">{t("This device")}</span>
+                ) : (
+                  <Button
+                    variant="outline"
+                    onClick={async () => {
+                      await authClient.revokeSession({ token: s.token });
+                      loadSessions();
+                      toast.success(t("Session signed out."));
+                    }}
+                  >
+                    {t("Sign out")}
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+        </SettingsSection>
       )}
-    </div>
+    </section>
   );
 }
 function TeamSettings() {
@@ -371,9 +425,16 @@ function TeamSettings() {
   const canAdmin = canManageCompany(workspace.company!.role);
   return (
     <>
-      <section className="panel settings-panel">
-        <PanelHeading
-          title={t("A good team makes all the difference.")}
+      <section className="panel settings-panel" aria-label={t("Team & access")}>
+        <SettingsSection
+          title={t("Team members")}
+          description={
+            workspace.user.isAnonymous
+              ? t(
+                  "Create an account to invite your team to your own workspace.",
+                )
+              : t("Everyone who can open this company.")
+          }
           action={
             <Button
               variant="outline"
@@ -388,106 +449,106 @@ function TeamSettings() {
               {t("Invite someone")}
             </Button>
           }
-        />
-        <div className="team-members">
-          {workspace.members.map((m) => (
-            <div className="team-member" key={m.id}>
-              <Avatar name={m.name} />
-              <div>
-                <strong>
-                  {m.name}
-                  {m.email === workspace.user.email && (
-                    <span className="muted"> {t("(you)")}</span>
-                  )}
-                </strong>
-                <small>
-                  {workspace.user.isAnonymous ? t("Demo account") : m.email}
-                </small>
-              </div>
-              {m.role === "owner" || !canAdmin ? (
-                <span className="category-badge">{t(m.role)}</span>
-              ) : (
-                <Select
-                  label={t("Role for {value0}", { value0: m.name })}
-                  value={t(m.role)}
-                  onValueChange={async (value) => {
-                    try {
-                      await api(
-                        `members/${m.id}`,
-                        {
-                          method: "PUT",
-                          body: JSON.stringify({ role: value }),
-                        },
-                        workspace.company!.id,
-                      );
-                      await reload();
-                      toast.success(t("Role updated."));
-                    } catch (e) {
-                      toast.error((e as Error).message);
-                    }
-                  }}
-                  options={["admin", "member", "viewer"]}
-                />
-              )}
-              {canAdmin &&
-                m.role !== "owner" &&
-                m.email !== workspace.user.email && (
-                  <Button
-                    variant="ghost"
-                    onClick={async () => {
-                      if (
-                        !window.confirm(
-                          t("Remove {value0} from this company?", {
-                            value0: m.name,
-                          }),
-                        )
-                      )
-                        return;
+        >
+          <div className="settings-list">
+            {workspace.members.map((m) => (
+              <div key={m.id}>
+                <Avatar name={m.name} />
+                <div>
+                  <strong>
+                    {m.name}
+                    {m.email === workspace.user.email && (
+                      <span className="muted"> {t("(you)")}</span>
+                    )}
+                  </strong>
+                  <small>
+                    {workspace.user.isAnonymous ? t("Demo account") : m.email}
+                  </small>
+                </div>
+                {m.role === "owner" || !canAdmin ? (
+                  <span className="category-badge">{t(m.role)}</span>
+                ) : (
+                  <Select
+                    label={t("Role for {value0}", { value0: m.name })}
+                    value={t(m.role)}
+                    onValueChange={async (value) => {
                       try {
                         await api(
                           `members/${m.id}`,
-                          { method: "DELETE" },
+                          {
+                            method: "PUT",
+                            body: JSON.stringify({ role: value }),
+                          },
                           workspace.company!.id,
                         );
                         await reload();
-                        toast.success(t("Team member removed."));
+                        toast.success(t("Role updated."));
                       } catch (e) {
                         toast.error((e as Error).message);
                       }
                     }}
-                  >
-                    {t("Remove")}
-                  </Button>
+                    options={["admin", "member", "viewer"]}
+                  />
                 )}
+                {canAdmin &&
+                  m.role !== "owner" &&
+                  m.email !== workspace.user.email && (
+                    <Button
+                      variant="ghost"
+                      onClick={async () => {
+                        if (
+                          !window.confirm(
+                            t("Remove {value0} from this company?", {
+                              value0: m.name,
+                            }),
+                          )
+                        )
+                          return;
+                        try {
+                          await api(
+                            `members/${m.id}`,
+                            { method: "DELETE" },
+                            workspace.company!.id,
+                          );
+                          await reload();
+                          toast.success(t("Team member removed."));
+                        } catch (e) {
+                          toast.error((e as Error).message);
+                        }
+                      }}
+                    >
+                      {t("Remove")}
+                    </Button>
+                  )}
+              </div>
+            ))}
+          </div>
+        </SettingsSection>
+        <SettingsSection
+          title={t("Roles")}
+          description={t("What each person can do in this company.")}
+        >
+          <dl className="settings-list">
+            <div>
+              <dt>{t("Owner")}</dt>
+              <dd>
+                {t("Manages all company data, settings, and team members.")}
+              </dd>
             </div>
-          ))}
-        </div>
-        {workspace.user.isAnonymous && (
-          <p className="settings-inline-note">
-            {t("Create an account to invite your team to your own workspace.")}
-          </p>
-        )}
-      </section>
-      <section className="panel roles-panel">
-        <h2>{t("The right level of access.")}</h2>
-        <div>
-          <span>
-            <strong>{t("Owner")}</strong>
-            <p>{t("Manages all company data, settings, and team members.")}</p>
-          </span>
-          <span>
-            <strong>{t("Admin")}</strong>
-            <p>{t("Manages records, company details, and team access.")}</p>
-          </span>
-          <span>
-            <strong>{t("Member")}</strong>
-            <p>{t("Creates and edits company records and documents.")}</p>
-          </span>
-          <span>
-            <strong>{t("Viewer")}</strong>
-            <p>{t("Views and exports records without changing them.")}</p>
-          </span>
-        </div>
+            <div>
+              <dt>{t("Admin")}</dt>
+              <dd>{t("Manages records, company details, and team access.")}</dd>
+            </div>
+            <div>
+              <dt>{t("Member")}</dt>
+              <dd>{t("Creates and edits company records and documents.")}</dd>
+            </div>
+            <div>
+              <dt>{t("Viewer")}</dt>
+              <dd>{t("Views and exports records without changing them.")}</dd>
+            </div>
+          </dl>
+        </SettingsSection>
       </section>
       <Dialog
         open={invite}
@@ -634,70 +695,67 @@ function DataSettings() {
   useI18n();
   const { workspace, exportData } = useWorkspace();
   return (
-    <div className="settings-stack">
-      <section className="panel settings-panel">
-        <PanelHeading title={t("Your data belongs to you.")} />
-        <div className="settings-form">
-          <div className="data-export-summary">
-            <Download size={29} />
-            <div>
-              <strong>
-                {plural(
-                  workspace.entries.length,
-                  "{count} record",
-                  "{count} records",
-                )}
-              </strong>
-              <p>
-                {t(
-                  "Across your finances, documents, notes, contacts, and calendar.",
-                )}
-              </p>
-            </div>
-          </div>
-          <Button onClick={() => exportData()}>
-            <Download size={16} />
-            {t("Export company data")}
-          </Button>
-        </div>
-      </section>
-      <section className="panel roles-panel">
-        <h2>{t("Everything travels with you.")}</h2>
-        <div>
-          <span>
-            <strong>{t("Excel & CSV")}</strong>
-            <p>
+    <section className="panel settings-panel" aria-label={t("Data & exports")}>
+      <SettingsSection
+        title={t("Export")}
+        description={t(
+          "Take a copy of a period, a collection, or everything, whenever you like.",
+        )}
+      >
+        <strong className="settings-figure">
+          {plural(
+            workspace.entries.length,
+            "{count} record",
+            "{count} records",
+          )}
+        </strong>
+        <p>
+          {t("Across your finances, documents, notes, contacts, and calendar.")}
+        </p>
+        <Button onClick={() => exportData()}>
+          <Download size={16} />
+          {t("Export company data")}
+        </Button>
+      </SettingsSection>
+      <SettingsSection
+        title={t("What you get")}
+        description={t("Open formats that work without Evora.")}
+      >
+        <dl className="settings-list">
+          <div>
+            <dt>{t("Excel & CSV")}</dt>
+            <dd>
               {t(
                 "Open your financial records in the spreadsheet app you prefer.",
               )}
-            </p>
-          </span>
-          <span>
-            <strong>{t("Original files & PDFs")}</strong>
-            <p>
+            </dd>
+          </div>
+          <div>
+            <dt>{t("Original files & PDFs")}</dt>
+            <dd>
               {t(
                 "A complete archive includes original documents and generated invoice PDFs.",
               )}
-            </p>
-          </span>
-          <span>
-            <strong>{t("Markdown & JSON")}</strong>
-            <p>
+            </dd>
+          </div>
+          <div>
+            <dt>{t("Markdown & JSON")}</dt>
+            <dd>
               {t(
                 "Your notes and structured records stay readable and portable.",
               )}
-            </p>
-          </span>
-          <span>
-            <strong>{t("Calendar")}</strong>
-            <p>
+            </dd>
+          </div>
+          <div>
+            <dt>{t("Calendar")}</dt>
+            <dd>
               {t(
                 "Bring reminders and invoice due dates into any calendar with an .ics export.",
               )}
-            </p>
-          </span>
-        </div>
-      </section>
-    </div>
+            </dd>
+          </div>
+        </dl>
+      </SettingsSection>
+    </section>
   );
 }
