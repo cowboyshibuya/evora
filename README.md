@@ -44,6 +44,11 @@ Pending SQL migrations are applied automatically during local development. In pr
 - Recurring bills found in your transactions, with monthly cost, price increases and missed charges
 - Business, personal, transfer and unclear transactions, supplier rules and a director’s loan balance
 - CSV import of up to 5,000 rows with column mapping, a built-in Revolut Business setup, your own saved setups, original currency and fees, and a preview of new, duplicate and unclear rows; importing a file twice adds nothing
+- Monthly recurring revenue from customer plans, its movement, and the service still owed on annual plans, entered by hand or read from Stripe
+- "Can I afford this?" and editable spending rules that warn and record, but never block
+- Month end checklist with receipts, locked months and a log of every later change
+- Deadlines with proof attached, and Irish templates to confirm with your accountant
+- A CFO brief in Markdown and JSON, an accountant pack, and a read-only MCP server with tokens you can revoke
 - Sales invoices and supplier bills, quantity and VAT calculation, drafts, due dates, overdue detection, PDF generation and payment recording
 - Atomic, idempotent invoice payments; paid invoices and their payment records are locked against editing and deletion
 - Calendar with invoice due dates, reminders and monthly/annual recurrence; completing a repeating reminder creates its next occurrence
@@ -52,7 +57,7 @@ Pending SQL migrations are applied automatically during local development. In pr
 - Documents with folder organization, drag-and-drop upload, downloads of original files and deletion
 - Notes with collections, pinning, editing and Markdown exports
 - Client, supplier, partner and accountant contacts
-- Cash-based financial summaries, expense breakdowns and sales VAT summaries
+- Cash-based financial summaries, expense breakdowns and VAT on sales and purchases
 - Global company search (`⌘ K` / `Ctrl K`) and in-app notifications for deadlines and overdue invoices
 - Period and collection exports to Excel, CSV, JSON and ICS; complete ZIP archives with original documents, Markdown notes and generated invoice PDFs
 
@@ -63,6 +68,20 @@ All monetary values are stored as integer minor units (cents). A company has a s
 Expected balance = opening balance + transactions since. **Cash in the bank** is always the figure you copied from your bank; Evora shows a difference and never corrects it. **Free to spend** is confirmed cash minus one twelfth of each yearly bill per month started. It does not include tax or prepaid plans yet, and says so.
 
 Migration `0004_cash.sql` only adds tables and columns. Existing transactions become business transactions that are not in any account, so past totals stay the same. Add an account on the Cash page and move them there in one step.
+
+## Revenue and Stripe
+
+**Monthly recurring revenue** is active monthly plans plus annual plans divided by 12, before tax and payment fees. It is separate from cash received. **Free to spend** also subtracts service still owed on annual plans and the tax you set aside.
+
+To connect Stripe, create a **restricted key** with read access to customers, subscriptions, invoices, charges and refunds, balance transactions and payouts, then add it on the Revenue page. Evora refuses full secret keys and only sends read requests. The key is encrypted with a key derived from `BETTER_AUTH_SECRET`, so after changing that secret you need to connect Stripe again. Payouts are matched to bank transactions, so a payout is never counted as extra revenue.
+
+## Month end, the CFO brief and AI access
+
+Locking a month saves its figures. Records can still change, and every change is logged with its author and the values before and after. Deadlines keep dates and proof; Evora never states that a company is compliant.
+
+The **CFO brief** is made on your device and sent to nobody. To let an AI assistant read it, an admin creates a token in **Settings → AI access** and gives the assistant the address `https://<your-host>/api/mcp` with the header `Authorization: Bearer <token>`. A token reads one company's brief, forecast, transactions, bills and customer plans. It cannot change anything. It stops working when it is revoked or when its creator leaves the company. Only a hash of the token is stored.
+
+Migrations `0005_revenue.sql` and `0006_close.sql` only add tables and columns.
 
 ## Company logos
 
@@ -183,6 +202,8 @@ bun run build
 bunx playwright install chromium
 bun run test
 ```
+
+Browser tests use port 3001. Set `EVORA_TEST_PORT` to use another one, for example when a development server is running.
 
 Shared-domain tests cover fractional invoice-line rounding, zero-rate VAT, recorded invoice totals, due status, and the role permission matrix. The browser suite exercises persistence, switching companies, uploads and downloads, onboarding, VAT and invoice payment accounting, duplicate payment protection, PDF/Excel exports, cross-company access denial, viewer permissions, invitations, recurrence, OAuth callback state, provider failures, disabled credential endpoints and session revocation. It also checks core routes with axe and covers narrow-screen navigation. Logo coverage checks onboarding, replacement/removal, original-byte exports, input validation and company/role boundaries. Calendar and hotkey tests check selected dates, document uploads, typing guards and touch-sized layouts. The logo migration is tested against an existing database with company records. Browser tests use an isolated local server on port 3001 and a provider-boundary mock loaded only by `tests/vite.config.ts`; the real Better Auth session and callback handling remains in use. Production builds use `vite.config.ts` and contain no OAuth mock. A live Google/GitHub round trip still needs a manual check with real provider credentials.
 

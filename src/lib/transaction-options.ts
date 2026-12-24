@@ -6,6 +6,7 @@ export const TRANSACTION_CATEGORIES = [
   "Software",
   "Office",
   "Payroll",
+  "Training",
   "Travel",
   "Equipment",
   "Professional services",

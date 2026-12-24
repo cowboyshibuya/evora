@@ -7,6 +7,8 @@ export default defineConfig({
   testDir: ".",
   testMatch: [
     "cash.spec.ts",
+    "close.spec.ts",
+    "revenue.spec.ts",
     "domain.spec.ts",
     "migrations.spec.ts",
     "deployment.spec.ts",

@@ -7,7 +7,9 @@ import {
   companies,
   entries,
   importPresets,
+  payouts,
   plannedItems,
+  plans,
   recurringBills,
   transactionRules,
 } from "./schema";
@@ -42,8 +44,19 @@ export async function cashRecords(db: Database, companyId?: string) {
       bills: [],
       planned: [],
       presets: [],
+      plans: [],
+      payouts: [],
     };
-  const [accounts, checks, rules, bills, planned, presets] = await db.batch([
+  const [
+    accounts,
+    checks,
+    rules,
+    bills,
+    planned,
+    presets,
+    planRows,
+    payoutRows,
+  ] = await db.batch([
     db
       .select()
       .from(bankAccounts)
@@ -68,8 +81,23 @@ export async function cashRecords(db: Database, companyId?: string) {
       .from(importPresets)
       .where(eq(importPresets.companyId, companyId))
       .orderBy(asc(importPresets.name)),
+    db
+      .select()
+      .from(plans)
+      .where(eq(plans.companyId, companyId))
+      .orderBy(asc(plans.customer)),
+    db.select().from(payouts).where(eq(payouts.companyId, companyId)),
   ]);
-  return { accounts, checks, rules, bills, planned, presets };
+  return {
+    accounts,
+    checks,
+    rules,
+    bills,
+    planned,
+    presets,
+    plans: planRows,
+    payouts: payoutRows,
+  };
 }
 
 /** Loads an account, refusing one that belongs to another company. */

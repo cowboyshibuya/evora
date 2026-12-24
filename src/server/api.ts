@@ -1,7 +1,7 @@
 import { profileFromRecord, profileName } from "../lib/profiles";
 import type { EntryInput } from "../lib/types";
 import { env } from "cloudflare:workers";
-import { and, asc, desc, eq, ne } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { addMonths, addYears, format, parseISO } from "date-fns";
 import { database, initializeLocalDatabase } from "./db";
@@ -14,6 +14,9 @@ import { calculateInvoiceTotals } from "../lib/invoices";
 import { COMPANY_LOGO_MAX_BYTES, companyLogoError } from "../lib/company-logo";
 import { fail, HttpError, json, limitedBody, safeBody } from "./http";
 import { cashRecords, handleCash, ownAccount } from "./cash-api";
+import { handleRevenue } from "./revenue-api";
+import { financeWorkspace, handleClose, watchLockedMonths } from "./close-api";
+import { handleMcp } from "./mcp";
 import { canEditRecords, canManageCompany } from "../lib/permissions";
 
 // Resolve links only within the authorized company. New profiles and their
@@ -125,7 +128,18 @@ async function storeCompanyLogo(companyId: string, file: File) {
   return key;
 }
 
+/** Handles a request, then logs what it changed in a locked month. */
 export async function handleApi(request: Request): Promise<Response> {
+  const watch: Watch = {},
+    response = await route(request, watch);
+  await watch.finish?.();
+  return response;
+}
+interface Watch {
+  finish?: () => Promise<void>;
+}
+
+async function route(request: Request, watch: Watch): Promise<Response> {
   try {
     const url = new URL(request.url),
       path = url.pathname.replace(/^\/api\/?/, ""),
@@ -147,6 +161,7 @@ export async function handleApi(request: Request): Promise<Response> {
       return json({ error: "Not found." }, 404);
     if (path.startsWith("auth/")) return auth.handler(request);
     if (path === "health") return json({ ok: true });
+    if (path === "mcp") return await handleMcp(request, db);
     if (path === "auth-providers" && method === "GET") {
       return json({
         providers: AUTH_PROVIDERS.filter(({ id }) =>
@@ -260,15 +275,7 @@ export async function handleApi(request: Request): Promise<Response> {
           isAnonymous: identity.user.isAnonymous,
         },
         companies: companyList.map((c) => ({ ...c.company, role: c.role })),
-        company: membership ? { ...membership.company, role } : null,
-        entries: companyId
-          ? await db
-              .select()
-              .from(entries)
-              .where(eq(entries.companyId, companyId))
-              .orderBy(desc(entries.createdAt))
-          : [],
-        ...(await cashRecords(db, companyId)),
+        ...(await financeWorkspace(db, membership?.company ?? null, role)),
         members: companyId
           ? await db
               .select({
@@ -285,6 +292,8 @@ export async function handleApi(request: Request): Promise<Response> {
     }
     if (!companyId || !membership)
       fail(400, "Create a company to get started.");
+    if (method !== "GET")
+      watch.finish = await watchLockedMonths(db, companyId, identity.user.name);
     if (path === "company/logo" && method === "GET") {
       if (!membership.company.logoKey) fail(404, "This company has no logo.");
       const logo = await env.FILES.get(membership.company.logoKey);
@@ -438,6 +447,27 @@ export async function handleApi(request: Request): Promise<Response> {
       }
       return json({ id }, 201);
     }
+    const close = await handleClose({
+      db,
+      request,
+      path,
+      method,
+      company: membership.company,
+      user: identity.user,
+      requireWrite,
+      requireAdmin,
+    });
+    if (close) return close;
+    const revenue = await handleRevenue({
+      db,
+      request,
+      path,
+      method,
+      company: membership.company,
+      requireWrite,
+      requireAdmin,
+    });
+    if (revenue) return revenue;
     const cash = await handleCash({
       db,
       request,

@@ -1,9 +1,16 @@
 import { addDays, format, parseISO } from "date-fns";
-import type { Entry, Workspace } from "./types";
+import type { Entry, FinanceWorkspace } from "./types";
 import { cashPosition, directorLoan, freeToSpend, runway } from "./cash";
 import { weeklyActions } from "./actions";
 import { buildForecast, FORECAST_DAYS, forecastItems } from "./forecast";
 import { billStatus, detectRecurring } from "./recurring";
+import {
+  matchPayouts,
+  monthlyAmount,
+  movementByMonth,
+  recurringRevenue,
+} from "./revenue";
+import { spendingRules, type RuleContext } from "./spending";
 import { shortDate } from "./utils";
 
 /** How a figure was reached. Shown in words beside every opened number. */
@@ -20,14 +27,25 @@ export interface Explanation {
 export const longDate = (date: string) => shortDate(date, "d MMMM yyyy");
 
 /** One calculation of the cash figures, shared by every screen. */
-export function cashView(workspace: Workspace, today: string) {
-  const { accounts, checks, entries, company } = workspace;
+export function cashView(workspace: FinanceWorkspace, today: string) {
+  const { accounts, checks, entries, company, plans, payouts } = workspace,
+    currency = company?.currency ?? "EUR",
+    revenue = recurringRevenue(plans, currency, today);
   const position = cashPosition(accounts, entries, checks, today),
-    free = freeToSpend(position.confirmed, workspace.bills, today),
+    free = freeToSpend(
+      position.confirmed,
+      workspace.bills,
+      today,
+      plans,
+      currency,
+      company?.taxReserve ?? null,
+    ),
     items = forecastItems({
       entries,
       bills: workspace.bills,
       planned: workspace.planned,
+      payouts,
+      currency,
       confirmedOn: position.confirmedOn,
       today,
     }),
@@ -65,12 +83,25 @@ export function cashView(workspace: Workspace, today: string) {
     free: {
       title: "Free to spend",
       basis: "estimate",
-      formula: "Confirmed cash − money set aside for yearly bills.",
+      formula:
+        "Confirmed cash − service you still owe − money set aside for yearly bills − tax set aside.",
       lines:
         position.confirmed === null
           ? []
           : [
               { label: "Confirmed cash", amount: position.confirmed },
+              ...(free.prepaid.amount
+                ? [
+                    {
+                      label: "Money you’ve been paid for work you still owe",
+                      amount: -free.prepaid.amount,
+                      note: "Deferred revenue",
+                    },
+                  ]
+                : []),
+              ...(free.tax
+                ? [{ label: "Tax set aside", amount: -free.tax }]
+                : []),
               ...free.reserves.map((r) => ({
                 label: `Set aside for ${r.bill.supplier}`,
                 amount: -r.amount,
@@ -80,7 +111,9 @@ export function cashView(workspace: Workspace, today: string) {
       note:
         position.confirmed === null
           ? missingBalance
-          : "Not included yet: tax you owe, and service still owed on annual plans. The real figure may be lower.",
+          : free.missing.length
+            ? `Not included yet: ${free.missing.join(", and ")}. The real figure may be lower.`
+            : undefined,
     },
     lowest: {
       title: `Lowest point in the next ${FORECAST_DAYS} days`,
@@ -106,6 +139,56 @@ export function cashView(workspace: Workspace, today: string) {
           ]
         : [],
       note: forecast ? undefined : missingBalance,
+    },
+    mrr: {
+      title: "Monthly recurring revenue",
+      basis: "estimate",
+      formula:
+        "Active monthly plans + longer plans ÷ their months, before tax and payment fees. It is not cash received.",
+      lines: revenue.plans.map((p) => ({
+        label: p.customer,
+        amount: monthlyAmount(p, today),
+        note: p.late ? "The last payment failed" : undefined,
+      })),
+      note: plans.length
+        ? undefined
+        : "Connect Stripe or add your customers’ plans on the Revenue page.",
+    },
+    average: {
+      title: "Average price a month",
+      basis: "estimate",
+      formula: "Monthly recurring revenue ÷ paying customers.",
+      lines: [{ label: "Monthly recurring revenue", amount: revenue.amount }],
+      note: `${revenue.customers} paying customers today.`,
+    },
+    largest: {
+      title: "Largest customer a month",
+      basis: "estimate",
+      formula: "The customer with the highest monthly amount today.",
+      lines: revenue.largest
+        ? [
+            {
+              label: revenue.largest.customer,
+              amount: revenue.largest.amount,
+              note: `${revenue.largest.percent}% of recurring revenue`,
+            },
+          ]
+        : [],
+      note: revenue.largest ? undefined : "There is no active plan.",
+    },
+    prepaid: {
+      title: "Money you’ve been paid for work you still owe",
+      basis: "estimate",
+      formula:
+        "For each plan paid ahead, the payment minus an equal share for every month finished. Accountants call it deferred revenue.",
+      lines: free.prepaid.owed.map((o) => ({
+        label: o.plan.customer,
+        amount: o.amount,
+        note: `${o.monthsLeft} months left, until ${longDate(o.term.to)}${o.plan.source === "manual" ? ". Assumes the renewal was paid" : ""}`,
+      })),
+      note: plans.length
+        ? undefined
+        : "Connect Stripe or add your customers’ plans on the Revenue page.",
     },
     loan: {
       title: "Director’s loan",
@@ -140,6 +223,18 @@ export function cashView(workspace: Workspace, today: string) {
     bills,
     loan,
     explain,
+    revenue,
+    movement: movementByMonth(plans, currency, today),
+    payoutMatches: matchPayouts(payouts, entries),
+    ruleContext: {
+      rules: spendingRules(company),
+      entries,
+      accounts,
+      plans,
+      payouts,
+      bills: workspace.bills,
+      currency,
+    } satisfies RuleContext,
     runway: runway(entries, free.amount, today),
     proposals: detectRecurring(entries, workspace.bills, today),
     actions: weeklyActions({
@@ -148,7 +243,7 @@ export function cashView(workspace: Workspace, today: string) {
       bills,
       entries,
       today,
-      currency: company?.currency,
+      currency,
     }),
   };
 }

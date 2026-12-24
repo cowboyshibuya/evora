@@ -1,5 +1,12 @@
 import { addDays, addMonths, format, parseISO, startOfMonth } from "date-fns";
-import type { BalanceCheck, BankAccount, Entry, RecurringBill } from "./types";
+import type {
+  BalanceCheck,
+  BankAccount,
+  Entry,
+  Plan,
+  RecurringBill,
+} from "./types";
+import { prepaidRevenue } from "./revenue";
 import { nextOccurrence } from "./recurring";
 import { shortDate } from "./utils";
 
@@ -208,20 +215,36 @@ export function yearlyReserve(bill: RecurringBill, today: string) {
   return Math.round((bill.amount * (12 - monthsLeft)) / 12);
 }
 
-/** Free to spend = confirmed cash − money set aside for yearly bills. */
+/**
+ * Protected cash = service still owed on plans paid ahead + money set aside for
+ * yearly bills + tax set aside. Free to spend = confirmed cash − protected cash.
+ * It can be negative. Parts nobody has entered are named, not taken as zero.
+ */
 export function freeToSpend(
   confirmed: number | null,
   bills: RecurringBill[],
   today: string,
+  plans: Plan[] = [],
+  currency = "EUR",
+  taxReserve: number | null = null,
 ) {
   const reserves = bills
     .map((bill) => ({ bill, amount: yearlyReserve(bill, today) }))
     .filter((r) => r.amount > 0);
-  const reserved = reserves.reduce((s, r) => s + r.amount, 0);
+  const reserved = reserves.reduce((s, r) => s + r.amount, 0),
+    prepaid = prepaidRevenue(plans, currency, today),
+    protectedCash = reserved + prepaid.amount + (taxReserve ?? 0);
   return {
-    amount: confirmed === null ? null : confirmed - reserved,
+    amount: confirmed === null ? null : confirmed - protectedCash,
+    protected: protectedCash,
     reserved,
     reserves,
+    prepaid,
+    tax: taxReserve,
+    missing: [
+      ...(plans.length ? [] : ["service still owed on yearly plans"]),
+      ...(taxReserve === null ? ["tax you owe"] : []),
+    ],
   };
 }
 

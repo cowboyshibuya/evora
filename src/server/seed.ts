@@ -10,6 +10,7 @@ import {
   entries,
   memberships,
   plannedItems,
+  plans,
   recurringBills,
 } from "./schema";
 import { supplierKey } from "../lib/classification";
@@ -33,6 +34,8 @@ export async function seedDemo(userId: string) {
         address: "Rue Antoine Dansaert 88\n1000 Brussels, Belgium",
         taxId: "BE 0789.456.123",
         fiscalMonth: 1,
+        taxReserve: index ? null : 320000,
+        taxReserveDate: index ? null : iso(now),
         createdAt: timestamp,
       }),
       db
@@ -357,6 +360,43 @@ export async function seedDemo(userId: string) {
           certainty: "possible",
         },
       ]),
+      // Invented customers: a new one, an upgrade, a loss and a yearly plan.
+      db.insert(plans).values(
+        (
+          [
+            ["Maple Studio", 14, null, [[14, 2000, 1]]],
+            [
+              "Quay Labs",
+              9,
+              null,
+              [
+                [9, 2000, 1],
+                [1, 5000, 1],
+              ],
+            ],
+            ["Fern & Co", 8, 1, [[8, 5000, 1]]],
+            ["Orchard Press", 5, null, [[5, 20000, 12]]],
+            ["Tideline", 0, null, [[0, 5000, 1]]],
+          ] as const
+        ).map(([customer, started, ended, prices]) => {
+          const month = (ago: number) =>
+            iso(startOfMonth(addMonths(now, -ago)));
+          return {
+            ...owned(),
+            source: "manual" as const,
+            customer,
+            currency: "EUR",
+            startDate: month(started),
+            endDate: ended === null ? null : month(ended),
+            prices: prices.map(([ago, amount, months]) => ({
+              from: month(ago),
+              amount,
+              months,
+            })),
+            terms: [],
+          };
+        }),
+      ),
       ...(
         [
           ["Figma", 4500, 0, "useful"],

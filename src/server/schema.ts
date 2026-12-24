@@ -1,3 +1,6 @@
+import type { CloseSnapshot, LockedChange } from "../lib/close";
+import type { DeadlineStatus } from "../lib/deadlines";
+import type { SpendingRules } from "../lib/spending";
 import {
   sqliteTable,
   text,
@@ -11,7 +14,10 @@ import type {
   Frequency,
   Importance,
   Kind,
+  Plan,
   PlannedItem,
+  PlanPrice,
+  PlanTerm,
   RecurringBill,
   Role,
   Scope,
@@ -104,6 +110,11 @@ export const companies = sqliteTable("companies", {
   fiscalMonth: integer("fiscal_month").notNull().default(1),
   directorLoanOpening: integer("director_loan_opening"),
   directorLoanDate: text("director_loan_date"),
+  taxReserve: integer("tax_reserve"),
+  taxReserveDate: text("tax_reserve_date"),
+  spendingRules: text("spending_rules", {
+    mode: "json",
+  }).$type<SpendingRules>(),
   createdAt: text("created_at").notNull(),
 });
 export const memberships = sqliteTable(
@@ -211,6 +222,117 @@ export const importPresets = sqliteTable(
     createdAt: text("created_at").notNull(),
   },
   (t) => [uniqueIndex("import_presets_unique").on(t.companyId, t.name)],
+);
+export const plans = sqliteTable(
+  "plans",
+  {
+    ...companyOwned,
+    source: text("source").$type<Plan["source"]>().notNull(),
+    externalId: text("external_id"),
+    customer: text("customer").notNull(),
+    customerRef: text("customer_ref").notNull().default(""),
+    currency: text("currency").notNull(),
+    startDate: text("start_date").notNull(),
+    endDate: text("end_date"),
+    late: integer("late", { mode: "boolean" }).notNull().default(false),
+    prices: text("prices", { mode: "json" }).$type<PlanPrice[]>().notNull(),
+    terms: text("terms", { mode: "json" }).$type<PlanTerm[]>().notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [
+    index("plans_company_idx").on(t.companyId),
+    uniqueIndex("plans_external_unique")
+      .on(t.companyId, t.externalId)
+      .where(sql`${t.externalId} IS NOT NULL`),
+  ],
+);
+export const payouts = sqliteTable(
+  "payouts",
+  {
+    ...companyOwned,
+    externalId: text("external_id").notNull(),
+    amount: integer("amount").notNull(),
+    currency: text("currency").notNull(),
+    arrivalDate: text("arrival_date").notNull(),
+    status: text("status").notNull(),
+    gross: integer("gross"),
+    fees: integer("fees"),
+    refunds: integer("refunds"),
+    other: integer("other"),
+  },
+  (t) => [uniqueIndex("payouts_external_unique").on(t.companyId, t.externalId)],
+);
+export const stripeConnections = sqliteTable("stripe_connections", {
+  companyId: text("company_id")
+    .primaryKey()
+    .references(() => companies.id, { onDelete: "cascade" }),
+  /** Encrypted. Only the sync reads it, and it is never sent to a browser. */
+  keyCipher: text("key_cipher").notNull(),
+  hint: text("hint").notNull(),
+  live: integer("live", { mode: "boolean" }).notNull(),
+  lastSyncedAt: text("last_synced_at"),
+  lastError: text("last_error").notNull().default(""),
+  skipped: text("skipped", { mode: "json" })
+    .$type<string[]>()
+    .notNull()
+    .default([]),
+  createdAt: text("created_at").notNull(),
+});
+export const monthLocks = sqliteTable(
+  "month_locks",
+  {
+    ...companyOwned,
+    month: text("month").notNull(),
+    snapshot: text("snapshot", { mode: "json" })
+      .$type<CloseSnapshot>()
+      .notNull(),
+    userName: text("user_name").notNull(),
+    lockedAt: text("locked_at").notNull(),
+  },
+  (t) => [uniqueIndex("month_locks_unique").on(t.companyId, t.month)],
+);
+export const lockedChanges = sqliteTable(
+  "locked_changes",
+  {
+    ...companyOwned,
+    month: text("month").notNull(),
+    recordId: text("record_id").notNull(),
+    title: text("title").notNull(),
+    action: text("action").$type<LockedChange["action"]>().notNull(),
+    before: text("before", { mode: "json" }).$type<LockedChange["before"]>(),
+    after: text("after", { mode: "json" }).$type<LockedChange["after"]>(),
+    userName: text("user_name").notNull(),
+    changedAt: text("changed_at").notNull(),
+  },
+  (t) => [index("locked_changes_company_idx").on(t.companyId, t.month)],
+);
+export const deadlines = sqliteTable(
+  "deadlines",
+  {
+    ...companyOwned,
+    title: text("title").notNull(),
+    date: text("date").notNull(),
+    status: text("status").$type<DeadlineStatus>().notNull(),
+    note: text("note").notNull().default(""),
+    documentId: text("document_id"),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("deadlines_company_idx").on(t.companyId, t.date)],
+);
+export const apiTokens = sqliteTable(
+  "api_tokens",
+  {
+    ...companyOwned,
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    hint: text("hint").notNull(),
+    lastUsedAt: text("last_used_at"),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("api_tokens_company_idx").on(t.companyId)],
 );
 export const entries = sqliteTable(
   "entries",

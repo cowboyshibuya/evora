@@ -57,7 +57,12 @@ test("cash migration keeps every existing amount and leaves accounts empty", () 
         .all();
     const before = read();
     run("0004_cash.sql");
+    run("0005_revenue.sql");
+    run("0006_close.sql");
     expect(read()).toEqual(before);
+    expect(
+      db.prepare("SELECT tax_reserve,spending_rules FROM companies").get(),
+    ).toEqual({ tax_reserve: null, spending_rules: null });
     expect(
       db
         .prepare("SELECT DISTINCT scope,account_id,import_key FROM entries")

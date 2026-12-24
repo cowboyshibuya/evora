@@ -9,7 +9,9 @@ import type {
   Kind,
   Workspace,
 } from "./types";
+import { accountantFiles, receiptsFor } from "./accountant";
 import { cashView } from "./cash-view";
+import { csv } from "./csv";
 import { money, today } from "./utils";
 
 export function download(
@@ -27,10 +29,6 @@ export function download(
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-const safe = (value: unknown) => {
-  const text = String(value ?? "");
-  return /^[=+@\-\t\r]/.test(text) ? `'${text}` : text;
-};
 const rowsFor = (records: Entry[], accounts: BankAccount[]) =>
   records.map((e) => ({
     Title: e.title,
@@ -60,10 +58,18 @@ const financeRecords = (w: Workspace) => ({
   expectedMoney: w.planned,
   supplierRules: w.rules,
   importPresets: w.presets,
+  plans: w.plans,
+  stripePayouts: w.payouts,
+  lockedMonths: w.locks,
+  changesToLockedMonths: w.changes,
+  deadlines: w.deadlines,
 });
 /** The figures on screen, from the same calculation. */
 function cashRows(workspace: Workspace) {
-  const { position, free, forecast, loan } = cashView(workspace, today());
+  const { position, free, forecast, loan, revenue } = cashView(
+    workspace,
+    today(),
+  );
   const row = (
     Figure: string,
     Basis: string,
@@ -96,7 +102,20 @@ function cashRows(workspace: Workspace) {
       "Free to spend",
       "Estimate",
       free.amount,
-      "Tax and prepaid plans are not included",
+      free.missing.length ? `Not included: ${free.missing.join(", and ")}` : "",
+    ),
+    row(
+      "Service still owed on prepaid plans",
+      "Estimate",
+      workspace.plans.length ? free.prepaid.amount : null,
+      "Deferred revenue",
+    ),
+    row("Tax set aside", "Fact", free.tax),
+    row(
+      "Monthly recurring revenue",
+      "Estimate",
+      workspace.plans.length ? revenue.amount : null,
+      "Before tax and payment fees",
     ),
     row(
       "Lowest point in 90 days",
@@ -113,20 +132,8 @@ function cashRows(workspace: Workspace) {
   ];
 }
 export function toCsv(records: Entry[], accounts: BankAccount[] = []) {
-  const rows = rowsFor(records, accounts),
-    columns = [...new Set(rows.flatMap((r) => Object.keys(r)))],
-    encode = (v: unknown) => `"${safe(v).replaceAll('"', '""')}"`;
-  return (
-    "\uFEFF" +
-    [
-      columns.map(encode).join(","),
-      ...rows.map((row) =>
-        columns
-          .map((c) => encode((row as Record<string, unknown>)[c]))
-          .join(","),
-      ),
-    ].join("\r\n")
-  );
+  const rows = rowsFor(records, accounts);
+  return csv([...new Set(rows.flatMap((r) => Object.keys(r)))], rows);
 }
 export function calendarExport(records: Entry[]) {
   const escape = (v: string) =>
@@ -180,6 +187,38 @@ export function calendarExport(records: Entry[]) {
     ]
       .map(fold)
       .join("\r\n") + "\r\n"
+  );
+}
+async function documentBytes(workspace: Workspace, entry: Entry) {
+  const response = await fetch(
+    `/api/entries/${entry.id}/download?company=${workspace.company!.id}`,
+  );
+  if (!response.ok)
+    throw new Error(`Unable to export ${entry.title}. Please try again.`);
+  return response.arrayBuffer();
+}
+/** Everything an accountant needs for a period, in one archive. */
+export async function exportAccountantPack(
+  workspace: Workspace,
+  from: string,
+  to: string,
+) {
+  const { default: JSZip } = await import("jszip"),
+    zip = new JSZip();
+  for (const file of accountantFiles(workspace, from, to))
+    zip.file(file.name, file.content);
+  for (const [id, name] of receiptsFor(workspace.entries, from, to))
+    zip.file(
+      name,
+      await documentBytes(
+        workspace,
+        workspace.entries.find((e) => e.id === id)!,
+      ),
+    );
+  download(
+    await zip.generateAsync({ type: "uint8array" }),
+    `accountant-${from}-to-${to}.zip`,
+    "application/zip",
   );
 }
 export async function exportWorkspace(
@@ -349,14 +388,9 @@ export async function exportWorkspace(
           `# ${entry.title}\n\n${entry.data.content || ""}\n`,
         );
       if (entry.kind === "document") {
-        const response = await fetch(
-          `/api/entries/${entry.id}/download?company=${workspace.company!.id}`,
-        );
-        if (!response.ok)
-          throw new Error(`Unable to export ${entry.title}. Please try again.`);
         zip.file(
           `documents/${entry.id.slice(0, 6)}-${filename}`,
-          await response.arrayBuffer(),
+          await documentBytes(workspace, entry),
         );
       }
       if (entry.kind === "invoice")

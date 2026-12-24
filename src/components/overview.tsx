@@ -12,6 +12,7 @@ import {
   Landmark,
   Plus,
   Repeat,
+  ScrollText,
   TrendingDown,
   Wallet,
 } from "lucide-react";
@@ -26,6 +27,7 @@ import {
   type Explanation,
 } from "@/lib/cash-view";
 import { categoryTotals, summarize } from "@/lib/finance";
+import { BriefDialog } from "./brief-dialog";
 import { Figure } from "./figure";
 import { SummaryStrip } from "./summary-strip";
 import { cn, money, shortDate, today } from "@/lib/utils";
@@ -50,7 +52,8 @@ export function Overview() {
       useWorkspace(),
     { entries, company } = workspace,
     { period, setPeriod } = usePeriod(),
-    [months, setMonths] = useState("6");
+    [months, setMonths] = useState("6"),
+    [brief, setBrief] = useState(false);
   const current = summarize(entries, period.from, period.to);
   const outstanding = entries.filter(
     (e) => isOutstandingInvoice(e) && e.data.direction !== "payable",
@@ -72,7 +75,10 @@ export function Overview() {
     currency = company?.currency,
     soon = format(addDays(parseISO(today()), DUE_SOON_DAYS), "yyyy-MM-dd"),
     due = view.items.filter((i) => i.amount < 0 && i.date <= soon),
-    differences = position.accounts.filter((r) => r.difference);
+    differences = position.accounts.filter((r) => r.difference),
+    filings = workspace.deadlines.filter(
+      (d) => d.status !== "filed" && d.date <= soon,
+    );
   const stats: {
     label: string;
     amount: number | null;
@@ -96,12 +102,12 @@ export function Overview() {
       explanation: explain.free,
       note:
         free.amount === null
-          ? explain.free.note
-          : `Estimate. ${
-              free.reserved
-                ? `${money(free.reserved, currency)} is set aside for yearly bills`
-                : "Nothing is set aside for yearly bills"
-            }. Tax and prepaid plans are not included yet.`,
+          ? explain.free.note!
+          : `Estimate. ${money(free.protected, currency)} is protected.${
+              free.missing.length
+                ? ` Not included: ${free.missing.join(", and ")}.`
+                : ""
+            }`,
     },
     {
       label: "Lowest point in 90 days",
@@ -114,17 +120,12 @@ export function Overview() {
     },
     {
       label: "Monthly recurring revenue",
-      amount: null,
+      amount: workspace.plans.length ? view.revenue.amount : null,
       icon: Repeat,
-      explanation: {
-        title: "Monthly recurring revenue",
-        basis: "estimate",
-        formula:
-          "Active monthly plans + yearly plans ÷ 12, before tax and fees.",
-        lines: [],
-        note: "Evora does not track plans yet, so it cannot tell a yearly payment from a good month.",
-      },
-      note: "Needs your customers’ plans, which Evora does not track yet.",
+      explanation: explain.mrr,
+      note: workspace.plans.length
+        ? `${view.revenue.customers} paying ${view.revenue.customers === 1 ? "customer" : "customers"}. ${money(view.movement[0].start, currency)} at the start of the month.`
+        : explain.mrr.note!,
     },
   ];
   return (
@@ -134,6 +135,10 @@ export function Overview() {
         actions={
           <>
             <PeriodPicker period={period} onChange={setPeriod} />
+            <Button variant="outline" onClick={() => setBrief(true)}>
+              <ScrollText size={15} />
+              CFO brief
+            </Button>
             <Button
               variant="outline"
               onClick={() => exportData("all", period.from, period.to)}
@@ -144,6 +149,7 @@ export function Overview() {
           </>
         }
       />
+      {brief && <BriefDialog onClose={() => setBrief(false)} />}
       {differences.map((r) => (
         <div className="notice" role="status" key={r.account.id}>
           <strong>
@@ -225,6 +231,20 @@ export function Overview() {
                   : "Not enough data. Confirm your recurring bills to see what is due."}
               </p>
             )}
+            {filings.map((d) => (
+              <p className="field-hint" key={d.id}>
+                <Link
+                  className="text-link"
+                  to="/$page"
+                  params={{ page: "deadlines" }}
+                >
+                  {d.title}
+                </Link>{" "}
+                {d.date < today() ? "was due on" : "is due on"}{" "}
+                {shortDate(d.date)}
+                {d.status === "to confirm" ? ", date to confirm" : ""}.
+              </p>
+            ))}
           </div>
         </section>
         <section className="panel" aria-label="This week">

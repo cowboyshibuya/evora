@@ -13,7 +13,8 @@ export const money = (minor: number, currency = "EUR") => {
     style: "currency",
     currency,
     minimumFractionDigits: digits,
-  }).format(minor / 10 ** digits);
+    // Adding zero turns -0 into 0, so nothing is shown as "-€0.00".
+  }).format(minor / 10 ** digits + 0);
 };
 export const shortDate = (date: string, pattern = "dd MMM yyyy") =>
   date ? format(parseISO(date), pattern) : "—";

@@ -10,10 +10,11 @@ import { useState } from "react";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { Dialog } from "./ui/dialog";
 import { Button } from "./ui/button";
+import { Checkbox } from "./ui/checkbox";
 import { Field, Input, Textarea } from "./ui/input";
 import { Select } from "./ui/select";
 import { useWorkspace } from "@/lib/workspace-context";
-import { money, today } from "@/lib/utils";
+import { money, shortDate, today } from "@/lib/utils";
 import { minorToInput, parseTyped } from "@/lib/money";
 import { supplierName } from "@/lib/classification";
 import type { Entry, EntryInput, InvoiceLine, Kind, Scope } from "@/lib/types";
@@ -101,6 +102,17 @@ export function RecordEditor({
     [accountId, setAccountId] = useState(
       entry ? entry.accountId : (workspace.accounts[0]?.id ?? null),
     );
+  const [vat, setVat] = useState(
+      typeof initial.data.vat === "number"
+        ? minorToInput(initial.data.vat, currency)
+        : "",
+    ),
+    documents = workspace.entries.filter((e) => e.kind === "document"),
+    locked =
+      ["transaction", "invoice"].includes(kind) &&
+      workspace.locks.find((l) =>
+        [entry?.date.slice(0, 7), date.slice(0, 7)].includes(l.month),
+      );
   const [saveProfile, setSaveProfile] = useState(false);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -159,6 +171,14 @@ export function RecordEditor({
             ...data,
             ...(["transaction", "invoice"].includes(kind)
               ? { saveProfile }
+              : {}),
+            ...(kind === "transaction"
+              ? {
+                  vat:
+                    scope === "business" && vat.trim()
+                      ? parseTyped(vat, currency)
+                      : null,
+                }
               : {}),
             ...(kind === "invoice" ? { lines } : {}),
           },
@@ -268,6 +288,12 @@ export function RecordEditor({
               }}
             />
           </Field>
+          {locked && (
+            <p className="field-hint" role="status">
+              {shortDate(`${locked.month}-01`, "MMMM yyyy")} is locked. This
+              change will be recorded on the Month end page.
+            </p>
+          )}
           {kind === "transaction" && (
             <>
               <datalist id="previous-transactions">
@@ -343,6 +369,59 @@ export function RecordEditor({
                   </Field>
                 )}
               </div>
+              {scope === "business" && !data.invoiceId && (
+                <div className="form-grid">
+                  <Field
+                    label={`VAT in this amount (${currency})`}
+                    hint="Leave empty if you do not know. Enter 0 if there is none."
+                  >
+                    <Input
+                      inputMode="decimal"
+                      value={vat}
+                      onChange={(e) => setVat(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Receipt">
+                    <Select
+                      label="Receipt"
+                      value={
+                        documents.some((d) => d.id === data.receiptId)
+                          ? String(data.receiptId)
+                          : data.noReceipt === true
+                            ? "not-needed"
+                            : "none"
+                      }
+                      onValueChange={(value) =>
+                        setData((current) => ({
+                          ...current,
+                          receiptId:
+                            value === "none" || value === "not-needed"
+                              ? null
+                              : value,
+                          noReceipt: value === "not-needed",
+                        }))
+                      }
+                      options={[
+                        { value: "none", label: "None attached" },
+                        { value: "not-needed", label: "Not needed" },
+                        ...documents.map((d) => ({
+                          value: d.id,
+                          label: d.title,
+                        })),
+                      ]}
+                    />
+                  </Field>
+                </div>
+              )}
+              {direction === "expense" && scope === "business" && (
+                <label className="checkbox-label">
+                  <Checkbox
+                    checked={data.optional === true}
+                    onCheckedChange={(value) => put("optional", value === true)}
+                  />
+                  Optional purchase, it could have waited
+                </label>
+              )}
               <CompanyProfileField
                 label="Client or supplier"
                 value={String(data.counterparty || "")}

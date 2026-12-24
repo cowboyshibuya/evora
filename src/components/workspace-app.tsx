@@ -9,6 +9,7 @@ import {
   ArrowRight,
   Bell,
   Building2,
+  CalendarClock,
   CalendarDays,
   Check,
   ChevronsUpDown,
@@ -21,6 +22,7 @@ import {
   LayoutDashboard,
   Landmark,
   Loader2,
+  Lock,
   LogOut,
   Menu,
   PanelLeftClose,
@@ -29,9 +31,11 @@ import {
   Repeat,
   Search,
   Settings2,
+  Sprout,
   StickyNote,
   TrendingUp,
   Users,
+  Wallet,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -64,6 +68,10 @@ import { Transactions } from "./transactions";
 import { Invoices } from "./invoices";
 import { Cash } from "./cash";
 import { Bills } from "./bills";
+import { Revenue } from "./revenue";
+import { Spending } from "./spending";
+import { MonthEnd } from "./close";
+import { Deadlines } from "./deadlines";
 import { RuleDialog, type RuleOffer } from "./rule-dialog";
 import { findRule } from "@/lib/classification";
 import { Calendar } from "./calendar";
@@ -89,12 +97,21 @@ const navigation = [
   { page: "invoices", label: "Invoices", icon: FileText, group: "Finance" },
   { page: "cash", label: "Cash", icon: Landmark, group: "Finance" },
   { page: "bills", label: "Bills", icon: Repeat, group: "Finance" },
+  { page: "revenue", label: "Revenue", icon: Sprout, group: "Finance" },
+  { page: "spending", label: "Spending", icon: Wallet, group: "Finance" },
   { page: "reports", label: "Reports", icon: TrendingUp, group: "Finance" },
+  { page: "close", label: "Month end", icon: Lock, group: "Finance" },
   { page: "calendar", label: "Calendar", icon: CalendarDays, group: "Company" },
   {
     page: "documents",
     label: "Documents",
     icon: FolderClosed,
+    group: "Company",
+  },
+  {
+    page: "deadlines",
+    label: "Deadlines",
+    icon: CalendarClock,
     group: "Company",
   },
   { page: "notes", label: "Notes", icon: StickyNote, group: "Company" },
@@ -375,6 +392,10 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
       invoices: Invoices,
       cash: Cash,
       bills: Bills,
+      revenue: Revenue,
+      spending: Spending,
+      close: MonthEnd,
+      deadlines: Deadlines,
       calendar: Calendar,
       documents: Documents,
       notes: Notes,

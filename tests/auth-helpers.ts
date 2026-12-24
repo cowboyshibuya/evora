@@ -1,7 +1,8 @@
+import { TEST_URL } from "./test-server";
 import { expect, type BrowserContext } from "@playwright/test";
 import type { AuthProvider } from "../src/lib/auth-providers";
 
-export const TEST_ORIGIN = "http://localhost:3001";
+export const TEST_ORIGIN = TEST_URL;
 export const uid = () => crypto.randomUUID().slice(0, 8);
 
 export async function signIn(

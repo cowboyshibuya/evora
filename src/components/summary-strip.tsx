@@ -10,7 +10,8 @@ const summaryVariants = cva("summary-strip", {
 });
 interface SummaryItem {
   label: string;
-  amount: number;
+  /** Null when it is not known. */
+  amount: number | null;
   explanation: Explanation;
   icon?: LucideIcon;
   tone?: "income" | "danger";

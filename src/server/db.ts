@@ -5,6 +5,8 @@ import migration from "../../migrations/0001_initial.sql?raw";
 import invoiceNumbers from "../../migrations/0002_invoice_numbers.sql?raw";
 import companyLogos from "../../migrations/0003_company_logos.sql?raw";
 import cash from "../../migrations/0004_cash.sql?raw";
+import revenue from "../../migrations/0005_revenue.sql?raw";
+import close from "../../migrations/0006_close.sql?raw";
 
 export function database() {
   return drizzle(env.DB, { schema });
@@ -22,7 +24,14 @@ export async function initializeLocalDatabase() {
       ).first<{ version: number }>()
     )?.version || 0;
   const current = (await markerExists()) ? await version() : 0;
-  const migrations = [migration, invoiceNumbers, companyLogos, cash];
+  const migrations = [
+    migration,
+    invoiceNumbers,
+    companyLogos,
+    cash,
+    revenue,
+    close,
+  ];
   if (current >= migrations.length) return;
   const sql = [
     "CREATE TABLE IF NOT EXISTS _evora_local_migrations (version INTEGER PRIMARY KEY)",

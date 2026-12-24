@@ -7,6 +7,8 @@ import {
   TRANSACTION_CATEGORIES,
 } from "./transaction-options";
 import { DATE_FORMATS, IMPORT_FIELDS, IMPORT_MAX_ROWS } from "./import";
+import { DEADLINE_STATUSES } from "./deadlines";
+import { PLAN_MONTHS } from "./revenue";
 import { z } from "zod";
 import { CURRENCIES } from "./company-options";
 const minor = z.number().int().min(-999999999999).max(999999999999);
@@ -65,6 +67,20 @@ export const entryInput = z
           path: ["data", ...issue.path],
         });
 
+    if (
+      v.kind === "transaction" &&
+      v.data.vat != null &&
+      !(
+        Number.isInteger(v.data.vat) &&
+        Number(v.data.vat) >= 0 &&
+        Number(v.data.vat) < Math.abs(v.amount)
+      )
+    )
+      ctx.addIssue({
+        code: "custom",
+        message: "VAT must be less than the amount it is part of.",
+        path: ["data", "vat"],
+      });
     if (v.kind === "transaction" && v.amount === 0)
       ctx.addIssue({
         code: "custom",
@@ -203,3 +219,69 @@ export const presetInput = z.object({
     feeMode: z.enum(["", "included", "separate"]),
   }),
 });
+const positive = minor.positive("Enter an amount greater than zero.");
+export const planInput = z
+  .object({
+    customer: name,
+    startDate: z.iso.date(),
+    endDate: z.iso.date().nullable(),
+    prices: z
+      .array(
+        z.object({
+          from: z.iso.date(),
+          amount: positive,
+          months: z.number().refine((n) => PLAN_MONTHS.includes(n)),
+        }),
+      )
+      .min(1)
+      .max(100),
+  })
+  .refine((p) => !p.endDate || p.endDate > p.startDate, {
+    message: "The end date must be after the start date.",
+  })
+  .refine(
+    (p) =>
+      p.prices[0].from === p.startDate &&
+      p.prices.every((price, i) => !i || price.from > p.prices[i - 1].from),
+    { message: "Prices must start with the plan and follow in date order." },
+  );
+export const taxReserveInput = z.object({
+  amount: minor.nonnegative("Tax set aside cannot be negative.").nullable(),
+  date: z.iso.date(),
+});
+const period = z.number().int().min(1).max(365);
+export const spendingRulesInput = z.object({
+  payout: z.object({ on: z.boolean(), days: period }),
+  training: z.object({ on: z.boolean(), months: period }),
+  salary: z.object({
+    on: z.boolean(),
+    amount: positive,
+    months: period.max(60),
+  }),
+  personal: z.object({ on: z.boolean() }),
+});
+export const stripeKeyInput = z.object({
+  key: z
+    .string()
+    .trim()
+    .max(300)
+    .regex(
+      /^rk_(live|test)_[A-Za-z0-9]+$/,
+      "Use a restricted key. It starts with rk_live_ or rk_test_. A secret key could move money, so Evora refuses it.",
+    ),
+});
+export const monthInput = z
+  .string()
+  .regex(/^20\d{2}-(0[1-9]|1[0-2])$/, "Choose a month.");
+export const receiptInput = z.object({
+  documentId: z.string().min(1).max(200).nullable(),
+  notNeeded: z.boolean(),
+});
+export const deadlineInput = z.object({
+  title: name,
+  date: z.iso.date(),
+  status: z.enum(DEADLINE_STATUSES),
+  note: z.string().max(1000),
+  documentId: z.string().min(1).max(200).nullable(),
+});
+export const tokenInput = z.object({ name: name.max(80) });

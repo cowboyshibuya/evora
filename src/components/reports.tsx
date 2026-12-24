@@ -8,7 +8,8 @@ import { sumOf } from "@/lib/cash-view";
 import type { Entry } from "@/lib/types";
 import { useCash } from "@/hooks/use-cash";
 import { Figure } from "./figure";
-import { money } from "@/lib/utils";
+import { money, shortDate } from "@/lib/utils";
+import { vatSummary, type VatLine } from "@/lib/vat";
 import { useWorkspace } from "@/lib/workspace-context";
 import { Button } from "./ui/button";
 import { Tabs } from "./ui/tabs";
@@ -55,6 +56,33 @@ export function Reports() {
       </strong>
     </div>
   );
+  const bothSides = vatSummary(workspace.entries, period.from, period.to);
+  const vatLine = (
+    label: string,
+    formula: string,
+    lines: VatLine[],
+    amount: number,
+  ) => (
+    <div className="statement-row">
+      <span>{label}</span>
+      <strong>
+        <Figure
+          amount={amount}
+          currency={currency}
+          explanation={sumOf(
+            label,
+            formula,
+            [],
+            lines.map((l) => ({
+              label: l.entry.title,
+              amount: l.vat,
+              note: shortDate(l.date),
+            })),
+          )}
+        />
+      </strong>
+    </div>
+  );
   const vat = (paid: boolean) =>
     invoices
       .filter((e) => (e.status === "paid") === paid)
@@ -88,7 +116,7 @@ export function Reports() {
         items={[
           { value: "profit", label: "Income & expenses" },
           { value: "cash", label: "Cash flow" },
-          { value: "vat", label: "Invoice VAT summary" },
+          { value: "vat", label: "VAT summary" },
         ]}
       />
       <div
@@ -101,7 +129,7 @@ export function Reports() {
           <PanelHeading
             title={
               tab === "vat"
-                ? "Invoice VAT summary"
+                ? "VAT summary"
                 : tab === "cash"
                   ? "Cash flow statement"
                   : "Income & expense statement"
@@ -136,10 +164,32 @@ export function Reports() {
                   <span>Total sales VAT</span>
                   <strong>{money(vat(true) + vat(false), currency)}</strong>
                 </div>
+                <div className="statement-section-title">
+                  Sales and purchases
+                </div>
+                {vatLine(
+                  "VAT on sales",
+                  "VAT on sales invoices issued, and on business income where you entered it.",
+                  bothSides.sales,
+                  bothSides.onSales,
+                )}
+                {vatLine(
+                  "VAT on purchases",
+                  "VAT on supplier invoices, and on business costs where you entered it.",
+                  bothSides.purchases,
+                  bothSides.onPurchases,
+                )}
+                <div className="statement-total">
+                  <span>Sales minus purchases</span>
+                  <strong>{money(bothSides.difference, currency)}</strong>
+                </div>
                 <p className="report-caveat">
-                  This summary covers sales invoice VAT. Purchase VAT and filing
-                  adjustments are not included. Use your original records with
-                  your accountant when preparing a tax return.
+                  {bothSides.unknown.length
+                    ? `${bothSides.unknown.length} business costs have no VAT recorded and are not counted. `
+                    : ""}
+                  Not all purchase VAT can be claimed back, and foreign
+                  suppliers can follow other rules. Check with your accountant
+                  before preparing a return.
                 </p>
               </>
             ) : tab === "cash" ? (

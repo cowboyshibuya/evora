@@ -19,6 +19,7 @@ import { Dialog } from "./ui/dialog";
 import { Field, Input, Textarea } from "./ui/input";
 import { Select } from "./ui/select";
 import { Tabs } from "./ui/tabs";
+import { AiAccess } from "./ai-access";
 import { Avatar, PageHeader, PanelHeading } from "./common";
 import { CompanyLogoUpload } from "./company-logo";
 import { companyLogoUrl, companyRequestBody } from "@/lib/company-logo";
@@ -54,6 +55,7 @@ export function Settings() {
           { value: "company", label: "Company" },
           { value: "account", label: "My account" },
           { value: "team", label: "Team & access" },
+          { value: "ai", label: "AI access" },
           { value: "data", label: "Data & exports" },
         ]}
       />
@@ -69,6 +71,8 @@ export function Settings() {
           <AccountSettings />
         ) : tab === "team" ? (
           <TeamSettings />
+        ) : tab === "ai" ? (
+          <AiAccess />
         ) : (
           <DataSettings />
         )}

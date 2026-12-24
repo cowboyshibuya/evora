@@ -14,7 +14,7 @@ import { Button } from "./ui/button";
 import { Field, Input } from "./ui/input";
 import { Select } from "./ui/select";
 import type { Workspace, Kind } from "@/lib/types";
-import { exportWorkspace } from "@/lib/export";
+import { exportAccountantPack, exportWorkspace } from "@/lib/export";
 import { cn } from "@/lib/utils";
 
 export function ExportDialog({
@@ -69,6 +69,12 @@ export function ExportDialog({
       icon: Archive,
     },
     {
+      value: "accountant",
+      label: "Accountant pack",
+      hint: "Ledger, balances, VAT, receipts",
+      icon: FileSpreadsheet,
+    },
+    {
       value: "ics",
       label: "Calendar",
       hint: "Events & invoice due dates",
@@ -80,9 +86,15 @@ export function ExportDialog({
       return toast.error("The end date must be after the start date.", {
         duration: Infinity,
       });
+    if (format === "accountant" && !(from && to))
+      return toast.error("Choose the first and last day for the accountant.", {
+        duration: Infinity,
+      });
     setBusy(true);
     try {
-      await exportWorkspace(workspace, records, format);
+      await (format === "accountant"
+        ? exportAccountantPack(workspace, from, to)
+        : exportWorkspace(workspace, records, format));
       toast.success("Your export is ready.");
       onClose();
     } catch (e) {
@@ -155,7 +167,10 @@ export function ExportDialog({
           </Field>
         </div>
         <p className="export-summary">
-          {records.length} records selected · {workspace.company?.name}
+          {format === "accountant"
+            ? "Every transaction in the period"
+            : `${records.length} records selected`}{" "}
+          · {workspace.company?.name}
         </p>
       </div>
       <div className="dialog-footer">

@@ -1,32 +1,10 @@
+import { TEST_URL } from "./test-server";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type BrowserContext } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { signIn } from "./auth-helpers";
 import { REVOLUT_BUSINESS } from "../src/lib/import";
-import type { Workspace } from "../src/lib/types";
+import { company, iso } from "./company-helpers";
 
-const iso = (days = 0) =>
-  new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
-
-async function company(context: BrowserContext, name = "Test Company") {
-  const response = await context.request.post("/api/companies", {
-    data: { name, currency: "EUR", country: "Ireland" },
-  });
-  expect(response.ok(), await response.text()).toBeTruthy();
-  const id = (await response.json()).id as string;
-  const send = (method: string, path: string, data?: unknown) =>
-    context.request.fetch(`/api/${path}?company=${id}`, { method, data });
-  return {
-    id,
-    send,
-    ok: async (method: string, path: string, data?: unknown) => {
-      const result = await send(method, path, data);
-      expect(result.ok(), `${path}: ${await result.text()}`).toBeTruthy();
-      return result.json();
-    },
-    workspace: async (): Promise<Workspace> =>
-      (await context.request.get(`/api/workspace?company=${id}`)).json(),
-  };
-}
 const row = (line: number, title: string, amount: number, date = iso(-3)) => ({
   line,
   title,
@@ -294,7 +272,7 @@ test("one company can never read or change another's finance records", async ({
 
   // A stranger who names the company directly.
   const other = await browser.newContext({
-    baseURL: "http://localhost:3001",
+    baseURL: TEST_URL,
   });
   await signIn(other);
   const send = (method: string, path: string, data?: unknown) =>

@@ -1205,6 +1205,25 @@ kbd {
 .full-table-panel > .panel-heading {
   padding-bottom: 14px;
 }
+.brief-text {
+  max-height: 50vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  line-height: 1.6;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+}
+.stacked-form {
+  display: grid;
+  gap: 14px;
+  justify-items: stretch;
+}
+.stacked-form > .button {
+  justify-self: start;
+}
 .classify-actions {
   display: flex;
   flex-wrap: wrap;

@@ -1,5 +1,11 @@
 import { addDays, format, parseISO } from "date-fns";
-import type { Certainty, Entry, PlannedItem, RecurringBill } from "./types";
+import type {
+  Certainty,
+  Entry,
+  Payout,
+  PlannedItem,
+  RecurringBill,
+} from "./types";
 import { isOutstandingInvoice } from "./invoices";
 import { billStatus } from "./recurring";
 import { supplierKey } from "./classification";
@@ -12,7 +18,7 @@ const shift = (date: string, days: number) =>
 export interface ForecastItem {
   id: string;
   sourceId: string;
-  source: "bill" | "invoice" | "planned";
+  source: "bill" | "invoice" | "planned" | "payout";
   title: string;
   /** Signed minor units: negative is money out. */
   amount: number;
@@ -29,6 +35,8 @@ export function forecastItems({
   entries,
   bills,
   planned,
+  payouts = [],
+  currency = "EUR",
   confirmedOn,
   today,
   days = FORECAST_DAYS,
@@ -36,6 +44,8 @@ export function forecastItems({
   entries: Entry[];
   bills: RecurringBill[];
   planned: PlannedItem[];
+  payouts?: Payout[];
+  currency?: string;
   /** Bills due up to this date are already in the bank's figure. */
   confirmedOn: string | null;
   today: string;
@@ -102,7 +112,34 @@ export function forecastItems({
       });
     }
   }
+  // Stripe has sent these and the bank has not received them yet.
+  const onTheWay = payouts.filter(
+    (p) =>
+      ["pending", "in_transit"].includes(p.status) && p.currency === currency,
+  );
+  for (const p of onTheWay)
+    items.push({
+      id: `payout:${p.id}`,
+      sourceId: p.id,
+      source: "payout",
+      title: "Stripe payout",
+      amount: p.amount,
+      date: p.arrivalDate < today ? today : p.arrivalDate,
+      certainty: "expected",
+      note: "On its way from Stripe.",
+    });
   for (const p of planned) {
+    // The founder's own estimate of a payout Stripe has now sent.
+    if (
+      p.type === "payout" &&
+      onTheWay.some(
+        (o) =>
+          o.amount === p.amount &&
+          o.arrivalDate >= shift(p.date, -7) &&
+          o.arrivalDate <= shift(p.date, 7),
+      )
+    )
+      continue;
     const late = p.date < today;
     items.push({
       id: `planned:${p.id}`,

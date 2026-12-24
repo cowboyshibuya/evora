@@ -1,3 +1,4 @@
+import { TEST_URL } from "./tests/test-server.ts";
 import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests",
@@ -6,7 +7,7 @@ export default defineConfig({
   timeout: 60000,
   expect: { timeout: 10000 },
   use: {
-    baseURL: "http://localhost:3001",
+    baseURL: TEST_URL,
     headless: true,
     viewport: { width: 1440, height: 1000 },
     trace: "retain-on-failure",
@@ -15,7 +16,7 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never" }]],
   webServer: {
     command: "bunx vite --config tests/vite.config.ts",
-    url: "http://localhost:3001/api/health",
+    url: `${TEST_URL}/api/health`,
     reuseExistingServer: false,
   },
 });
