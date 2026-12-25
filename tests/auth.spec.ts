@@ -321,3 +321,81 @@ test("the sign-in panel settles into real text and respects reduced motion", asy
   await page.getByRole("link", { name: "Take a look around first" }).click();
   await expect(page.locator(".topbar h1")).toHaveText("Overview");
 });
+
+test("provider pictures appear for the user and teammates, with initials as fallback", async ({
+  page,
+  browser,
+}) => {
+  const ownerImage = `https://lh3.googleusercontent.com/a/${uid()}`;
+  const memberImage = `https://avatars.githubusercontent.com/u/${uid()}`;
+  let referrer: string | undefined;
+  await page.route(ownerImage, async (route) => {
+    referrer = await route
+      .request()
+      .headerValue("referer")
+      .then((v) => v ?? "");
+    await route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>',
+    });
+  });
+  await page.route(memberImage, (route) => route.fulfill({ status: 404 }));
+
+  await signIn(page.context(), undefined, "google", true, ownerImage);
+  const headers = { Origin: TEST_ORIGIN };
+  const created = await page.request.post("/api/companies", {
+    headers,
+    data: { name: "Picture Team", currency: "EUR", country: "Belgium" },
+  });
+  const companyId = (await created.json()).id as string;
+  const member = await browser.newContext({ baseURL: TEST_ORIGIN });
+  const { email } = await signIn(
+    member,
+    undefined,
+    "github",
+    true,
+    memberImage,
+  );
+  const invitation = await page.request.post(
+    `/api/invitations?company=${companyId}`,
+    { headers, data: { email, role: "viewer" } },
+  );
+  const token = new URL((await invitation.json()).url).searchParams.get(
+    "invite",
+  );
+  const accepted = await member.request.post("/api/invitations/accept", {
+    headers,
+    data: { token },
+  });
+  expect(accepted.ok(), await accepted.text()).toBeTruthy();
+
+  await page.goto("/settings");
+  const menuPicture = page
+    .getByRole("button", { name: "Account menu" })
+    .locator(".avatar img");
+  await expect(menuPicture).toHaveAttribute("src", ownerImage);
+  await expect(menuPicture).toBeVisible();
+  expect(referrer).toBe("");
+  await page.getByRole("tab", { name: "Team & access" }).click();
+  const rows = page.locator(".settings-list > div");
+  await expect(
+    rows.filter({ hasText: "(you)" }).locator(".avatar img"),
+  ).toHaveAttribute("src", ownerImage);
+  const memberAvatar = rows.filter({ hasText: email }).locator(".avatar");
+  await expect(memberAvatar).toHaveText("JP");
+  await expect(memberAvatar.locator("img")).toHaveCount(0);
+
+  // An address outside the sign-in providers is never sent to teammates.
+  const changed = await member.request.post("/api/auth/update-user", {
+    headers,
+    data: { image: "https://tracker.example.com/pixel.png" },
+  });
+  expect(changed.ok(), await changed.text()).toBeTruthy();
+  const workspace = await (
+    await page.request.get(`/api/workspace?company=${companyId}`)
+  ).json();
+  expect(
+    workspace.members.find((m: { email: string }) => m.email === email).image,
+  ).toBeNull();
+  await member.close();
+});

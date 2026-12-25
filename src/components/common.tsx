@@ -8,7 +8,7 @@ import {
   Pencil,
   Trash2,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { cn, initials } from "@/lib/utils";
 import type { Entry } from "@/lib/types";
 import { Button } from "./ui/button";
@@ -35,14 +35,18 @@ export function Logo() {
 }
 export function Avatar({
   name,
+  image,
   className,
   tone = "default",
 }: {
   name: string;
+  /** A picture to show instead of initials; initials return if it fails. */
+  image?: string | null;
   className?: string;
   tone?: "default" | "party";
 }) {
   useI18n();
+  const [failedImage, setFailedImage] = useState<string>();
   return (
     <span
       className={cn(
@@ -52,7 +56,16 @@ export function Avatar({
       )}
       aria-hidden="true"
     >
-      {initials(name)}
+      {image && image !== failedImage ? (
+        <img
+          referrerPolicy="no-referrer"
+          src={image}
+          alt=""
+          onError={() => setFailedImage(image)}
+        />
+      ) : (
+        initials(name)
+      )}
     </span>
   );
 }

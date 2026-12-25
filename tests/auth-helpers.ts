@@ -10,6 +10,7 @@ export async function signIn(
   email = `evora-${uid()}@example.com`,
   provider: AuthProvider = "google",
   verified = true,
+  image?: string,
 ) {
   const response = await context.request.post("/api/auth/sign-in/social", {
     headers: { Origin: TEST_ORIGIN },
@@ -27,7 +28,7 @@ export async function signIn(
     "state",
     authorizationURL.searchParams.get("state")!,
   );
-  callback.searchParams.set("code", JSON.stringify({ email, verified }));
+  callback.searchParams.set("code", JSON.stringify({ email, verified, image }));
   const result = await context.request.get(callback.href, { maxRedirects: 0 });
   expect(result.status(), await result.text()).toBe(302);
   expect(result.headers().location).toBe(`${TEST_ORIGIN}/`);

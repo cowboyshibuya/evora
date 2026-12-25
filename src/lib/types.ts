@@ -193,7 +193,13 @@ export interface OriginalPayment {
   fee?: number;
 }
 export interface Workspace {
-  user: { id: string; name: string; email: string; isAnonymous?: boolean };
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    image?: string | null;
+    isAnonymous?: boolean;
+  };
   companies: Company[];
   company: Company | null;
   entries: Entry[];
@@ -210,7 +216,13 @@ export interface Workspace {
   changes: LoggedChange[];
   deadlines: Deadline[];
   tokens: ApiToken[];
-  members: { id: string; name: string; email: string; role: Role }[];
+  members: {
+    id: string;
+    name: string;
+    email: string;
+    image?: string | null;
+    role: Role;
+  }[];
 }
 /** What finance calculations need. The people in the company are left out. */
 export type FinanceWorkspace = Omit<

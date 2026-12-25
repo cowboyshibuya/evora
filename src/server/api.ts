@@ -8,6 +8,7 @@ import { addMonths, addYears, format, parseISO } from "date-fns";
 import { database, initializeLocalDatabase } from "./db";
 import { getAuth } from "./auth";
 import { AUTH_PROVIDERS } from "../lib/auth-providers";
+import { profileImageUrl } from "../lib/profile-image";
 import { companies, entries, memberships, user, invitations } from "./schema";
 import { seedDemo } from "./seed";
 import { companyInput, entryInput } from "../lib/validation";
@@ -294,21 +295,28 @@ async function route(request: Request, watch: Watch): Promise<Response> {
           id: userId,
           name: identity.user.name,
           email: identity.user.email,
+          image: profileImageUrl(identity.user.image),
           isAnonymous: identity.user.isAnonymous,
         },
         companies: companyList.map((c) => ({ ...c.company, role: c.role })),
         ...(await financeWorkspace(db, membership?.company ?? null, role)),
         members: companyId
-          ? await db
-              .select({
-                id: memberships.id,
-                name: user.name,
-                email: user.email,
-                role: memberships.role,
-              })
-              .from(memberships)
-              .innerJoin(user, eq(memberships.userId, user.id))
-              .where(eq(memberships.companyId, companyId))
+          ? (
+              await db
+                .select({
+                  id: memberships.id,
+                  name: user.name,
+                  email: user.email,
+                  image: user.image,
+                  role: memberships.role,
+                })
+                .from(memberships)
+                .innerJoin(user, eq(memberships.userId, user.id))
+                .where(eq(memberships.companyId, companyId))
+            ).map((member) => ({
+              ...member,
+              image: profileImageUrl(member.image),
+            }))
           : [],
       });
     }

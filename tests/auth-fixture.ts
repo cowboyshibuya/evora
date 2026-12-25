@@ -13,6 +13,7 @@ const profileSchema = z.object({
   email: z.email(),
   name: z.string().default("Jamie Parker"),
   verified: z.boolean().default(true),
+  image: z.string().optional(),
 });
 
 const mockProviderBoundary = {
@@ -29,6 +30,7 @@ const mockProviderBoundary = {
           user: {
             email: profile.email,
             name: profile.name,
+            image: profile.image,
             emailVerified: profile.verified,
           },
           data: { id: profile.email, sub: profile.email },

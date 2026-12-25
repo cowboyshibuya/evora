@@ -575,7 +575,10 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                     aria-label={t("Account menu")}
                     title={workspace.user.name}
                   >
-                    <Avatar name={workspace.user.name} />
+                    <Avatar
+                      name={workspace.user.name}
+                      image={workspace.user.image}
+                    />
                     <span>
                       <strong>{workspace.user.name}</strong>
                       <small>

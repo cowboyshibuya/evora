@@ -328,7 +328,7 @@ function AccountSettings() {
           }}
         >
           <div className="profile-identity">
-            <Avatar name={name} />
+            <Avatar name={name} image={workspace.user.image} />
             <div>
               <strong>{workspace.user.name}</strong>
               <p>
@@ -452,7 +452,7 @@ function TeamSettings() {
           <div className="settings-list">
             {workspace.members.map((m) => (
               <div key={m.id}>
-                <Avatar name={m.name} />
+                <Avatar name={m.name} image={m.image} />
                 <div>
                   <strong>
                     {m.name}
