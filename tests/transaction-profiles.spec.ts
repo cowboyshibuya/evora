@@ -243,7 +243,9 @@ test("a vendor's website gives its logo to transactions, repeating payments, inv
   ).toBeVisible();
 
   const find = async () =>
-    (await vendor.workspace()).entries.find((e) => e.kind === "contact")!;
+    (await vendor.workspace()).entries.find(
+      (e) => e.kind === "contact" && e.title === "Cloudflare",
+    )!;
   const profile = await find();
   expect(profile.data.website).toBe("https://logo.example.com");
   const key = profile.data.logoKey;
@@ -292,6 +294,27 @@ test("a vendor's website gives its logo to transactions, repeating payments, inv
   await expect(
     page.getByRole("row", { name: /Cloudflare/ }).locator(logo),
   ).toBeVisible();
+
+  // A row with a logo keeps the height of a row with initials.
+  await vendor.ok("POST", "entries", {
+    kind: "contact",
+    title: "No Logo Ltd",
+    date: iso(),
+    category: "Supplier",
+    status: "active",
+  });
+  await page.reload();
+  const heights = await Promise.all(
+    [/Cloudflare/, /No Logo Ltd/].map(
+      async (name) =>
+        (await page
+          .getByRole("row", { name })
+          .locator("td")
+          .first()
+          .boundingBox())!.height,
+    ),
+  );
+  expect(Math.abs(heights[0] - heights[1])).toBeLessThan(1);
 
   // Refreshing replaces the stored file; the browser cannot choose the key.
   await page.getByRole("button", { name: "Cloudflare", exact: true }).click();

@@ -1696,6 +1696,8 @@ i {
 }
 .client-cell {
   display: inline-flex;
+  /* A picture has no text baseline, so rows with a logo would sit higher. */
+  vertical-align: middle;
   align-items: center;
   gap: 11px;
   text-align: start;
@@ -2069,6 +2071,7 @@ i {
 }
 .client-inline {
   display: inline-flex;
+  vertical-align: middle;
   gap: 8px;
   align-items: center;
 }
