@@ -13,7 +13,7 @@ The executable role predicates are in `src/lib/permissions.ts`. Keep UI and serv
 
 The server prevents changing the owner or the acting person's membership through the member-management endpoint. Invoice payment records and paid invoices remain locked. Payment recording is atomic and idempotent. Company currency becomes fixed once financial records exist.
 
-Authenticate requests, resolve membership for the requested company and authorize before reading or mutating its resources. Never rely on a browser-supplied role, amount, company ID, document key or profile link. Profile references must resolve to a contact in that company. Validate uploads and bound request sizes. Retain the existing origin checks, private downloads and no-store API responses.
+Authenticate requests, resolve membership for the requested company and authorize before reading or mutating its resources. Never rely on a browser-supplied role, amount, company ID, document key or profile link. Profile references must resolve to a contact in that company. Validate uploads and bound request sizes. Open addresses people type only through `src/server/website-logo.ts`, which allows public HTTPS hosts and checks every redirect. Retain the existing origin checks, private downloads and no-store API responses.
 
 Language and theme are personal presentation preferences in the browser; changing them must not grant company permissions or rewrite domain values. Never use a translated label as an authorization key.
 

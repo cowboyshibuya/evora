@@ -11,6 +11,7 @@ export default defineConfig({
     "repeating.spec.ts",
     "revenue.spec.ts",
     "domain.spec.ts",
+    "website-logo.spec.ts",
     "migrations.spec.ts",
     "deployment.spec.ts",
     "localization-unit.spec.ts",

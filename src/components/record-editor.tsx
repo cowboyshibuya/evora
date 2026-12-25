@@ -8,10 +8,11 @@ import {
   SCOPE_OPTIONS,
 } from "@/lib/transaction-options";
 import { profileDefaults } from "@/lib/profiles";
-import { CompanyProfileField } from "./company-profile-field";
+import { PartyAvatar } from "./common";
+import { CompanyProfileField, WebsiteField } from "./company-profile-field";
 import { calculateInvoiceTotals } from "@/lib/invoices";
 import { useState } from "react";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { Dialog } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
@@ -55,7 +56,8 @@ export function RecordEditor({
   onClose: () => void;
 }) {
   useI18n();
-  const { workspace, saveEntry, canEdit, offerRule } = useWorkspace(),
+  const { workspace, saveEntry, refreshLogo, canEdit, offerRule } =
+      useWorkspace(),
     currency = workspace.company?.currency;
   const initial = {
     title: "",
@@ -144,6 +146,7 @@ export function RecordEditor({
         [entry?.date.slice(0, 7), date.slice(0, 7)].includes(l.month),
       );
   const [saveProfile, setSaveProfile] = useState(false);
+  const [findingLogo, setFindingLogo] = useState(false);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const seenTransactionTitles = new Set<string>();
@@ -213,7 +216,10 @@ export function RecordEditor({
           data: {
             ...data,
             ...(["transaction", "invoice"].includes(kind)
-              ? { saveProfile }
+              ? {
+                  saveProfile,
+                  website: saveProfile ? data.website : undefined,
+                }
               : {}),
             ...(kind === "transaction"
               ? {
@@ -371,6 +377,8 @@ export function RecordEditor({
                   value={String(data.counterparty || "")}
                   saveProfile={saveProfile}
                   onSaveProfileChange={setSaveProfile}
+                  website={String(data.website || "")}
+                  onWebsiteChange={(value) => put("website", value)}
                   onChange={(value) =>
                     setData((current) => ({
                       ...current,
@@ -616,6 +624,8 @@ export function RecordEditor({
                     value={String(data.client || "")}
                     saveProfile={saveProfile}
                     onSaveProfileChange={setSaveProfile}
+                    website={String(data.website || "")}
+                    onWebsiteChange={(value) => put("website", value)}
                     onChange={(value) =>
                       setData((current) => ({
                         ...current,
@@ -985,6 +995,34 @@ export function RecordEditor({
                     />
                   </Field>
                 </div>
+                <WebsiteField
+                  value={String(data.website || "")}
+                  onChange={(value) => put("website", value)}
+                />
+                {entry && Boolean(initial.data.website) && (
+                  <div className="website-logo">
+                    <PartyAvatar name={entry.title} profileId={entry.id} />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={
+                        findingLogo || data.website !== initial.data.website
+                      }
+                      onClick={async () => {
+                        setFindingLogo(true);
+                        await refreshLogo(entry.id);
+                        setFindingLogo(false);
+                      }}
+                    >
+                      {findingLogo ? (
+                        <Loader2 size={15} className="spin" />
+                      ) : (
+                        <RefreshCw size={15} />
+                      )}
+                      {t("Refresh logo")}
+                    </Button>
+                  </div>
+                )}
                 <FormMore
                   open={Boolean(entry)}
                   contains={t("Contact person, address, VAT, defaults, notes")}

@@ -52,7 +52,7 @@ const rowsFor = (records: Entry[], accounts: BankAccount[]) =>
       : {}),
     ...Object.fromEntries(
       Object.entries(e.data)
-        .filter(([k]) => k !== "key")
+        .filter(([k]) => !["key", "logoKey"].includes(k))
         .map(([k, v]) => [k, typeof v === "object" ? JSON.stringify(v) : v]),
     ),
   }));

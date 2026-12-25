@@ -6,6 +6,8 @@ export interface WorkspaceContextValue {
   workspace: Workspace;
   switchCompany: (id: string) => void;
   saveEntry: (entry: EntryInput, id?: string) => Promise<void>;
+  /** Looks up the icon of a profile's website and says what it found. */
+  refreshLogo: (profileId: string) => Promise<void>;
   deleteEntry: (entry: Entry) => void;
   openEntry: (entry: Entry) => void;
   editEntry: (entry: Entry) => void;

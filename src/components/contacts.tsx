@@ -6,7 +6,7 @@ import { Download, Plus } from "lucide-react";
 import { useWorkspace } from "@/lib/workspace-context";
 import { Button } from "./ui/button";
 import { Select } from "./ui/select";
-import { Avatar, Empty, PageActions, RecordMenu } from "./common";
+import { PartyAvatar, Empty, PageActions, RecordMenu } from "./common";
 
 export function Contacts() {
   useI18n();
@@ -74,7 +74,7 @@ export function Contacts() {
                   className="client-cell"
                   onClick={() => openEntry(contact)}
                 >
-                  <Avatar name={contact.title} tone="party" />
+                  <PartyAvatar name={contact.title} profileId={contact.id} />
                   <strong>{contact.title}</strong>
                 </button>
               ),

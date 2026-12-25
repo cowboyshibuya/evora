@@ -30,7 +30,7 @@ import { Figure } from "./figure";
 import { Halftone } from "./halftone";
 import { cn, money, shortDate, today } from "@/lib/utils";
 import {
-  Avatar,
+  PartyAvatar,
   CheckButton,
   Empty,
   PageActions,
@@ -434,7 +434,10 @@ export function Overview() {
                     className="client-cell"
                     onClick={() => openEntry(invoice)}
                   >
-                    <Avatar name={String(invoice.data.client)} tone="party" />
+                    <PartyAvatar
+                      name={String(invoice.data.client)}
+                      profileId={invoice.data.profileId}
+                    />
                     <span>
                       <strong>{String(invoice.data.client)}</strong>
                       <small>{String(invoice.data.number)}</small>

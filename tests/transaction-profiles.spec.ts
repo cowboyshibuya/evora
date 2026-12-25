@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+import { signIn, TEST_ORIGIN } from "./auth-helpers";
+import { company, iso } from "./company-helpers";
 
 test("system theme, saved appearance, collapsed navigation and mobile navigation", async ({
   page,
@@ -201,4 +203,140 @@ test("invoice profiles carry through payments and reject links across companies"
     },
   );
   expect(foreign.status()).toBe(400);
+});
+
+test("a vendor's website gives its logo to transactions, repeating payments, invoices and contacts", async ({
+  page,
+  browser,
+}) => {
+  const headers = { Origin: TEST_ORIGIN };
+  await signIn(page.context());
+  const vendor = await company(page.context(), "Logo Company");
+  await page.goto("/transactions");
+  await page
+    .getByRole("button", { name: "Add transaction", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("radio", { name: "Money out" }).check();
+  await dialog.getByLabel("Title", { exact: true }).fill("Domain renewal");
+  await dialog.getByLabel(/^Amount/).fill("12");
+  await dialog
+    .getByRole("combobox", { name: "Client or supplier" })
+    .fill("Cloudflare");
+  await dialog.getByRole("checkbox", { name: /^Save Cloudflare/ }).check();
+  const website = dialog.getByLabel("Website (optional)");
+  await website.fill("localhost");
+  const add = dialog.getByRole("button", {
+    name: "Add transaction",
+    exact: true,
+  });
+  await add.click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Enter a public website",
+  );
+  await website.fill("logo.example.com/pricing");
+  await add.click();
+  await expect(dialog).toBeHidden();
+  const logo = page.locator(".avatar-party img");
+  await expect(
+    page.getByRole("row", { name: /Domain renewal/ }).locator(logo),
+  ).toBeVisible();
+
+  const find = async () =>
+    (await vendor.workspace()).entries.find((e) => e.kind === "contact")!;
+  const profile = await find();
+  expect(profile.data.website).toBe("https://logo.example.com");
+  const key = profile.data.logoKey;
+  expect(key).toBeTruthy();
+  const { entries } = await vendor.workspace();
+  expect(
+    entries.find((e) => e.kind === "transaction")!.data.website,
+  ).toBeUndefined();
+
+  await vendor.ok("POST", "bills", {
+    supplier: "Cloudflare",
+    amount: 1200,
+    frequency: "monthly",
+    nextDate: iso(10),
+    anchorDay: 1,
+    importance: "useful",
+    scope: "business",
+    status: "confirmed",
+  });
+  await vendor.ok("POST", "entries", {
+    kind: "invoice",
+    title: "Hosting",
+    date: iso(20),
+    category: "Software",
+    status: "draft",
+    data: {
+      direction: "payable",
+      client: "Cloudflare",
+      clientEmail: "billing@example.com",
+      number: "CF-1",
+      taxRate: 0,
+      lines: [{ description: "Hosting", quantity: 1, unitPrice: 1200 }],
+    },
+  });
+  await page.goto("/bills");
+  await expect(
+    page.getByRole("row", { name: /Cloudflare/ }).locator(logo),
+  ).toBeVisible();
+  await page.goto("/invoices");
+  await page.getByRole("combobox", { name: "Invoice direction" }).click();
+  await page.getByRole("option", { name: "Supplier bills" }).click();
+  await expect(
+    page.getByRole("row", { name: /CF-1/ }).locator(logo),
+  ).toBeVisible();
+  await page.goto("/contacts");
+  await expect(
+    page.getByRole("row", { name: /Cloudflare/ }).locator(logo),
+  ).toBeVisible();
+
+  // Refreshing replaces the stored file; the browser cannot choose the key.
+  await page.getByRole("button", { name: "Cloudflare", exact: true }).click();
+  await dialog.getByRole("button", { name: "Refresh logo" }).click();
+  await expect(
+    page.getByText("Logo updated from logo.example.com."),
+  ).toBeVisible();
+  const refreshed = await find();
+  expect(refreshed.data.logoKey).not.toBe(key);
+  const save = (data: Record<string, unknown>) =>
+    vendor.ok("PUT", `entries/${profile.id}`, {
+      ...refreshed,
+      data: { ...refreshed.data, ...data },
+    });
+  await save({ logoKey: "another-company/logos/secret", phone: "1" });
+  expect((await find()).data.logoKey).toBe(refreshed.data.logoKey);
+
+  // Viewers see logos but cannot fetch; other companies see nothing.
+  const other = await browser.newContext({
+    baseURL: TEST_ORIGIN,
+    extraHTTPHeaders: headers,
+  });
+  const { email } = await signIn(other);
+  const path = `/api/entries/${profile.id}/logo?company=${vendor.id}`;
+  expect((await other.request.get(path)).status()).toBe(403);
+  const invitation = await vendor.ok("POST", "invitations", {
+    email,
+    role: "viewer",
+  });
+  await other.request.post("/api/invitations/accept", {
+    data: { token: new URL(invitation.url).searchParams.get("invite") },
+  });
+  const image = await other.request.get(path);
+  expect(image.status()).toBe(200);
+  expect(image.headers()["content-type"]).toBe("image/png");
+  expect(image.headers()["x-content-type-options"]).toBe("nosniff");
+  expect((await other.request.post(path)).status()).toBe(403);
+  await other.close();
+
+  // A new website drops the old logo, and finding none is not an error.
+  await save({ website: "nothing.example.com" });
+  expect((await find()).data.logoKey).toBeUndefined();
+  expect((await page.request.get(path)).status()).toBe(404);
+  expect(await vendor.ok("POST", `entries/${profile.id}/logo`)).toEqual({
+    found: false,
+    website: "https://nothing.example.com",
+  });
 });

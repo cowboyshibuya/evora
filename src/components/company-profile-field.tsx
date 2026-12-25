@@ -5,6 +5,33 @@ import { companyProfiles, profileName } from "@/lib/profiles";
 import type { Entry } from "@/lib/types";
 import { Field, Input } from "./ui/input";
 
+export function WebsiteField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (website: string) => void;
+}) {
+  useI18n();
+  return (
+    <Field
+      label={t("Website (optional)")}
+      hint={t("Used to find the company’s logo.")}
+    >
+      <Input
+        inputMode="url"
+        autoComplete="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        maxLength={500}
+        placeholder={t("e.g. cloudflare.com")}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </Field>
+  );
+}
+
 export function CompanyProfileField({
   label,
   value,
@@ -12,6 +39,8 @@ export function CompanyProfileField({
   onSelect,
   saveProfile,
   onSaveProfileChange,
+  website,
+  onWebsiteChange,
   required = false,
 }: {
   label: string;
@@ -20,6 +49,8 @@ export function CompanyProfileField({
   onSelect: (profile: Entry) => void;
   saveProfile: boolean;
   onSaveProfileChange: (save: boolean) => void;
+  website: string;
+  onWebsiteChange: (website: string) => void;
   required?: boolean;
 }) {
   useI18n();
@@ -119,6 +150,9 @@ export function CompanyProfileField({
           />
           {t("Save {name} as a company profile", { name: value.trim() })}
         </label>
+      )}
+      {query && !exact && saveProfile && (
+        <WebsiteField value={website} onChange={onWebsiteChange} />
       )}
     </Field>
   );

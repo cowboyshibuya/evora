@@ -947,6 +947,24 @@ kbd {
   object-fit: cover;
   border-radius: inherit;
 }
+/* Logos keep their shape. Many are dark and transparent, so the ground stays
+   white in the dark theme too. */
+.avatar-party img {
+  object-fit: contain;
+  background: oklch(1 0 0);
+  outline: 1px solid oklch(0 0 0 / 0.1);
+  outline-offset: -1px;
+}
+.website-logo {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.party-cell {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
 .sidebar-user .avatar {
   width: 28px;
   height: 28px;

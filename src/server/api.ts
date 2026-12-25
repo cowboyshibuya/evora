@@ -1,6 +1,6 @@
 import { errorMessage, requestLocale } from "../lib/i18n";
 import { profileFromRecord, profileName } from "../lib/profiles";
-import type { EntryInput } from "../lib/types";
+import type { Entry, EntryInput } from "../lib/types";
 import { env } from "cloudflare:workers";
 import { and, asc, eq, ne } from "drizzle-orm";
 import { z } from "zod";
@@ -9,6 +9,9 @@ import { database, initializeLocalDatabase } from "./db";
 import { getAuth } from "./auth";
 import { AUTH_PROVIDERS } from "../lib/auth-providers";
 import { profileImageUrl } from "../lib/profile-image";
+import { websiteOrigin } from "../lib/website";
+import { imageType } from "./images";
+import { websiteLogo } from "./website-logo";
 import { companies, entries, memberships, user, invitations } from "./schema";
 import { seedDemo } from "./seed";
 import { companyInput, entryInput } from "../lib/validation";
@@ -36,6 +39,8 @@ async function prepareProfile(
   const save = input.data.saveProfile === true;
   delete input.data.saveProfile;
   if (!["transaction", "invoice"].includes(input.kind)) return;
+  const website = input.data.website;
+  delete input.data.website;
   const contacts = await db
     .select()
     .from(entries)
@@ -48,6 +53,8 @@ async function prepareProfile(
     return;
   }
   const profile = profileFromRecord(input);
+  profile.data.website = website;
+  const findLogo = prepareWebsite(profile);
   if (!profile.title) {
     if (save) fail(400, "Enter a company name to save a profile.");
     return;
@@ -72,6 +79,7 @@ async function prepareProfile(
   input.data.profileId = id;
   const now = new Date().toISOString();
   return {
+    logoFor: findLogo ? id : undefined,
     statement: db
       .insert(entries)
       .values({ ...validated, id, companyId, createdAt: now, updatedAt: now })
@@ -112,27 +120,44 @@ async function readCompanyRequest(request: Request) {
 
 async function storeCompanyLogo(companyId: string, file: File) {
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const png =
-    bytes.length >= 8 &&
-    [137, 80, 78, 71, 13, 10, 26, 10].every((v, i) => bytes[i] === v);
-  const jpeg =
-    bytes.length >= 3 &&
-    bytes[0] === 255 &&
-    bytes[1] === 216 &&
-    bytes[2] === 255;
-  const webp =
-    bytes.length >= 12 &&
-    String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
-    String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
-  if (!(
-    (file.type === "image/png" && png) ||
-    (file.type === "image/jpeg" && jpeg) ||
-    (file.type === "image/webp" && webp)
-  ))
+  if (imageType(bytes) !== file.type)
     fail(400, "This file is not a valid PNG, JPEG, or WebP image.");
+  return storeLogo(companyId, bytes, file.type);
+}
+
+async function storeLogo(companyId: string, bytes: Uint8Array, type: string) {
   const key = `${companyId}/logos/${crypto.randomUUID()}`;
-  await env.FILES.put(key, bytes, { httpMetadata: { contentType: file.type } });
+  await env.FILES.put(key, bytes, { httpMetadata: { contentType: type } });
   return key;
+}
+
+async function logoResponse(key: string, missing: string) {
+  const logo = await env.FILES.get(key);
+  if (!logo) fail(404, missing);
+  return new Response(logo.body, {
+    headers: {
+      "Content-Type":
+        logo.httpMetadata?.contentType || "application/octet-stream",
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
+/**
+ * Keeps the stored logo only while the website stays the same. The logo key is
+ * written by the server alone. Returns true when a logo should be looked up.
+ */
+function prepareWebsite(input: EntryInput, saved: Entry["data"] = {}) {
+  if (input.kind !== "contact") return false;
+  const website = websiteOrigin(input.data.website);
+  delete input.data.logoKey;
+  delete input.data.website;
+  if (!website) return false;
+  input.data.website = website;
+  if (saved.website !== website) return true;
+  if (saved.logoKey) input.data.logoKey = saved.logoKey;
+  return false;
 }
 
 /** Handles a request, then logs what it changed in a locked month. */
@@ -326,16 +351,10 @@ async function route(request: Request, watch: Watch): Promise<Response> {
       watch.finish = await watchLockedMonths(db, companyId, identity.user.name);
     if (path === "company/logo" && method === "GET") {
       if (!membership.company.logoKey) fail(404, "This company has no logo.");
-      const logo = await env.FILES.get(membership.company.logoKey);
-      if (!logo) fail(404, "The company logo could not be found.");
-      return new Response(logo.body, {
-        headers: {
-          "Content-Type":
-            logo.httpMetadata?.contentType || "application/octet-stream",
-          "Cache-Control": "private, no-store",
-          "X-Content-Type-Options": "nosniff",
-        },
-      });
+      return logoResponse(
+        membership.company.logoKey,
+        "The company logo could not be found.",
+      );
     }
     if (path === "company" && method === "PUT") {
       requireAdmin();
@@ -521,6 +540,7 @@ async function route(request: Request, watch: Watch): Promise<Response> {
       normalizeInvoice(input);
       const id = crypto.randomUUID(),
         now = new Date().toISOString();
+      const findLogo = prepareWebsite(input);
       const profile = await prepareProfile(db, companyId!, input);
       const repeat = await repeatStatement(db, companyId, input);
       const insert = db
@@ -531,7 +551,7 @@ async function route(request: Request, watch: Watch): Promise<Response> {
         ...(profile ? [profile.statement] : []),
         ...(repeat ? [repeat.statement] : []),
       ]);
-      return json({ id }, 201);
+      return json({ id, logoFor: findLogo ? id : profile?.logoFor }, 201);
     }
     if (path.startsWith("entries/")) {
       const [, id, action] = path.split("/"),
@@ -558,7 +578,47 @@ async function route(request: Request, watch: Watch): Promise<Response> {
           },
         });
       }
+      if (method === "GET" && action === "logo" && record.kind === "contact") {
+        if (!record.data.logoKey) fail(404, "This company has no logo.");
+        return logoResponse(
+          String(record.data.logoKey),
+          "The company logo could not be found.",
+        );
+      }
       requireWrite();
+      if (method === "POST" && action === "logo" && record.kind === "contact") {
+        const website = websiteOrigin(record.data.website);
+        if (!website) fail(400, "Add a website to this company first.");
+        const logo = await websiteLogo(website);
+        // An earlier logo is better than none when the site is unreachable.
+        if (!logo) return json({ found: false, website });
+        const key = await storeLogo(companyId, logo.bytes, logo.type);
+        try {
+          const saved = await env.DB.prepare(
+            `UPDATE entries SET data = json_set(data, '$.logoKey', ?1), updated_at = ?2
+            WHERE id = ?3 AND company_id = ?4 AND updated_at = ?5`,
+          )
+            .bind(
+              key,
+              new Date().toISOString(),
+              id,
+              companyId,
+              record.updatedAt,
+            )
+            .run();
+          if (!saved.meta.changes)
+            fail(
+              409,
+              "This item changed while its logo was loading. Refresh the logo again.",
+            );
+        } catch (error) {
+          await env.FILES.delete(key);
+          throw error;
+        }
+        if (record.data.logoKey)
+          await env.FILES.delete(String(record.data.logoKey));
+        return json({ found: true, website });
+      }
       if (method === "POST" && action === "pay" && record.kind === "invoice") {
         if (!["sent", "overdue", "paid"].includes(record.status))
           fail(400, "Mark the invoice as sent before recording payment.");
@@ -696,6 +756,7 @@ async function route(request: Request, watch: Watch): Promise<Response> {
           ]);
           return json({ ok: true });
         }
+        const findLogo = prepareWebsite(input, record.data);
         const profile = await prepareProfile(db, companyId!, input);
         const repeat = await repeatStatement(db, companyId, input);
         const update = db
@@ -711,7 +772,9 @@ async function route(request: Request, watch: Watch): Promise<Response> {
             "This item changed while you were editing. Refresh it and try again.",
           );
         if (repeat) await repeat.statement;
-        return json({ ok: true });
+        if (record.data.logoKey && !input.data.logoKey)
+          await env.FILES.delete(String(record.data.logoKey));
+        return json({ ok: true, logoFor: findLogo ? id : profile?.logoFor });
       }
       if (method === "DELETE") {
         const removed = await db
@@ -722,6 +785,8 @@ async function route(request: Request, watch: Watch): Promise<Response> {
           fail(409, "This item changed. Refresh it before deleting.");
         if (record.kind === "document")
           await env.FILES.delete(String(record.data.key));
+        if (record.kind === "contact" && record.data.logoKey)
+          await env.FILES.delete(String(record.data.logoKey));
         return json({ ok: true });
       }
     }

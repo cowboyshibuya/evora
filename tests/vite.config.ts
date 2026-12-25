@@ -14,6 +14,13 @@ export default defineConfig(({ command }) => {
         resolveId(source: string, importer?: string) {
           if (source === "./auth" && importer?.endsWith("/src/server/api.ts"))
             return fileURLToPath(new URL("./auth-fixture.ts", import.meta.url));
+          if (
+            source === "./website-logo" &&
+            importer?.endsWith("/src/server/api.ts")
+          )
+            return fileURLToPath(
+              new URL("./website-logo-fixture.ts", import.meta.url),
+            );
           if (source === "./stripe-client")
             return fileURLToPath(
               new URL("./stripe-fixture.ts", import.meta.url),

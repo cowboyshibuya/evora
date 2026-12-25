@@ -8,7 +8,7 @@ import { capital, money, shortDate } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace-context";
 import { useCash } from "@/hooks/use-cash";
 import { showError, useCompanyApi } from "@/hooks/use-company-api";
-import { Empty, PageActions, PanelHeading } from "./common";
+import { Empty, PageActions, PanelHeading, PartyAvatar } from "./common";
 import { RepeatingForm } from "./repeating-form";
 import { SummaryStrip } from "./summary-strip";
 import { Button } from "./ui/button";
@@ -238,44 +238,53 @@ function RepeatingTable({
           id: "name",
           header: t("Name"),
           cell: ({ bill, missed, increase }) => (
-            <span className="cell-stack">
-              <button
-                className="text-link"
-                disabled={!canEdit}
-                onClick={() => onEdit(bill)}
-              >
-                {bill.supplier}
-              </button>
-              {increase && (
-                <small className="danger">
-                  {t("Price up from {amount} to {amount2} on {date}", {
-                    amount: money(increase.from, increase.currency || currency),
-                    amount2: money(increase.to, increase.currency || currency),
-                    date: shortDate(increase.date),
-                  })}
+            <span className="party-cell">
+              <PartyAvatar name={bill.supplier} />
+              <span className="cell-stack">
+                <button
+                  className="text-link"
+                  disabled={!canEdit}
+                  onClick={() => onEdit(bill)}
+                >
+                  {bill.supplier}
+                </button>
+                {increase && (
+                  <small className="danger">
+                    {t("Price up from {amount} to {amount2} on {date}", {
+                      amount: money(
+                        increase.from,
+                        increase.currency || currency,
+                      ),
+                      amount2: money(
+                        increase.to,
+                        increase.currency || currency,
+                      ),
+                      date: shortDate(increase.date),
+                    })}
+                  </small>
+                )}
+                {missed && (
+                  <small className="danger">
+                    {bill.direction === "in"
+                      ? t("No payment found for {date}", {
+                          date: shortDate(missed),
+                        })
+                      : t("No charge found for {date}", {
+                          date: shortDate(missed),
+                        })}
+                  </small>
+                )}
+                <small>
+                  {[
+                    bill.direction === "out" && t(capital(bill.importance)),
+                    bill.scope === "personal" && t("Personal"),
+                    bill.project &&
+                      t("Project: {project}", { project: bill.project }),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </small>
-              )}
-              {missed && (
-                <small className="danger">
-                  {bill.direction === "in"
-                    ? t("No payment found for {date}", {
-                        date: shortDate(missed),
-                      })
-                    : t("No charge found for {date}", {
-                        date: shortDate(missed),
-                      })}
-                </small>
-              )}
-              <small>
-                {[
-                  bill.direction === "out" && t(capital(bill.importance)),
-                  bill.scope === "personal" && t("Personal"),
-                  bill.project &&
-                    t("Project: {project}", { project: bill.project }),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </small>
+              </span>
             </span>
           ),
         },

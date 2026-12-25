@@ -1,3 +1,4 @@
+import { errorMessage } from "@/lib/i18n";
 import { t, plural, useI18n } from "@/lib/i18n/react";
 import { canEditRecords } from "@/lib/permissions";
 import { SearchInput } from "./ui/search-input";
@@ -271,9 +272,26 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
       localStorage.setItem("evora:signed-in", "1");
   }, [workspace?.user.id, workspace?.user.isAnonymous]);
   const canEdit = Boolean(canEditRecords(workspace?.company?.role));
+  const refreshLogo = async (profileId: string) => {
+    try {
+      const { found, website } = await api<{ found: boolean; website: string }>(
+        `entries/${profileId}/logo`,
+        { method: "POST" },
+        workspace!.company!.id,
+      );
+      const host = new URL(website).hostname;
+      if (found) {
+        await reload();
+        toast.success(t("Logo updated from {website}.", { website: host }));
+      } else
+        toast.info(t("No usable logo found on {website}.", { website: host }));
+    } catch (error) {
+      toast.error(errorMessage((error as Error).message));
+    }
+  };
   const saveEntry = async (entry: EntryInput, id?: string) => {
     try {
-      await api(
+      const { logoFor } = await api<{ logoFor?: string }>(
         id ? `entries/${id}` : "entries",
         { method: id ? "PUT" : "POST", body: JSON.stringify(entry) },
         workspace!.company!.id,
@@ -297,6 +315,8 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
                 )[entry.kind],
               ),
       );
+      // The record is saved already, so a slow website holds nothing up.
+      if (logoFor) void refreshLogo(logoFor);
     } catch (e) {
       throw e;
     }
@@ -444,6 +464,7 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
         workspace,
         switchCompany,
         saveEntry,
+        refreshLogo,
         deleteEntry: setDeleting,
         openEntry,
         editEntry: (e) => setEditor({ kind: e.kind, entry: e }),

@@ -1643,5 +1643,14 @@
   "It cannot change": "Il ne peut pas modifier",
   "Anything in this company.": "Quoi que ce soit dans cette entreprise.",
   "What it reads goes to that assistant’s provider.": "Ce qu’il consulte est transmis au fournisseur de cet assistant.",
-  "Logo, email, VAT number, financial year": "Logo, e-mail, numéro de TVA, exercice comptable"
+  "Logo, email, VAT number, financial year": "Logo, e-mail, numéro de TVA, exercice comptable",
+  "Website (optional)": "Site web (facultatif)",
+  "Used to find the company’s logo.": "Sert à trouver le logo de l’entreprise.",
+  "Refresh logo": "Actualiser le logo",
+  "Logo updated from {website}.": "Logo mis à jour depuis {website}.",
+  "No usable logo found on {website}.": "Aucun logo utilisable trouvé sur {website}.",
+  "Enter a public website, like cloudflare.com.": "Saisissez un site web public, comme cloudflare.com.",
+  "Add a website to this company first.": "Ajoutez d’abord un site web à cette entreprise.",
+  "This item changed while its logo was loading. Refresh the logo again.": "Cet élément a été modifié pendant le chargement du logo. Actualisez à nouveau le logo.",
+  "e.g. cloudflare.com": "p. ex. cloudflare.com"
 }

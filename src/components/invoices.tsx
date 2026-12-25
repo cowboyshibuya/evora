@@ -12,7 +12,7 @@ import { shortDate } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Select } from "./ui/select";
 import { Tabs } from "./ui/tabs";
-import { Avatar, Empty, PageActions, RecordMenu } from "./common";
+import { PartyAvatar, Empty, PageActions, RecordMenu } from "./common";
 import { invoiceStatus, isOutstandingInvoice } from "@/lib/invoices";
 
 export function Invoices() {
@@ -164,7 +164,10 @@ export function Invoices() {
               header: direction === "payable" ? t("Supplier") : t("Client"),
               cell: (entry) => (
                 <span className="client-inline">
-                  <Avatar name={String(entry.data.client)} tone="party" />
+                  <PartyAvatar
+                    name={String(entry.data.client)}
+                    profileId={entry.data.profileId}
+                  />
                   {String(entry.data.client)}
                 </span>
               ),

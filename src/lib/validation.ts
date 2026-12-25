@@ -11,6 +11,7 @@ import { DEADLINE_STATUSES } from "./deadlines";
 import { PLAN_MONTHS } from "./revenue";
 import { z } from "zod";
 import { CURRENCIES } from "./company-options";
+import { websiteOrigin } from "./website";
 const minor = z.number().int().min(-999999999999).max(999999999999);
 export const companyInput = z.object({
   name: z.string().trim().min(2).max(120),
@@ -22,10 +23,18 @@ export const companyInput = z.object({
   taxId: z.string().max(80).default(""),
   fiscalMonth: z.number().int().min(1).max(12).default(1),
 });
+const website = z
+  .string()
+  .max(500)
+  .refine((value) => !value.trim() || websiteOrigin(value) !== null, {
+    message: "Enter a public website, like cloudflare.com.",
+  })
+  .optional();
 const profileFields = z
   .object({
     profileId: z.string().min(1).max(500).optional(),
     saveProfile: z.boolean().optional(),
+    website,
   })
   .passthrough();
 const contactFields = z
@@ -34,6 +43,7 @@ const contactFields = z
     transactionCategory: z.enum(TRANSACTION_CATEGORIES).optional(),
     method: z.enum(PAYMENT_METHODS).optional(),
     taxId: z.string().max(80).optional(),
+    website,
   })
   .passthrough();
 

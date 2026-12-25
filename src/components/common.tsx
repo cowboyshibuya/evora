@@ -9,6 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { useProfileLogo } from "@/hooks/use-profile-logo";
 import { cn, initials } from "@/lib/utils";
 import type { Entry } from "@/lib/types";
 import { Button } from "./ui/button";
@@ -51,7 +52,7 @@ export function Avatar({
     <span
       className={cn(
         "avatar",
-        tone === "party" && `avatar-${name.length % 4}`,
+        tone === "party" && `avatar-party avatar-${name.length % 4}`,
         className,
       )}
       aria-hidden="true"
@@ -163,8 +164,23 @@ export function RecordMenu({
     </Dropdown>
   );
 }
+/** A client or supplier, with their logo once their profile has a website. */
+export function PartyAvatar({
+  name,
+  profileId,
+}: {
+  name: string;
+  profileId?: unknown;
+}) {
+  const image = useProfileLogo()({ profileId, name });
+  return <Avatar name={name} tone="party" image={image} />;
+}
 export function TransactionIcon({ entry }: { entry: Entry }) {
   useI18n();
+  const name = String(entry.data.counterparty || ""),
+    { profileId } = entry.data;
+  if (useProfileLogo()({ profileId, name }))
+    return <PartyAvatar name={name || entry.title} profileId={profileId} />;
   return (
     <span
       className={cn(

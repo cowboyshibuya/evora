@@ -48,3 +48,19 @@ export function profileFromRecord(input: EntryInput): EntryInput {
     },
   };
 }
+
+/** Finds a company's logo by its linked profile, or by the exact name. */
+export function profileLogos(entries: Entry[], companyId: string) {
+  const byId = new Map<string, string>(),
+    byName = new Map<string, string>();
+  for (const { id, title, data } of companyProfiles(entries, companyId)) {
+    if (!data.logoKey) continue;
+    const url = `/api/entries/${encodeURIComponent(id)}/logo?company=${encodeURIComponent(companyId)}&v=${encodeURIComponent(String(data.logoKey))}`;
+    byId.set(id, url);
+    byName.set(profileName(title), url);
+  }
+  return ({ profileId, name }: { profileId?: unknown; name?: unknown }) =>
+    profileId
+      ? byId.get(String(profileId))
+      : byName.get(profileName(String(name || "")));
+}

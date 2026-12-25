@@ -22,6 +22,7 @@ Follow the reuse rule in [AGENTS.md](../../AGENTS.md). Search here before creati
 | Project name                                                              | `project-field.tsx`                 | Suggests names in use                                                                          |
 | Forecast chart                                                            | `forecast-chart.tsx`                | Shares axes and tooltip with `cash-flow-chart.tsx`                                             |
 | Avatars                                                                   | `Avatar` in `common.tsx`            | `default`, `party`; optional picture, falls back to initials                                   |
+| Client and supplier logos                                                 | `PartyAvatar` in `common.tsx`       | Logo of the linked or same-named profile, else initials; lookup in `use-profile-logo.ts`       |
 | Company identity                                                          | `company-logo.tsx`                  | `CompanyAvatar`, shared onboarding/settings `CompanyLogoUpload`; validated raster images       |
 | Quick add                                                                 | `quick-add-menu.tsx`                | Toolbar and calendar-day menus, shared shortcut labels; actions in `src/lib/quick-actions.ts`  |
 | Branding                                                                  | `Logo` in `common.tsx`              | Default logo                                                                                   |
