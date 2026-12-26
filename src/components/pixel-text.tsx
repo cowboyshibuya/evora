@@ -66,7 +66,13 @@ function overlay(word: HTMLElement) {
   return { canvas, paint };
 }
 
-export function PixelText({ lines }: { lines: string[] }) {
+export function PixelText({
+  lines,
+  as: Heading = "h2",
+}: {
+  lines: string[];
+  as?: "h1" | "h2";
+}) {
   const heading = useRef<HTMLHeadingElement>(null),
     reduced = useReducedMotion(),
     text = lines.join("\n");
@@ -85,7 +91,11 @@ export function PixelText({ lines }: { lines: string[] }) {
       drawn.forEach((word) => word?.canvas.remove());
       words.forEach((word) => (word.style.opacity = ""));
     };
-    words.forEach((word) => (word.style.opacity = "0"));
+    words.forEach((word) => {
+      word.style.opacity = "0";
+      // Takes over from the style that holds server-rendered words back.
+      word.style.animation = "none";
+    });
     const draw = (now: number) => {
       if (stopped) return;
       began ||= now;
@@ -114,7 +124,7 @@ export function PixelText({ lines }: { lines: string[] }) {
     return finish;
   }, [reduced, text]);
   return (
-    <h2 ref={heading}>
+    <Heading ref={heading}>
       {lines.map((line, index) => (
         <Fragment key={index}>
           {index > 0 && <br />}
@@ -128,6 +138,6 @@ export function PixelText({ lines }: { lines: string[] }) {
           ))}
         </Fragment>
       ))}
-    </h2>
+    </Heading>
   );
 }

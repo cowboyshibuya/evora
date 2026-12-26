@@ -147,7 +147,7 @@ test("transactions save reusable company profiles, suggest by keyboard and prese
 test("invoice profiles carry through payments and reject links across companies", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/overview");
   await expect(page.locator(".topbar h1")).toBeVisible();
   const workspace = await (await page.request.get("/api/workspace")).json();
   const title = `Profile client ${Date.now()}`;

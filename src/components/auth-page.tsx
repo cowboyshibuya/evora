@@ -159,7 +159,7 @@ export function AuthPage() {
         </div>
         <Button asChild variant="outline" className="explore-demo">
           <a
-            href="/"
+            href="/overview"
             onClick={() => localStorage.removeItem("evora:signed-in")}
           >
             {t("Take a look around first")}

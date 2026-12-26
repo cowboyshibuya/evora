@@ -3438,6 +3438,354 @@ dl.settings-list > div {
   line-height: 1.02;
   letter-spacing: -0.028em;
 }
+/*
+ * The landing page wears the sign-in panel at full width: one brand surface,
+ * the oak at its edge and a serif promise at its foot.
+ */
+.landing {
+  padding: 14px;
+}
+.landing-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--brand);
+  color: var(--brand-foreground);
+  justify-content: space-between;
+  gap: 48px;
+  min-height: min(calc(100dvh - 28px), 1000px);
+  padding: 34px 48px 48px;
+}
+.landing .landing-hero :focus-visible {
+  outline-color: var(--brand-foreground);
+}
+.landing-hero > :not(.living-tree, .halftone) {
+  position: relative;
+}
+.landing-hero > :is(.living-tree, .halftone) {
+  position: absolute;
+  inset-inline-end: 24px;
+  bottom: 0;
+  width: 48%;
+  height: 78%;
+}
+.landing-hero > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.landing-hero .brand,
+.landing-hero .brand :is(span, .brand-dot) {
+  color: inherit;
+}
+.landing-hero nav {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  font-size: 14px;
+}
+.landing-hero nav > a:not(.button) {
+  padding-block: 8px;
+  text-underline-offset: 5px;
+}
+.landing-hero nav > a:not(.button):hover {
+  text-decoration: underline;
+}
+.landing-promise {
+  /* Lets the pointer reach the leaves beside the words. */
+  pointer-events: none;
+  align-self: flex-start;
+}
+.landing-promise :is(a, p, [data-word]) {
+  pointer-events: auto;
+}
+.landing-promise > h1 {
+  font-family: var(--font-display);
+  font-size: clamp(44px, 6.2vw, 100px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.landing-promise > p {
+  max-width: 420px;
+  margin-top: 24px;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--brand-muted-foreground);
+}
+.landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 28px;
+}
+.landing-actions > .button {
+  min-height: 44px;
+  padding-inline: 18px;
+  font-size: 14px;
+  color: var(--brand-foreground);
+}
+.landing-hero .button-primary {
+  background: var(--brand-foreground);
+  color: var(--brand);
+}
+.landing-hero .button-primary:hover {
+  background: var(--brand-muted-foreground);
+}
+.landing-hero .button kbd {
+  min-width: 20px;
+  text-align: center;
+  background: transparent;
+  border-color: color-mix(in oklch, currentColor 30%, transparent);
+  color: inherit;
+}
+@media (pointer: coarse) {
+  .landing-hero .button kbd {
+    display: none;
+  }
+}
+.landing-actions > .button-ghost:hover {
+  background: color-mix(in oklch, var(--brand-foreground) 12%, transparent);
+}
+.landing-section {
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: 136px 20px 0;
+  scroll-margin-top: -40px;
+}
+.landing-lead > h2,
+.landing-pair > div > h2,
+.landing-faq > h2 {
+  font-family: var(--font-display);
+  font-size: clamp(34px, 4vw, 54px);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+}
+.landing-section > .landing-lead > p,
+.landing-pair > div > p {
+  margin-top: 16px;
+  max-width: 520px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+.landing-stage {
+  container-type: inline-size;
+  min-width: 0;
+}
+.landing-overview {
+  height: 880px;
+  margin-top: 52px;
+  overflow: hidden;
+  mask-image: linear-gradient(#000 68%, transparent);
+}
+.landing-overview .page-actions {
+  display: none;
+}
+.landing-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 56px 20px;
+}
+/* Titles, words and pictures line up across the pair. */
+.landing-pair > div {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+.landing-pair > div > h2 {
+  font-size: clamp(28px, 2.7vw, 36px);
+}
+.landing-pair .landing-stage {
+  height: 390px;
+  margin-top: 32px;
+}
+.landing-pair :is(.landing-picture, .panel) {
+  height: 100%;
+}
+.landing-pair .panel {
+  display: flex;
+  flex-direction: column;
+}
+.landing-pair .cashflow-chart {
+  flex: 1;
+  height: 0;
+}
+/* A narrow picture keeps who, how late and how much. */
+@container (max-width: 520px) {
+  .landing-stage .data-table {
+    min-width: 0;
+  }
+  .landing-stage .data-table :is(th, td):nth-child(2) {
+    display: none;
+  }
+}
+@container (max-width: 320px) {
+  .landing-stage .data-table .avatar {
+    display: none;
+  }
+  .landing-stage .data-table :is(th, td) {
+    padding-inline: 6px;
+  }
+}
+.landing-more {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 40px;
+  margin: 44px 0 0;
+}
+.landing-more > div {
+  padding-block: 24px 36px;
+  border-top: 1px solid var(--border);
+}
+.landing-more dt {
+  font-size: 16px;
+  font-weight: 500;
+}
+.landing-more dd {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+.landing-faq {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+  gap: 40px;
+  padding-block: 100px 136px;
+}
+.landing-faq details {
+  border-bottom: 1px solid var(--border);
+}
+.landing-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 20px;
+  font-size: 17px;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+.landing-faq summary::-webkit-details-marker {
+  display: none;
+}
+.landing-faq summary > svg {
+  color: var(--muted-foreground);
+}
+.landing-faq details[open] > summary > svg {
+  rotate: 180deg;
+}
+.landing-faq details > p {
+  max-width: 580px;
+  padding-bottom: 24px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+.landing-footer {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 32px 34px 22px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing-hero .landing-promise > :not(h1) {
+    animation: settle 620ms var(--ease-interaction) 1100ms backwards;
+  }
+  .landing-faq summary > svg {
+    transition: rotate 200ms var(--ease-interaction);
+  }
+}
+/*
+ * Server-rendered words wait for their pixels instead of flashing first.
+ * They appear by themselves if the script never starts.
+ */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .landing-promise [data-word] {
+    animation: words-wait 1ms 3s backwards;
+  }
+  @keyframes words-wait {
+    from {
+      opacity: 0;
+    }
+  }
+}
+@media (max-width: 1000px) {
+  /* The oak stands above the words instead of beside them. */
+  .landing-hero {
+    gap: 24px;
+  }
+  .landing-hero > header {
+    order: -1;
+  }
+  .landing-hero > :is(.living-tree, .halftone) {
+    position: static;
+    flex: 1;
+    width: 100%;
+    height: 0;
+    min-height: 130px;
+  }
+  .landing-section {
+    padding-top: 100px;
+  }
+  .landing-faq {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .landing-more {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .landing {
+    padding: 8px;
+  }
+  .landing-hero {
+    border-radius: 22px;
+    min-height: calc(100svh - 16px);
+    padding: 20px 22px 26px;
+  }
+  .landing-hero nav > a:not(:last-child) {
+    display: none;
+  }
+  .landing-promise > p {
+    font-size: 16px;
+  }
+  .landing-section {
+    padding: 84px 12px 0;
+  }
+  .landing-overview {
+    height: 760px;
+    margin-top: 36px;
+  }
+  .landing-pair,
+  .landing-more {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .landing-more > div {
+    padding-block: 18px 22px;
+  }
+  .landing-faq {
+    padding-bottom: 84px;
+  }
+  .landing-actions {
+    flex-direction: column;
+  }
+  .landing-footer {
+    flex-wrap: wrap;
+    padding: 28px 14px 18px;
+  }
+}
+
 .import-dropzone {
   display: flex;
   flex-direction: column;

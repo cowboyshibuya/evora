@@ -45,7 +45,7 @@ for (const { id, name } of AUTH_PROVIDERS) {
     const email = `browser-${id}-${uid()}@example.com`;
     const urls = await mockProviderConsent(page, id, email);
     // Start in the isolated demo to exercise anonymous-to-OAuth sign-in too.
-    await page.goto("/");
+    await page.goto("/overview");
     await expect(page.locator(".topbar h1")).toBeVisible();
     await page.goto("/auth");
     await expect(

@@ -22,7 +22,7 @@ async function imageFile(page: Page, color = "#277455") {
   };
 }
 
-async function openDemo(page: Page, route = "/") {
+async function openDemo(page: Page, route = "/overview") {
   await page.goto(route);
   await expect(page.locator(".topbar h1")).toBeVisible();
 }
@@ -40,7 +40,7 @@ test("company logos persist from onboarding, replace, export, switch and remove"
   page,
 }) => {
   await signIn(page.context());
-  await page.goto("/");
+  await page.goto("/overview");
   await page.getByLabel("Company name", { exact: true }).fill("Logo Studio");
   await page.getByText("More details").click();
   const original = await imageFile(page);
@@ -414,7 +414,7 @@ test("the top bar holds the only page title, and pages have no branded footer", 
   await expect(page.locator("main footer, main .brand")).toHaveCount(0);
   await expect(page.locator(".open-source-badge")).toHaveCount(0);
   for (const route of [
-    "/",
+    "/overview",
     "/transactions",
     "/invoices",
     "/cash",
@@ -433,7 +433,7 @@ test("the top bar holds the only page title, and pages have no branded footer", 
   }
   await page.goto("/upcoming");
   await expect(page.locator(".topbar h1")).toHaveText("Upcoming money");
-  await page.goto("/");
+  await page.goto("/overview");
   await expect(page.locator(".topbar h1")).toHaveText("Overview");
   await page.screenshot({
     path: "test-results/overview-simplified.png",
@@ -521,7 +521,7 @@ test("create forms fold optional fields, keep actions in view and reopen for err
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 620 });
-  await page.goto("/");
+  await page.goto("/overview");
   await expect(page.locator(".topbar h1")).toBeVisible();
   const sidebar = page.getByRole("complementary", { name: "Main navigation" });
   await expect(sidebar.getByRole("link", { name: "Settings" })).toHaveCount(0);

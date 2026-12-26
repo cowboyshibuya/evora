@@ -15,7 +15,7 @@ Keep one implementation of behavior, accessibility, loading, empty, error and di
 
 - Two typefaces. **Source Serif 4** (`--font-display`) sets page titles, dialog titles and headline figures at regular weight. **Geist** sets everything else, at 13–16px; 11–12px is for secondary details only. Use tabular numerals for comparable amounts; permit longer French labels to wrap.
 - An ivory page, near-black ink and one green. Primary buttons are ink; green marks the selected item, links and money coming in. Amber warns and red reports errors. Use `--background`, `--card`, `--foreground`, `--muted-foreground`, `--border`, `--primary`, and the existing semantic state tokens. Exact values live in CSS.
-- `--brand` fills whole surfaces only: the cash card on Overview and the sign-in panel. Use at most one on a screen. Marks and text on a page use `--primary` or the chart tokens, which stay readable in dark mode.
+- `--brand` fills whole surfaces only: the cash card on Overview, the sign-in panel and the opening panel of the landing page. Use at most one on a screen. Marks and text on a page use `--primary` or the chart tokens, which stay readable in dark mode.
 - The illustration is a cork oak printed in small marks (`halftone.tsx`). It appears on brand surfaces, while loading and before the first company exists; charts repeat the dots under their main line. Do not scatter it as decoration.
 - Theme follows the operating system by default. Light/dark overrides are personal browser preferences. Dark is warm graphite rather than tinted green: surfaces are neutral, and green stays an accent. Theme tokens hang on `data-theme`, so a preview can show the other theme. Both modes must cover dialogs, menus, chart tooltips, authentication and form controls.
 - Space and a small change of surface express structure. Panels have no border or shadow; hairlines separate rows; shadows belong to floating layers only. Categories and statuses are plain text, not boxed badges. Do not stack decorative cards or invent per-screen colors, radii or spacing systems.
@@ -43,7 +43,8 @@ Contacts are the reusable company profiles for clients, suppliers and partners. 
 - One button shape: 32px high (40px on touch) with a 10px radius. The outlined button is the default for actions, including links in a panel heading; ink is kept for the one primary action. A trailing arrow leans the way it leads on hover.
 - Keyboard focus is a thin one-pixel ring; fields show it with their border. It grows when the system asks for more contrast.
 - A new page settles block by block in reading order (`page-arrival.tsx`). Filters, sorting and refreshed data never replay it, and the shell stays still.
-- The sign-in panel is the one place with ambient motion: the oak resolves from pixels, sways and drops leaves under the pointer (`living-tree.tsx`). Reduced motion shows the printed oak.
+- The landing page (`landing.tsx`) wears the sign-in panel at full width. Its pictures are the app’s own components on the sample company (`landing-previews.tsx`), hidden from assistive technology and inert. It follows the browser’s language; the language setting stays in the workspace. Say only what the app does today, and keep every word in the server’s HTML.
+- The sign-in panel and the landing hero are the only places with ambient motion: the oak resolves from pixels, sways and drops leaves under the pointer (`living-tree.tsx`). It rests when scrolled out of view. Reduced motion shows the printed oak.
 - Otherwise, animate only to explain a state change. Name transition properties; never use `transition: all` or `transition-all`. Respect reduced motion.
 - Icons use Lucide and `currentColor`. Color is never the sole status cue.
 

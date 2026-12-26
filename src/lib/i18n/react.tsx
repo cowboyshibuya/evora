@@ -24,7 +24,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   // Match server markup during hydration; then resolve the saved/browser preference.
   const [locale, setLocale] = useState<Locale>("en");
   const [preference, setPreference] = useState<LanguagePreference>("system");
+  // This render makes React finish hydrating the page below in English first.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
   useEffect(() => {
+    if (!hydrated) return;
     const apply = () => {
       let saved: string | null = null;
       try {
@@ -48,7 +52,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("languagechange", apply);
       window.removeEventListener("storage", storage);
     };
-  }, []);
+  }, [hydrated]);
   useEffect(() => {
     document.title = translate(
       "Evora — A little more clarity for your company",

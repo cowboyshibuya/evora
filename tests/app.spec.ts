@@ -17,7 +17,7 @@ async function createCompany(context: BrowserContext, name = "Test Company") {
 test("demo: persistent bookkeeping, company switching, notes and original documents", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/overview");
   await expect(
     page.getByRole("heading", {
       name: "Overview",
@@ -85,7 +85,7 @@ test("OAuth signup, onboarding, invoices, payment idempotency, exports and compa
   browser,
 }) => {
   await signIn(page.context(), `owner-${uid()}@example.com`);
-  await page.goto("/");
+  await page.goto("/overview");
   await expect(page.getByRole("dialog")).toContainText(
     "A home for your company",
   );
@@ -322,7 +322,7 @@ test("shareable invitations enforce verified email and viewer access; sessions c
 test("desktop and mobile layouts, keyboard search, and accessible controls", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/overview");
   await expect(
     page.getByRole("heading", {
       name: "Overview",
@@ -377,7 +377,7 @@ test("desktop and mobile layouts, keyboard search, and accessible controls", asy
     ).toEqual([]);
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/overview");
   await expect(page.locator(".topbar h1")).toBeVisible();
   expect(
     await page.evaluate(
@@ -398,7 +398,7 @@ test("desktop and mobile layouts, keyboard search, and accessible controls", asy
   });
   await page.setViewportSize({ width: 320, height: 800 });
   for (const route of [
-    "/",
+    "/overview",
     "/transactions",
     "/invoices",
     "/calendar",

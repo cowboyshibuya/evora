@@ -29,7 +29,7 @@ bun run dev
 
 Open **http://localhost:3000**. The Cloudflare Vite plugin runs the actual Workers runtime locally, with persistent local D1 and R2 storage in `.wrangler/state/` (ignored by Git). The development server is Vite; no Wrangler CLI commands are needed.
 
-The first visit opens a **private anonymous demo** with two sample companies. Demo data is isolated per session. Visit `/auth?mode=signup` to create an account and start an empty company. Company onboarding supports currency, country, VAT number and financial-year start month.
+The landing page is at `/`; signed-in people go straight to their workspace at `/overview`. Choosing **Explore the demo** opens a **private anonymous demo** with two sample companies. Demo data is isolated per session. Visit `/auth?mode=signup` to create an account and start an empty company. Company onboarding supports currency, country, VAT number and financial-year start month.
 
 Pending SQL migrations are applied automatically during local development. In production, the deployment script applies pending migrations before publishing the Worker.
 

@@ -259,7 +259,7 @@ test("the founder closes a month, adds a deadline and exports the pack", async (
       .getByText("To confirm"),
   ).toBeVisible();
 
-  await page.goto("/");
+  await page.goto("/overview");
   await page.getByRole("button", { name: "CFO brief" }).click();
   await expect(page.getByLabel("Brief", { exact: true })).toContainText(
     "CFO brief for Test Company",
@@ -287,10 +287,10 @@ test("the founder closes a month, adds a deadline and exports the pack", async (
 });
 
 test("closing screens are accessible and fit a phone", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/overview");
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   for (const width of [1440, 320])
-    for (const path of ["close", "deadlines", ""]) {
+    for (const path of ["close", "deadlines", "overview"]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/${path}`);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

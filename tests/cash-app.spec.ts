@@ -314,7 +314,7 @@ test("the founder confirms a balance, sees €30 unexplained and imports a file"
 }) => {
   await signIn(context);
   const c = await company(context);
-  await page.goto("/");
+  await page.goto("/overview");
   await expect(page.getByText("Not enough data").first()).toBeVisible();
   await page.goto("/cash");
   await page
@@ -388,7 +388,7 @@ test("the founder confirms a balance, sees €30 unexplained and imports a file"
   const loan = page.getByRole("region", { name: "Director’s loan" });
   await expect(loan).toContainText("€2,550.00");
 
-  await page.goto("/");
+  await page.goto("/overview");
   await expect(page.getByText("€30.00 is unexplained in Main")).toBeVisible();
   await page.getByRole("button", { name: /^Cash in the bank: €20.00/ }).click();
   await expect(page.getByRole("dialog")).toContainText("Fact");
@@ -427,10 +427,16 @@ test("the new screens are accessible and fit a phone", async ({
   page,
 }, info) => {
   test.setTimeout(120_000);
-  await page.goto("/");
+  await page.goto("/overview");
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   for (const width of [1440, 320])
-    for (const path of ["", "cash", "bills", "transactions", "reports"]) {
+    for (const path of [
+      "overview",
+      "cash",
+      "bills",
+      "transactions",
+      "reports",
+    ]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/${path}`);
       await expect(page.locator(".topbar h1")).toBeVisible();

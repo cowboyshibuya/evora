@@ -169,7 +169,7 @@ test("the founder sees recurring revenue and asks whether a purchase fits", asyn
 test("revenue and spending are accessible and fit a phone", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/overview");
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   for (const width of [1440, 320])
     for (const path of ["revenue", "spending"]) {

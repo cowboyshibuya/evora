@@ -129,7 +129,7 @@ test("repeat requests are checked and stay inside the company", async ({
 test("upcoming and repeating screens are accessible and fit a phone", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/overview");
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   for (const width of [1440, 320])
     for (const path of ["upcoming", "bills", "transactions"]) {

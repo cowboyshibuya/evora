@@ -1,18 +1,17 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 const QUERY = "(prefers-reduced-motion: reduce)";
+const subscribe = (update: () => void) => {
+  const query = window.matchMedia(QUERY);
+  query.addEventListener("change", update);
+  return () => query.removeEventListener("change", update);
+};
 
 /** Follows the system setting, for motion that CSS media queries cannot reach. */
-export function useReducedMotion() {
-  const [reduced, setReduced] = useState(
-    () => typeof window !== "undefined" && window.matchMedia(QUERY).matches,
+export const useReducedMotion = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(QUERY).matches,
+    // Server markup cannot know the setting; the browser corrects it at once.
+    () => false,
   );
-  useEffect(() => {
-    const query = window.matchMedia(QUERY);
-    const update = () => setReduced(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  return reduced;
-}

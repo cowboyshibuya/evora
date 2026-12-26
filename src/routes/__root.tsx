@@ -80,7 +80,7 @@ function NotFound() {
   return (
     <div className="app-loading">
       <h1>{t("This page has moved")}</h1>
-      <a href="/">{t("Go to your overview")}</a>
+      <a href="/overview">{t("Go to your overview")}</a>
     </div>
   );
 }

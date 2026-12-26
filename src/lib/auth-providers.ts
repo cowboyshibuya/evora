@@ -10,7 +10,9 @@ export interface AuthProviderAvailability {
 }
 
 export function authReturnPath(invite: string | null) {
-  return invite ? `/?invite=${encodeURIComponent(invite)}` : "/";
+  return invite
+    ? `/overview?invite=${encodeURIComponent(invite)}`
+    : "/overview";
 }
 
 export function authErrorMessage(code: string | null) {

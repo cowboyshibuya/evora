@@ -87,7 +87,7 @@ test("French transactions preserve canonical data and company profile names", as
 test("French API errors are scoped per request and translated pages reflow on mobile", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/overview");
   await expect(page.locator(".topbar h1")).toBeVisible();
   const data = {
     kind: "transaction",
@@ -180,7 +180,7 @@ test("every page leaves no known English text in French", async ({ page }) => {
   const translated = Object.entries(fr)
     .filter(([english, french]) => english !== french)
     .map(([english]) => english);
-  await page.goto("/");
+  await page.goto("/overview");
   await expect(page.locator(".topbar h1")).toBeVisible();
   // Names stay as typed, even when one is also an English label.
   const { entries, companies } = await (
@@ -196,7 +196,7 @@ test("every page leaves no known English text in French", async ({ page }) => {
     ),
   ]);
   for (const route of [
-    "/",
+    "/overview",
     "/cash",
     "/upcoming",
     "/bills",

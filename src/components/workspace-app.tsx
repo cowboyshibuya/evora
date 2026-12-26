@@ -184,7 +184,7 @@ async function loadWorkspace(companyId?: string): Promise<Workspace> {
   return workspace;
 }
 
-export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
+export function WorkspaceApp({ page }: { page: Page }) {
   useI18n();
   const navigate = useNavigate(),
     client = useQueryClient(),
@@ -559,8 +559,8 @@ export function WorkspaceApp({ page = "overview" }: { page?: Page }) {
               return (
                 <Link
                   key={item.page}
-                  to={item.page === "overview" ? "/" : "/$page"}
-                  params={item.page === "overview" ? {} : { page: item.page }}
+                  to="/$page"
+                  params={{ page: item.page }}
                   className={cn("nav-item", active && "active")}
                   aria-label={t(item.label)}
                   title={t(item.label)}

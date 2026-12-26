@@ -13,7 +13,8 @@ import {
 } from "./halftone";
 
 /*
- * The oak from `halftone.tsx`, drawn frame by frame for the sign-in panel.
+ * The oak from `halftone.tsx`, drawn frame by frame for the sign-in panel and
+ * the landing page.
  * It resolves from large pixels to printed marks, sways, and drops leaves
  * where the pointer brushes it. Reduced motion shows the printed oak instead.
  */
@@ -114,6 +115,7 @@ function animate(canvas: HTMLCanvasElement) {
     began = 0,
     previous = 0,
     nextLeaf = 0,
+    visible = true,
     ratio = 1,
     scale = 0,
     left = 0,
@@ -277,14 +279,22 @@ function animate(canvas: HTMLCanvasElement) {
     measure();
     cancelAnimationFrame(frame);
     // The panel is hidden on small screens; draw nothing there.
-    if (scale > 0) frame = requestAnimationFrame(draw);
+    if (scale > 0 && visible) frame = requestAnimationFrame(draw);
   });
   observer.observe(canvas);
+  // Scrolled out of view, the tree rests.
+  const viewport = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    cancelAnimationFrame(frame);
+    if (scale > 0 && visible) frame = requestAnimationFrame(draw);
+  });
+  viewport.observe(canvas);
   canvas.addEventListener("pointermove", brush);
   canvas.addEventListener("pointerdown", brush);
   return () => {
     cancelAnimationFrame(frame);
     observer.disconnect();
+    viewport.disconnect();
     canvas.removeEventListener("pointermove", brush);
     canvas.removeEventListener("pointerdown", brush);
   };
